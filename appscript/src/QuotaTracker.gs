@@ -56,7 +56,7 @@ function accountKey() {
   return id;
 }
 
-/** Tên hiển thị của 1 tài khoản (email, hoặc tên do người đó tự đặt) */
+/** Tên hiển thị của 1 tài khoản (email, hoặc tên đã lưu, hoặc "tài khoản <id>") */
 function accountLabel(key) {
   if (!key) return '?';
   if (String(key).indexOf('@') > 0) return String(key);
@@ -64,19 +64,6 @@ function accountLabel(key) {
   const saved = PropertiesService.getScriptProperties().getProperty('ACCOUNT_LABEL_' + key);
 
   return saved || ('tài khoản ' + key);
-}
-
-/** Đặt tên cho tài khoản đang chạy — dùng khi Google không trả email (người được share sheet) */
-function setAccountLabel(name) {
-  const text = String(name || '').trim();
-
-  if (!text) throw new Error('Tên không được để trống');
-
-  const key = accountKey();
-
-  PropertiesService.getScriptProperties().setProperty('ACCOUNT_LABEL_' + key, text);
-
-  return { key: key, label: text };
 }
 
 /** Cộng thêm số giây vừa chạy vào bộ đếm: tổng + theo tài khoản */

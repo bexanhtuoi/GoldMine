@@ -3,26 +3,6 @@
  * chuẩn hoá định dạng số. Gọi Setup/SheetStore, không gọi API ngoài.
  */
 
-/** Đặt tên tài khoản cho bộ đếm hạn mức (dùng khi Google không trả email) */
-function menuAccountName() {
-  const ui = SpreadsheetApp.getUi();
-  const answer = ui.prompt(
-    'Đặt tên tài khoản',
-    'Tên hiển thị trong bảng hạn mức (VD: Duy Hoàng):',
-    ui.ButtonSet.OK_CANCEL
-  );
-
-  if (answer.getSelectedButton() !== ui.Button.OK) return;
-
-  const saved = setAccountLabel(answer.getResponseText());
-
-  showResult('Đã đặt tên tài khoản', [
-    'Tên: ' + saved.label,
-    'Bộ đếm hạn mức hôm nay sẽ hiện tên này thay cho email.',
-    'Mỗi tài khoản Google tự đặt tên riêng — không ảnh hưởng người khác.'
-  ]);
-}
-
 function menuSetup() {
   const result = runWithLock('SETUP', function () {
     seedAll();

@@ -194,7 +194,7 @@
 106. **`Page.POSTED_AT` (cột J)**: thêm cột để mốc "đã đăng" **không phụ thuộc Queue** (JobCleanup xoá Queue sau 3 ngày). `publishQueuedReel` ghi `Page.POSTED_AT` + truyền `postedAt` cho `upsertReel`; `postPageList` ưu tiên `Page.POSTED_AT`, Queue chỉ là dự phòng. Đã backfill 10 page (19:41 → 19:50 ngày 13/12).
 107. **Hạn mức khi share Sheet cho người khác** (anh hỏi 13/12/2026): script gắn trong Sheet chạy **dưới tài khoản người bấm menu**, sau khi người đó uỷ quyền lần đầu → mỗi người có 90 phút/ngày riêng, bộ đếm ghi `RUNTIME_<ngày>_<email>`.
     - **Ngoại lệ quan trọng**: **trigger chạy dưới tài khoản đã cài trigger**, không phải người đang mở Sheet. Vì vậy phải chia nhóm hẹn giờ cho từng tài khoản (popup Hẹn giờ có cột "người bật").
-    - Google có thể **không trả email** cho người được share (tài khoản khác domain) → `accountKey()` dùng email nếu có, không thì ID riêng lưu ở `UserProperties`; người đó bấm **Job → Đặt tên tài khoản** để đặt tên hiển thị (lưu `ACCOUNT_LABEL_<key>` trong Script Properties để ai cũng thấy).
+    - Google có thể **không trả email** cho người được share (tài khoản khác domain) → `accountKey()` dùng email nếu có, không thì ID riêng lưu ở `UserProperties`; khi đó bộ đếm hiện `tài khoản <id>` (anh không muốn thêm mục menu đặt tên → đã bỏ).
     - Chỉ người có quyền **Sửa** mới bấm được menu; người chỉ Xem thì không chạy được.
 
 
