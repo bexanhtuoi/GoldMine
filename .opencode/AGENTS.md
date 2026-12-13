@@ -120,7 +120,7 @@ Trigger 5 phút                                       → bốc PENDING, chạy,
 3. **1 page = 1 story**, ngưỡng vàng **> 5.000 view**, chỉ gắn link khi reel 🟡 và page `ACTIVE`.
 4. **Story chỉ ghi cột `J`**; mọi cột khác do anh sửa tay.
 5. **Không tự ý**: không đăng bài, không đổi via, không xoá dữ liệu, không mua proxy khi anh chưa cho phép.
-6. **Bảo mật**: cấu hình trong `config.gs`; bí mật trong tab `ENV` + `data/`; **không in token ra log/báo cáo**. `.env` đã bỏ.
+6. **Bảo mật**: cấu hình mặc định trong `Config.gs`, cấu hình riêng ở tab `Config`; bí mật trong tab `ENV` + `data/`; **không in token ra log/báo cáo**. `.env` đã bỏ.
 7. **CMS bị Cloudflare chặn IP Google** → mọi lời gọi CMS phải qua `CMS_RELAY` (Worker). Gọi trực tiếp sẽ 403 "Just a moment".
 8. **Số liệu lệch → mặc định anh đúng**: dump dữ liệu thô, tìm lỗi ở code trước.
 
@@ -131,11 +131,21 @@ Trigger 5 phút                                       → bốc PENDING, chạy,
 | Việc | Lệnh / cách |
 |---|---|
 | Push code | `cd appscript && clasp push -f` (scriptId trong `.clasp.json`) |
+| Kéo code người khác sửa trên web | `cd appscript && clasp pull -f` (chỉ khi cần) |
 | Đọc/ghi Sheet để kiểm chứng | Node + service account `data/gcp-sa.json` (script trong `tempt/`) |
 | Tạo ảnh bìa | ArgoLink `argolink.io/v1`, `output_format: jpeg`, ~20–35s/ảnh |
 | Tạo truyện | CMS OnePublish qua relay Worker (`docs/cloudflare-worker-cms-relay.js`) |
 | Thông báo | Telegram bot (token trong `ENV`) |
 | Cắt video | ffmpeg (chưa nối worker — reup/post cần worker ngoài) |
+
+### 4b. Repo Git và quy trình
+
+- Repo: `https://github.com/bexanhtuoi/GoldMine.git`, nhánh `master`. **Không commit**: `.clasp.json`, `.clasprc.json`, `data/`, `tempt/`, token.
+- Quy trình: sửa ở máy → `clasp push -f` (kiểm chứng trên Sheet) → `git commit` → `git push`. CTV: `git pull` → `clasp push -f` → Sheet → Job → Cập nhật.
+- **Không sửa trên Apps Script web editor** (lần push sau ghi đè).
+- Trước khi refactor mạnh: `clasp push -f` để có bản khôi phục trên remote (`clasp pull` lấy lại được).
+- Hướng dẫn CTV đầy đủ: `README.md` (gốc) + `appscript/README.md`.
+
 
 **Giới hạn đã biết**
 - Graph **không có endpoint "lướt feed reel"** → tìm story mới vẫn phải làm tay/nhập link.

@@ -128,5 +128,21 @@
 74. ⚠️ **Đổi header tab là phải xoá data validation cũ.** Queue đổi layout nhưng cột F vẫn còn dropdown cũ (`PENDING_TRIM/READY/POSTED/ERROR`) sót lại → ô hiện giá trị cũ trông như dữ liệu rác. `ensureSheet` giờ gọi `clearValidations` + có `LAYOUT_VERSION` để ép format lại 1 lần khi nâng cấu trúc.
 75. **Chiều cao dòng phải tự canh, không set lại mỗi lượt.** `setRowHeights(2, total-1, 50)` kéo cả 1.000 dòng → sheet dài. Đúng: chỉ dòng **có dữ liệu** mới cao; và chỉ ghi khi **số dòng dữ liệu thay đổi** (lưu stamp vào Script Property), nếu không mỗi lần chạy lại "dãn" sheet.
 
+---
+
+## 9. Bài học tách file / refactor (13/12/2026)
+
+76. **Tách file lớn phải verify bằng số, không bằng mắt.** Cách làm đúng: tách theo "block khai báo cấp cao nhất" (`function|const|let` ở cột 0), rồi so **số định nghĩa trước và sau** (lúc tách: 247 → 247) + quét **trùng tên hàm/hằng** toàn project (phải 0). Lần tách đầu đã sai ranh giới: lấy mốc là **dòng khai báo của block kế** thay vì **dòng comment đầu block kế** → comment của hàm sau bị dính vào cuối hàm trước, sinh comment lặp 2 lần và comment mồ côi cuối file (code vẫn chạy, nhưng bẩn).
+77. ⚠️ **Đừng dùng regex `[\s\S]*?` + `\s*$` để dọn comment.** Regex `/\s*(\/\*\*[\s\S]*?\*\/)\s*$/` tưởng là "xoá comment ở cuối file", thực tế `\s*$` buộc nó **bung từ comment đầu file tới comment cuối** và xoá sạch code ở giữa: 12 file bị hỏng, định nghĩa tụt 247 → 170. Muốn dọn comment: **xử lý theo dòng** (line-based), tìm block comment bằng vị trí dòng, và sau mỗi lần sửa hàng loạt **bắt buộc** chạy lại: `node --check` · đếm định nghĩa · harness mô phỏng.
+78. **Đã push `clasp` trước khi refactor nên khôi phục được trong 1 phút**: `clasp pull -f` sang thư mục khác là có lại đúng bản vừa push. Quy tắc: **trước mọi thao tác refactor hàng loạt, `clasp push -f` (+ `git commit`) trước**, đừng tin "chỉ sửa comment thôi".
+79. **Đổi tên file trong Apps Script an toàn, đổi tên hàm mới nguy hiểm.** `clasp push` xoá file remote không còn ở local, nhưng hàm vẫn còn nên code vẫn chạy; **trigger lưu tên hàm** → đổi tên hàm phải cài lại trigger. `filePushOrder` trong `.clasp.json` phải cập nhật theo tên file mới, không thì push báo lỗi thứ tự.
+80. **`clasp run` vẫn không dùng được** (xem #70) → kiểm chứng tĩnh trước khi nhờ anh bấm menu:
+    - `node --check` từng file `.gs` (copy sang `.js`)
+    - đếm định nghĩa + quét trùng tên
+    - quét hàm HTML gọi qua `google.script.run` xem có định nghĩa không
+    - chạy harness node mô phỏng `jobProcessQueue` (LINK phải ra `LINKED = true`, job lạ phải `ERROR` chứ không treo)
+81. **Đọc số từ Sheet phải hiểu định dạng người Việt.** Ô ghi `5.000` mà `Number('5.000')` = **5** → ngưỡng vàng sai 1000 lần. `coerceConfig` giờ nhận dạng `^\d{1,3}(\.\d{3})+$` là dấu ngăn nghìn trước khi parse.
+
+
 
 
