@@ -152,6 +152,10 @@
 84. **Đếm video thật trước khi quyết số story.** Anh nói 20 nhưng thư mục chỉ có 19 file (thiếu 409/410/414) → phải hỏi lại chứ không tự bịa story thứ 20. ID mới = thứ tự STT tăng dần (408→1, 411→2, …, 466→19).
 85. **Xoá dòng trống dư để `row = ID + 1`** rồi mới ghi: dòng 2 = ID 1. Công thức cột `COMMENT` (K) phải ghi **theo từng dòng** (`&J2`, `&J3`…), không kéo 1 công thức cho cả cột. Sau khi xoá 1 dòng, Google tự dời tham chiếu của các công thức cũ (`J22` → `J21`) — đã kiểm chứng.
 86. **Trạng thái sheet 13/12/2026 (sau khi anh dọn)**: `Page` / `Reel` / `Stats` / `Queue` **trống**; `Story` có 116 dòng — 19 story mới (ID 1–19, đủ Doc/Caption/Prompt) + 97 story cũ (ID 20–116), trong đó **42 story ID 75–116 chỉ có Story mẫu, thiếu Doc + Caption + Prompt** → chưa gắn link được cho tới khi bổ sung. Video `story-video` đã đổi tên 1..19 khớp ID.
+87. ⚠️ **Luôn chạy preflight 19 doc trước khi gắn link** (`tempt/test-build.js` — nạp thẳng `buildStoryFromDoc` từ `CmsClient.gs` rồi chạy trên doc thật). Batch 13/12 phát hiện 2 doc lỗi mà nhìn sheet không thấy:
+    - **ID 1 (STT 408)**: tiêu đề `CHAPTER 2` bị **dính vào cuối đoạn** ("...answered for meCHAPTER 2: The Empty Seat") → đếm chỉ 4 phần. Đã sửa bằng hàm `splitGluedHeadings()` trong `CmsClient.gs` (tách dòng trước `PART|CHAPTER n:`/`–`); sau khi sửa: 5 phần.
+    - **ID 3 (STT 412)**: doc chứa **2 bộ chương** (CHAPTER 1–5 rồi CHAPTER 2–5 bản khác) → 9 phần. Không thể tự sửa, phải sửa doc.
+88. **Không tự bịa dữ liệu khi thiếu**: thấy doc chỉ 4 phần hay 9 phần thì dừng và báo anh, không cắt bừa cho đủ 5 — vì truyện sai sẽ được publish công khai.
 
 
 

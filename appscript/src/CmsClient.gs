@@ -170,7 +170,7 @@ function fetchDocText(docUrl) {
 
 /** Cắt doc thành tiêu đề + nội dung HTML + danh sách tiêu đề phần */
 function buildStoryFromDoc(text) {
-  const lines = String(text).split(/\r?\n/);
+  const lines = splitGluedHeadings(String(text).split(/\r?\n/));
   const title = (lines[0] || '').trim();
 
   if (!title) throw new Error('Doc rỗng — dòng 1 phải là tiêu đề truyện');
@@ -194,6 +194,31 @@ function buildStoryFromDoc(text) {
     lines: lines.length
   };
 }
+
+/**
+ * Doc thật hay bị dính tiêu đề phần vào cuối đoạn, ví dụ
+ * "...nobody answered for meCHAPTER 2: The Empty Seat" -> tách thành 2 dòng,
+ * nếu không sẽ đếm thiếu phần và tool từ chối tạo truyện.
+ */
+function splitGluedHeadings(lines) {
+  const out = [];
+
+  lines.forEach(function (line) {
+    const pieces = String(line).split(/(?=(?:PART|CHAPTER)\s*\d+\s*[:\-–])/i);
+
+    if (pieces.length < 2) {
+      out.push(line);
+      return;
+    }
+
+    pieces.forEach(function (piece) {
+      if (piece.trim()) out.push(piece);
+    });
+  });
+
+  return out;
+}
+
 
 /** Doc có thể chứa nhiều truyện: dừng ở dòng tiêu đề truyện kế tiếp */
 function findStoryEnd(lines) {
