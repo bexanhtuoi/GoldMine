@@ -1,0 +1,11 @@
+# Bỏ qua file nhạy cảm / dữ liệu chạy (áp dụng riêng cho .opencode)
+env.txt
+data/
+image/
+tempt/
+node_modules/
+__pycache__/
+*.log
+*gpm-token*
+*cms-token*
+*fb-token*

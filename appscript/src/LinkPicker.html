@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root {
+      --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+      --brand: #1f4e79; --brand-soft: #eef4fb; --accent: #1a73e8;
+      --ok: #1e7d3c; --no: #b3261e;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; display: flex; flex-direction: column;
+      font-family: Roboto, "Segoe UI", Arial, sans-serif; font-size: 13px;
+      color: var(--ink); background: #f7f9fc;
+    }
+
+    .head { padding: 14px 20px; background: var(--brand); color: #fff; display: flex; align-items: center; }
+    .head h1 { margin: 0; font-size: 15px; font-weight: 600; }
+    .head .sub { font-size: 12px; opacity: .82; margin-top: 3px; }
+    .head .badge {
+      margin-left: auto; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3);
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+
+    .bar { position: relative; display: flex; align-items: center; gap: 10px;
+      padding: 12px 20px; background: #fff; border-bottom: 1px solid var(--line); }
+    .search { position: relative; }
+    .search .ico { position: absolute; left: 10px; top: 10px; opacity: .45; pointer-events: none; }
+    .search input {
+      height: 36px; width: 340px; padding: 0 12px 0 34px; border: 1px solid var(--line);
+      border-radius: 9px; font-size: 13px; outline: none; background: #fff;
+    }
+    .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,115,232,.12); }
+
+    select { height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px;
+      font-size: 13px; background: #fff; outline: none; max-width: 230px; }
+    select:focus { border-color: var(--accent); }
+
+    .hint { color: var(--muted); font-size: 12px; }
+    .right { margin-left: auto; display: flex; gap: 8px; }
+
+    .btn { height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line);
+      background: #fff; color: #334155; font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
+    .btn:hover { background: #f1f5f9; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+    .btn.primary:hover { background: #1765cc; }
+    .btn.primary:disabled { background: #c9d8ef; border-color: #c9d8ef; cursor: not-allowed; }
+    .btn.icon { padding: 0 11px; }
+
+    /* -------- gợi ý tìm kiếm -------- */
+    .suggest {
+      position: absolute; z-index: 20; top: 46px; left: 20px; width: 560px;
+      background: #fff; border: 1px solid var(--line); border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(15,23,42,.14); overflow: hidden; display: none;
+    }
+    .suggest.on { display: block; }
+    .suggest .head2 {
+      display: flex; justify-content: space-between; padding: 8px 12px;
+      font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted);
+      background: #f8fafc; border-bottom: 1px solid var(--line);
+    }
+    .suggest .list { max-height: 330px; overflow: auto; }
+    .sug {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      cursor: pointer; border-bottom: 1px solid #f4f6f9;
+    }
+    .sug:last-child { border-bottom: none; }
+    .sug:hover, .sug.active { background: var(--brand-soft); }
+    .sug .id { font-family: "Roboto Mono", Consolas, monospace; font-size: 12px; font-weight: 600; min-width: 150px; }
+    .sug .page { flex: 1; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sug .meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .sug .add { border: 1px solid var(--accent); color: var(--accent); background: #fff;
+      border-radius: 7px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
+    .sug .add:hover { background: var(--accent); color: #fff; }
+    .sug .add[disabled] { border-color: #e2e8f0; color: #9aa4b2; cursor: not-allowed; background: #f8fafc; }
+    .suggest .group {
+      padding: 7px 12px; font-size: 11px; font-weight: 700; letter-spacing: .3px;
+      color: #1f4e79; background: #eef4fb; border-top: 1px solid var(--line);
+      text-transform: uppercase;
+    }
+    .suggest .none { padding: 14px; color: var(--muted); font-size: 12px; text-align: center; }
+
+    /* -------- bảng -------- */
+    .body { flex: 1; overflow: auto; padding: 0 20px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; }
+    thead th {
+      position: sticky; top: 0; z-index: 2; background: #f4f7fb; color: #334155;
+      font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; font-weight: 700;
+      text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+    }
+    tbody td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; }
+    tbody tr:hover { background: #fafcff; }
+    tbody tr.sel { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--accent); }
+    tbody tr.added td { background: #fffaf0; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.mono { font-family: "Roboto Mono", Consolas, monospace; font-size: 12px; }
+    a.reel { color: var(--accent); text-decoration: none; }
+    a.reel:hover { text-decoration: underline; }
+    .muted { color: var(--muted); }
+    input[type="checkbox"] { width: 15px; height: 15px; cursor: pointer; }
+
+    .mark { font-weight: 700; }
+    .mark.ok { color: var(--ok); }
+    .mark.no { color: var(--no); }
+
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .pill.hot { background: #fff1cc; color: #8a6d00; }
+    .pill.new { background: #ffe3bf; color: #8a4b00; }
+
+    .empty { display: none; flex-direction: column; align-items: center; gap: 8px;
+      padding: 56px 20px; color: var(--muted); text-align: center; }
+    .empty b { color: var(--ink); font-size: 14px; }
+    .empty span { font-size: 12px; }
+
+    .foot { display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+      background: #fff; border-top: 1px solid var(--line); }
+    .foot .sum { font-weight: 600; }
+    .foot .sum small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+    .foot .sp { flex: 1; }
+    .notice { padding: 0 20px 10px; font-size: 12px; color: var(--ok); min-height: 16px; }
+    .notice.err { color: var(--no); }
+    .loading { padding: 40px; text-align: center; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Gắn link truyện cho Reel</h1>
+      <div class="sub">Search reel ở ô trên, bấm “Thêm” để đưa xuống danh sách rồi tick chọn.</div>
+    </div>
+    <div class="badge" id="badge">Đang tải…</div>
+  </div>
+
+  <div class="bar">
+    <div class="search">
+      <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
+      </svg>
+      <input type="text" id="search" placeholder="Tìm: tên page hoặc id reel…" autocomplete="off">
+    </div>
+
+    <select id="pageFilter"><option value="">Tất cả page</option></select>
+
+    <div class="right">
+      <button class="btn icon" id="btnReload" title="Tải lại từ sheet">↻</button>
+    </div>
+
+    <div class="suggest" id="suggest">
+      <div class="head2"><span>Kết quả tìm</span><span id="sugCount"></span></div>
+      <div class="list" id="sugList"></div>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="loading" id="loading">Đang tải danh sách reel…</div>
+    <table id="table" style="display:none">
+      <thead>
+        <tr>
+          <th style="width:34px"><input type="checkbox" id="checkAll" title="Chọn tất cả đang hiện"></th>
+          <th style="width:54px">Page</th>
+          <th>Tên page</th>
+          <th style="width:180px">Reel</th>
+          <th style="width:90px">View</th>
+          <th style="width:64px" title="Đã gắn link truyện chưa">Link</th>
+          <th style="width:150px">Đo lần cuối</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty">
+      <b>Chưa có reel nào trong danh sách</b>
+      <span>Search reel ở ô phía trên rồi bấm “Thêm” để đưa vào danh sách.</span>
+    </div>
+  </div>
+
+  <div class="notice" id="notice"></div>
+
+  <div class="foot">
+    <span class="sum"><span id="count">0</span> reel<small id="countAll"></small></span>
+    <div class="sp"></div>
+    <button class="btn" id="btnCancel">Đóng</button>
+    <button class="btn primary" id="btnSubmit" disabled>Gắn link</button>
+  </div>
+
+<script>
+  var DATA = { eligible: [], searchable: [], pages: [], threshold: 5000 };
+  var added = [];
+  var sugIndex = -1;
+
+  function $(id) { return document.getElementById(id); }
+
+  function load() {
+    $('loading').style.display = 'block';
+    $('table').style.display = 'none';
+
+    google.script.run
+      .withSuccessHandler(function (data) {
+        data = data || {};
+        DATA = {
+          pages: data.pages || [],
+          eligible: data.eligible || [],
+          searchable: data.searchable || [],
+          threshold: Number(data.threshold || 5000)
+        };
+        $('loading').style.display = 'none';
+        buildPages();
+        render();
+      })
+      .withFailureHandler(function (error) {
+        $('loading').textContent = 'Không tải được dữ liệu: ' + error.message;
+        notice(error.message, true);
+      })
+      .linkPickerData();
+  }
+
+  function buildPages() {
+    var filter = $('pageFilter');
+    filter.length = 1;
+
+    DATA.pages.forEach(function (page) {
+      var option = document.createElement('option');
+      option.value = page.id;
+      option.textContent = page.id + ' · ' + page.name;
+      filter.appendChild(option);
+    });
+  }
+
+  function rows() { return added.concat(DATA.eligible); }
+
+  function visible() {
+    var pageId = $('pageFilter').value;
+
+    return rows().filter(function (row) {
+      if (row.addedRow) return true;
+      return !pageId || row.pageId === pageId;
+    });
+  }
+
+  function render() {
+    var body = $('tbody');
+    var list = visible();
+
+    body.innerHTML = '';
+    $('empty').style.display = list.length ? 'none' : 'flex';
+    $('table').style.display = list.length ? '' : 'none';
+
+    list.forEach(function (row) {
+      var tr = document.createElement('tr');
+      if (row.picked) tr.className = 'sel';
+      if (row.addedRow) tr.className += ' added';
+
+      tr.appendChild(checkCell(row));
+      tr.appendChild(cell(String(row.pageId), 'num muted'));
+      tr.appendChild(cell(row.pageName || '—'));
+      tr.appendChild(reelCell(row));
+
+      var viewCell = cell(row.view ? formatNumber(row.view) : '—', 'num');
+      if (row.view > DATA.threshold) viewCell.appendChild(pill('hot', 'vàng'));
+      tr.appendChild(viewCell);
+
+      tr.appendChild(markCell(row.linked));
+      tr.appendChild(lastCell(row));
+
+      body.appendChild(tr);
+    });
+
+    var picked = rows().filter(function (row) { return row.picked; }).length;
+    var total = rows().length;
+
+    $('count').textContent = picked;
+    $('countAll').textContent = total ? ' / ' + total + ' reel trong danh sách' : '';
+    $('btnSubmit').textContent = picked ? 'Gắn link (' + picked + ')' : 'Gắn link';
+    $('btnSubmit').disabled = picked === 0;
+    $('badge').textContent = total + ' reel';
+
+    $('checkAll').checked = list.length > 0 && list.every(function (row) { return row.picked; });
+  }
+
+  function checkCell(row) {
+    var td = document.createElement('td');
+    var box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = !!row.picked;
+    box.addEventListener('change', function () { row.picked = box.checked; render(); });
+    td.appendChild(box);
+    return td;
+  }
+
+  function reelCell(row) {
+    var td = document.createElement('td');
+    td.className = 'mono';
+
+    var a = document.createElement('a');
+    a.className = 'reel';
+    a.href = row.link || ('https://www.facebook.com/reel/' + row.reelId);
+    a.target = '_blank';
+    a.textContent = row.reelId;
+    td.appendChild(a);
+
+    if (row.addedRow) td.appendChild(pill('new', 'thêm'));
+
+    return td;
+  }
+
+  function markCell(linked) {
+    var td = document.createElement('td');
+    var span = document.createElement('span');
+    span.className = 'mark ' + (linked ? 'ok' : 'no');
+    span.textContent = linked ? '✓' : '✕';
+    span.title = linked ? 'Đã gắn link' : 'Chưa gắn link';
+    td.appendChild(span);
+    return td;
+  }
+
+  function lastCell(row) {
+    var td = document.createElement('td');
+    td.textContent = row.lastStatisAt || '—';
+    if (row.lastStatisAt) td.title = row.lastStatisAt;
+    return td;
+  }
+
+  function pill(kind, text) {
+    var span = document.createElement('span');
+    span.className = 'pill ' + kind;
+    span.textContent = text;
+    span.style.marginLeft = '6px';
+    return span;
+  }
+
+  function cell(text, className) {
+    var td = document.createElement('td');
+    td.textContent = text;
+    if (className) td.className = className;
+    return td;
+  }
+
+  function formatNumber(value) { return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+  function notice(message, isError) {
+    var el = $('notice');
+    el.textContent = message || '';
+    el.className = 'notice' + (isError ? ' err' : '');
+  }
+
+  /* ---------------- tìm kiếm + gợi ý ---------------- */
+  function searchMatches(keyword) {
+    var q = keyword.trim().toLowerCase();
+    var pageId = $('pageFilter').value;
+
+    if (!q) return { head: [], tail: [], total: 0, pageId: pageId };
+
+    var head = [];
+    var tail = [];
+
+    DATA.searchable.forEach(function (row) {
+      if (pageId && row.pageId !== pageId) return;
+
+      var id = String(row.reelId);
+      var pageName = String(row.pageName).toLowerCase();
+
+      if (id.indexOf(q) === 0 || pageName.indexOf(q) === 0) head.push(row);
+      else if (id.indexOf(q) > 0 || pageName.indexOf(q) > 0) tail.push(row);
+    });
+
+    var byView = function (a, b) { return b.view - a.view; };
+
+    head.sort(byView);
+    tail.sort(byView);
+
+    return {
+      head: head.slice(0, 50),
+      tail: tail.slice(0, 50),
+      total: head.length + tail.length,
+      pageId: pageId
+    };
+  }
+
+  function renderSuggest() {
+    var keyword = $('search').value;
+    var box = $('suggest');
+    var target = $('sugList');
+    var result = searchMatches(keyword);
+
+    sugIndex = -1;
+    target.innerHTML = '';
+
+    if (!keyword.trim()) return box.classList.remove('on');
+
+    var pageLabel = result.pageId ? (' · page ' + result.pageId) : '';
+    var shown = result.head.length + result.tail.length;
+
+    $('sugCount').textContent = shown + '/' + result.total + ' kết quả' + (result.total ? pageLabel : pageLabel);
+
+    if (!shown) {
+      var none = document.createElement('div');
+      none.className = 'none';
+      none.textContent = result.pageId
+        ? 'Page ' + result.pageId + ' không có reel nào khớp "' + keyword.trim() + '".'
+        : 'Không tìm thấy reel nào khớp "' + keyword.trim() + '".';
+      target.appendChild(none);
+      return box.classList.add('on');
+    }
+
+    addGroup(target, 'ID bắt đầu bằng hoặc tên page khớp: "' + keyword.trim() + '"', result.head);
+    addGroup(target, 'Có chứa "' + keyword.trim() + '"', result.tail);
+
+    box.classList.add('on');
+  }
+
+  function addGroup(target, label, list) {
+    if (!list.length) return;
+
+    var group = document.createElement('div');
+    group.className = 'group';
+    group.textContent = label;
+    target.appendChild(group);
+
+    list.forEach(function (row) {
+      var item = document.createElement('div');
+      item.className = 'sug';
+
+      var id = document.createElement('div');
+      id.className = 'id';
+      id.textContent = row.reelId;
+
+      var page = document.createElement('div');
+      page.className = 'page';
+      page.textContent = row.pageName || ('page ' + row.pageId);
+
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = formatNumber(row.view) + ' view · ' + (row.linked ? '✓ đã gắn' : '✕ chưa gắn');
+
+      var addBtn = document.createElement('button');
+      addBtn.className = 'add';
+      addBtn.textContent = row.linked ? 'đã gắn' : 'Thêm';
+      addBtn.disabled = row.linked;
+
+      if (!row.linked) addBtn.addEventListener('click', function () { addReel(row); });
+
+      item.appendChild(id);
+      item.appendChild(page);
+      item.appendChild(meta);
+      item.appendChild(addBtn);
+      target.appendChild(item);
+    });
+  }
+
+  /** Đưa 1 reel (tìm từ ô search) xuống danh sách chính */
+  function addReel(row) {
+    if (rows().some(function (existing) { return existing.reelId === row.reelId; })) {
+      return notice('Reel ' + row.reelId + ' đã có trong danh sách.', true);
+    }
+
+    added.unshift({
+      reelId: row.reelId,
+      link: row.link,
+      pageId: row.pageId,
+      pageName: row.pageName,
+      view: row.view,
+      linked: row.linked,
+      lastStatisAt: row.lastStatisAt,
+      addedRow: true,
+      picked: true
+    });
+
+    $('search').value = '';
+    $('suggest').classList.remove('on');
+    notice('Đã thêm reel ' + row.reelId + ' vào danh sách — tick chọn rồi bấm Gắn link.');
+    render();
+
+    var scroller = document.querySelector('.body');
+    if (scroller) scroller.scrollTop = 0;
+  }
+
+  /* ---------------- sự kiện ---------------- */
+  $('search').addEventListener('input', renderSuggest);
+
+  $('search').addEventListener('keydown', function (event) {
+    var items = $('sugList').querySelectorAll('.sug');
+
+    if (!items.length) return;
+
+    if (event.key === 'ArrowDown') { sugIndex = Math.min(sugIndex + 1, items.length - 1); event.preventDefault(); }
+    else if (event.key === 'ArrowUp') { sugIndex = Math.max(sugIndex - 1, 0); event.preventDefault(); }
+    else if (event.key === 'Enter' && sugIndex >= 0) {
+      var btn = items[sugIndex].querySelector('.add');
+      if (btn && !btn.disabled) btn.click();
+      event.preventDefault();
+      return;
+    } else if (event.key === 'Escape') { $('suggest').classList.remove('on'); return; }
+
+    var active = $('sugList').querySelector('.sug.active');
+    if (active) active.classList.remove('active');
+    if (items[sugIndex]) items[sugIndex].classList.add('active');
+  });
+
+  document.addEventListener('click', function (event) {
+    if (!$('suggest').contains(event.target) && event.target !== $('search')) {
+      $('suggest').classList.remove('on');
+    }
+  });
+
+  $('pageFilter').addEventListener('change', function () {
+    render();
+    if ($('search').value.trim()) renderSuggest();
+  });
+
+  $('checkAll').addEventListener('change', function () {
+    var on = $('checkAll').checked;
+    visible().forEach(function (row) { row.picked = on; });
+    render();
+  });
+
+  $('btnReload').addEventListener('click', function () { added = []; notice(''); load(); });
+  $('btnCancel').addEventListener('click', function () { google.script.host.close(); });
+
+  $('btnSubmit').addEventListener('click', function () {
+    var items = rows().filter(function (row) { return row.picked; }).map(function (row) {
+      return { pageId: row.pageId, refId: row.reelId };
+    });
+
+    if (!items.length) return notice('Chưa chọn reel nào.', true);
+
+    $('btnSubmit').disabled = true;
+    notice('Đang xếp ' + items.length + ' reel vào Queue…');
+
+    google.script.run
+      .withSuccessHandler(function (result) {
+        var text = 'Đã xếp ' + result.queued + ' reel vào Queue.';
+
+        if (result.skipped) text += ' Bỏ qua ' + result.skipped + ' reel đã gắn trước đó.';
+
+        text += ' Trigger 5 phút sẽ comment (hoặc bấm Chạy Queue).';
+        notice(text);
+
+        rows().forEach(function (row) { row.picked = false; });
+        $('btnSubmit').disabled = false;
+        render();
+      })
+      .withFailureHandler(function (error) {
+        notice(error.message, true);
+        $('btnSubmit').disabled = false;
+      })
+      .enqueueLinkSelection(items);
+  });
+
+  load();
+</script>
+</body>
+</html>

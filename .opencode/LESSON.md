@@ -1,0 +1,132 @@
+# LESSON.md
+
+> ⚠️ **Lưu ý phạm vi (13/12/2026)**: các mục nhắc UI / CDP / DOM / profile Chrome / anti-detect / dashboard `fbtool` là **bài học lịch sử của bản MMO cũ**, KHÔNG áp dụng cho v2. v2 chỉ dùng API: Graph, CMS (qua relay), ArgoLink, Sheets/Apps Script, Telegram.
+
+> Bài học đúc kết từ bản `..\MMO` (ngày ghi trong ngoặc).
+> **Đã lọc bỏ** toàn bộ bài học thuần UI/CDP/selector/CKEditor/toạ độ chuột — bản v2 không dùng UI.
+> **Giữ lại**: nguyên tắc vận hành, nghiệp vụ đã chốt, bài học API, và các lỗi công cụ vẫn gặp khi chạy bằng code.
+
+---
+
+## 1. Nguyên tắc vận hành (đọc trước mọi việc)
+
+1. **Không tin script, không tin response API** (06/12/2026). `200 OK`, log `ok`, "script báo thành công" đều **không phải** bằng chứng. Bằng chứng là đọc lại dữ liệu thật: `GET` lại object, mở trang công khai, đọc lại ô sheet.
+2. **Chia vòng + dừng báo cáo** (07/12/2026). Subagent/session con không xem được live → chia việc thành mốc, mỗi mốc phải kết thúc và báo "đọc lại dữ liệu thật thấy gì". Giao kiểu "làm hết rồi báo" là sai; lượt 10:03 đã mắc và phải kiểm chứng sau khi đã xong.
+3. **Kiểm chứng độc lập** (07/12/2026): người giao việc phải tự mở lại dữ liệu (sheet/dashboard/link) rồi mới cho chạy tiếp. Lệch là chặn ngay.
+4. **Khi số liệu của em lệch với anh → mặc định anh đúng** (07/12/2026). Dump dữ liệu thô (`rows[0]`, số dòng, cột A) ra để tìm lỗi ở code trước khi kết luận "dữ liệu sai".
+5. **Không kết luận thất bại sớm** (07/12/2026). Trước khi báo hỏng: đọc lại phần cuối của dữ liệu/chat, thử parse lại (`--parse-only`), chờ thêm. Đã nhiều lần báo timeout trong khi kết quả đã về.
+6. **Không dựng lại pipeline từ đầu khi đã có code chạy đúng** (06/12/2026). Bản UI đã mất một ngày vì viết lại `reup.js` → lặp đúng 5 lỗi cũ. Đọc lại code cũ, chỉ thay tầng vận chuyển.
+7. **Test 1 trước, chạy nhiều sau; tăng lô dần** (07/12/2026). Bắt đầu 3–4 page/lô; lô 0 lỗi → +1 page; lô 1 lỗi → giữ cỡ; ≥2 lỗi hoặc lỗi mới → lùi 1 bước + báo.
+8. **Thứ tự kiểm tra rẻ trước, đắt sau** (06/12/2026): điều kiện rẻ (thời lượng, số like) → rồi mới tới bước tốn thời gian (mở comment, gọi API tốn quota).
+9. **Sai thì em chịu trách nhiệm**, không đổ cho script/UI/API (06/12/2026).
+10. **Kiểm tra ngày máy trước mỗi lượt** (`Get-Date`) (08/12/2026) — bài học từ việc lẫn ngày khi ghi báo cáo.
+
+---
+
+## 2. Bảo mật và repo
+
+11. `env.txt` chứa tài khoản FB + 2FA: **không đọc/in nội dung vào log, không commit, không copy sang file khác**.
+12. **`.gitignore` phải ở GỐC dự án** (06/12/2026) — `.opencode/.gitignore` chỉ áp dụng cho thư mục đó. Nhờ gitignore gốc, repo từ 1.694 MB xuống 479 KB.
+13. ⚠️ **Token từng bị hard-code trong 5 script** (phát hiện 07/12/2026). Quy tắc: token đọc từ `$env:*` → `data/<tên>-token.txt` (đã gitignore); **không hard-code, không in ra log/PDF/report**.
+14. **Quét secret bằng chuỗi thật khi commit**: `git add -A` rồi quét **staged** (`git diff --cached --name-only`), tìm cả `env.txt`, `.exe`, `.log`, `ghp_`, `sk-`, `Bearer …`. Regex `Bearer …` **bỏ sót** token nằm sau `process.env.X ||` → phải `Select-String -SimpleMatch '<chuỗi token>'`.
+15. **Log phải che thông tin nhạy cảm**: tiêu đề cửa sổ của browser anti-detect chứa `<pass>|<2FA>|<email>` → cắt từ dấu `|` trở đi.
+16. File lưu dữ liệu thật (`env.txt`, `data/`, `image/`, `Video/`, `tempt/`) không được để lẫn trong commit; máy có Git Credential Manager nên `push` không hỏi mật khẩu, nhưng **không cài `gh` CLI**.
+
+---
+
+## 3. Nghiệp vụ đã chốt (không tự diễn giải lại)
+
+17. **1 page = 1 story**; **STT trong `ManagerAccount` = STT story trong `FULL`** (05/12/2026). Lấy STT từ sheet, **không** đếm thứ tự trên dashboard (dashboard chỉ đếm page `Đang làm` → lệch; dashboard #5 là Russell Cartwright nhưng sheet STT 5 là Stuart Montgomery).
+18. **Tab `ManagerAccount` và `FULL` KHÔNG có dòng header** (07/12/2026). Dòng đầu là STT 1; code kiểu `if (i===0) return` làm **mất 1 page** (đếm 43 thay vì 44) và suýt kết luận sai "sheet bị xoá dòng". Lọc bằng "cột A là số".
+    - ⚠️ **Đính chính 08/12/2026** (đọc trực tiếp bằng MCP Sheets): `ManagerAccount` **CÓ** dòng header `STT | Status | Tên fanpage | /stats-fanpage: | Face` ở dòng 1, dữ liệu bắt đầu dòng 2. Bài học đúng là: **đừng đoán có/không header — đọc dòng 1 rồi quyết định**, và luôn lọc theo "cột A là số" để an toàn cả 2 trường hợp.
+19. **Cột I/J đã có link thì dùng lại, KHÔNG tạo truyện mới** (05/12/2026). Một page đăng nhiều reel → reel đầu gắn link, các reel sau dùng chung. Tạo mới = bài trùng lặp + tốn thời gian.
+20. **Mô hình Business → Page → Via** (05/12/2026): 1 Business là kho page, page gán cho các via (tài khoản cá nhân), cột E ghi via đang giữ page. **Quyền trên page thuộc via đó** — khác via thì không comment/đăng được, phải dừng và báo anh. 44 page `Đang làm` **không phải** toàn bộ của 1 via (Duy Hoàng 40 · Tuấn 4 · Trúc Lan Trinh 0).
+21. **`asset_id` của page = `page_id`** (06/12/2026). Cột D trong sheet là `profile.php?id=` — **id tài khoản via**, không dùng làm page_id được. Đã xác định: STT 2 = `1506787049182457`, STT 39 = `1446178088577464`.
+22. **Ý nghĩa sticker** (04/12/2026 + 07/12/2026): ✅ đã gắn link · ❌ chưa lên xu hướng (< 5.000 view) · 🟡/☣️ > 5.000 view nhưng chưa gắn link.
+23. ⚠️ **Chỉ gắn link khi báo cáo có sticker vàng — không tự suy "vàng" từ số view** (07/12/2026, em đã làm sai). Ngưỡng của ChatGPT là **> 5.000** (đúng 5.000 là ❌). Ca thật 20:05: reel Lillian Logan đúng 5.000 view, `yellow.js` tự lọc `>= 5000` → em đi comment trong khi lẽ ra không được làm gì. Reel đó để nguyên.
+24. ⚠️ **ChatGPT chỉ đo 5 reel đầu mỗi page** (06/12/2026). Khi top-5 đổi: tổng view **tụt** dù không mất view, số ✅ giảm, số reel đổi (210 → 219) → **không dùng tổng view/✅ để báo xu hướng**, chỉ dùng để phát hiện reel vàng. Báo cáo phải nói rõ "artefact của cách lấy mẫu top-5".
+25. **Chống comment trùng bằng sổ** (07/12/2026): dashboard là snapshot, có thể chưa kịp đánh ✅ → ghi `data/stats/commented.json` sau mỗi comment và bỏ qua reel đã có trong sổ. Bài học phụ: file JSON ghi bằng PowerShell 5.1 `-Encoding UTF8` **có BOM** → `JSON.parse` fail âm thầm; ghi JSON bằng Node, hoặc strip `\uFEFF` khi đọc.
+26. **Quy tắc duyệt story** (06/12/2026): **không cần** kiểm tra link truyện của tác giả còn sống (FB rút gọn link → fetch không đáng tin); chỉ cần comment của tác giả **≤ 7 ngày**.
+27. **Đuôi caption bị cắt giữa câu là lỗi từ nguồn** (06/12/2026) — ghi chú, không loại reel.
+28. **Cắt caption để đăng reup** (05/12/2026): bỏ dòng header `PART 1`, cắt từ dòng **`PART 2` đứng riêng** (`^part\s*2\s*$`) trở đi, giữ hook "🔥 PART 2 IS READY!". Cắt theo chuỗi `PART 2` sẽ ăn mất dòng hook.
+29. **Đăng/reup chỉ 1 lần** (05/12/2026): đã tạo 2 bài trùng vì tưởng thất bại rồi đăng lại. Bài mới cần **2–5 phút** mới hiện; phải chờ + kiểm tra lại, **tuyệt đối không bấm/ gọi lại lần 2**.
+30. **Không xoá bài, không đổi proxy/via, không đăng nhập via khác** khi chưa được anh cho phép.
+31. **Via dễ bị khoá khi automation**: Grace Cox dính checkpoint 06/12 khi tự mở lại browser anti-detect bằng dòng lệnh; Phạm Bình Tuấn bị khoá tài khoản 08/12 ("do có thể đã bị hack") → 4 page không chạy được. **Không tự mở lại browser/phiên của via, không tự xác minh 2FA.**
+32. **Sàn 15s khi reup** (08/12/2026): clip tính ra < 15s → bắt buộc quay về video gốc; gốc cũng < 15s → bỏ page. Bảng Meta **làm tròn lên** (0:17 thật 16,34s) → phải trừ hao ~0,7s khi tính sàn.
+
+---
+
+## 4. Bài học API (đã kiểm chứng — dùng lại được ngay)
+
+33. **CMS OnePublish: Bearer token là bắt buộc** (07/12/2026). Cookie phiên admin **không** dùng được cho `/api/*` (`fetch` same-origin `credentials:'include'` → 401). Token tạo tay 1 lần ở `/admin/users/1/edit#api-tokens`.
+34. **3 request đủ 1 truyện 5 phần**: `POST /api/media` (multipart `file`) → `POST /api/stories` (`title` cột C + `content` HTML từ doc cột D + `image_path`) → `GET /api/stories?q=` lấy `url`. Đã chạy thật STT 31: series 15, 5 phần id 69–73, `published`.
+35. **Chia phần do `part_keywords` = `Part, Chapter`** (không phân biệt hoa/thường) trong `/admin/settings`. `CHAPTER 1: The Uninvited Owner` → phần 1, tiêu đề `The Uninvited Owner`, URL `part-1-the-uninvited-owner`. Muốn thử parser an toàn: `POST /stories` nội dung tí xíu rồi `DELETE /series/{id}`.
+36. ⚠️ **Kiểm tra đúng 5 phần ở 2 lớp** (07/12/2026): (1) `GET /stories?q=` → `parts=5`, `next_part=6`, `published`; (2) **bám chuỗi `Next →` trên trang công khai** → phải ra 5 trang, trang 5 có "This is the last part", mỗi phần ≥ 300 từ. Sai thì **xoá truyện vừa tạo, không ghi link, không comment**.
+37. **`GET /api/series/{id}` không tồn tại** (07/12/2026) và danh sách `/stories` chỉ trả **số phần**, không trả mảng `parts` → muốn xem lại truyện đã tạo phải dùng `parts`/`next_part` + bám link `Next →`, hoặc đọc `created-<STT>.json` lưu ngay sau khi tạo.
+38. ⚠️ **Google Doc ở cột D có thể chứa NHIỀU truyện** (07/12/2026): STT 31 = 10 truyện × 5 chương = 47.438 dòng, 1,13 MB. Ranh giới truyện = **dòng tiêu đề đứng riêng**, phía sau có ≥2 dòng trống rồi tới `CHAPTER 1`/`PART 1`. **Đừng** cắt tới `CHAPTER 1` kế tiếp (dính tiêu đề truyện sau vào phần 5). Kiểm tra dòng đầu = tiêu đề cột C, không khớp thì dừng.
+39. **`export?format=txt` của Doc đọc được không cần cookie** nếu doc public → `fetch` thẳng từ Node. Gọi trong context `docs.google.com` thì **CORS chặn** (`googleusercontent` trả wildcard `*`).
+40. **`content` là HTML**: mỗi đoạn 1 `<p>` (escape `& < >`), ~113k ký tự vẫn chạy, video/iframe bị loại, ảnh ≤ 5 MB.
+41. **OpenLux (api.openlux.ai) là gateway chuẩn OpenAI**: `POST /v1/images/generations`. Model chạy được: `doubao-seedream-4-5-251128` (17,3s, 2848×1600) · `doubao-seedream-3-0-t2i` (10,2s) · `z-image-turbo` (6,5s) · `qwen-image-3.0` (76,2s). Trả **`url`**, không phải b64.
+42. ⚠️ **`doubao-seedream-5-5` mặc định in watermark "AI生成"** → phải gửi `watermark: false`. Bản 4.5 không bị. `gpt-image-1` → 503 `upstream_unavailable`; `gemini-*-image` → 400 không hỗ trợ qua route này.
+43. **Lỗi 403 `user quota is not enough`** trả trong 0,3–1,4s = **hết số dư**, không phải sai param/model. Đừng thử 5 model khác.
+44. **Đọc Google Sheet bằng gviz CSV** (`/gviz/tq?tqx=out:csv&sheet=<tab>`) — nhanh, sạch, không phụ thuộc DOM.
+45. ⚠️ **Ghi/xoá sheet bằng UI là bẫy** (07/12/2026): dán luôn **lệch −1 dòng**; **không xoá được nội dung ô** bằng bất kỳ cách nào (Delete/Backspace/menu Chỉnh sửa→Xoá/paste rỗng — 6 cách đều fail). Kiểm tra ô: **tin gviz**, đừng tin thanh công thức (đọc ngay sau khi chuyển range hay ra rỗng giả). → v2 nên chuyển sang Sheets API.
+46. **Đừng test trên dữ liệu thật**: đã ghi `TESTXX` vào `AB1` của sheet thật rồi không xoá được, phải nhờ anh dọn. Muốn thử thì dùng bản copy.
+47. **Lỗi API thường gặp**: 401 token thiếu/sai · 403 không đủ quyền · 422 thiếu trường (đọc `errors`) · 429 gửi nhanh → chờ rồi thử lại. **Không retry mù lệnh ghi** (xem #29).
+48. **Idempotency là bắt buộc với mọi lệnh ghi**: trước khi tạo, kiểm tra đã tồn tại chưa (truyện trùng tên, link cột I đã có, reel đã comment trong sổ). Sau khi tạo, `GET` lại để chốt.
+
+---
+
+## 5. Nếu buộc phải dùng UI (phương án hybrid)
+
+49. **Nếu buộc phải dùng UI cho một bước (hybrid)**: nguyên tắc không đổi — giao diện lạ thì **dừng** chứ không chạy "thử xem sao"; kết quả vẫn phải xác nhận bằng **API `GET`**, không lấy ảnh chụp màn hình làm bằng chứng duy nhất; không chạy 2 job cùng lúc trên cùng cửa sổ/tab; không tự mở lại browser của via (#31). Bài học UI chi tiết để ở `..\MMO\.opencode\LESSON.md` — chỉ đọc khi thực sự cần, không mang sang v2.
+50. **Thứ tự trong một job hybrid**: bước API trước, bước UI sau, và bước UI phải ghi kết quả lại (id/link) để bước sau kiểm chứng được bằng API — tránh "làm tay xong không ai biết đúng sai".
+
+---
+
+## 6. Lỗi công cụ hay gặp (khi chạy bằng code)
+
+51. **Thoát tiến trình đúng cách** (cập nhật 08/12/2026): thời dùng WebSocket thì phải `process.exit(0)` mới thoát; nhưng **Node 24 + `fetch`: gọi `process.exit()` ngay sau fetch làm crash libuv** (`Assertion failed ... uv async.c`, exit code `-1073740791`) — đã tái hiện 3/3 lần. Cách đúng hiện nay: `process.exitCode = code`; helper `src/exit.js` → `finish()`; event loop tự thoát (~0,7s, exit 0).
+52. **Không sửa file `.js`/`.md` tiếng Việt bằng PowerShell `-replace`** (06/12/2026): ghi sai encoding → chữ thành ký tự rác, regex không khớp mà không báo lỗi. Dùng editor UTF-8 hoặc `fs.readFileSync(...,'utf8')`.
+53. **Không dùng `Tee-Object` cho log chạy dài** (06/12/2026): file bị khoá bởi tiến trình trước → ghi stdout lỗi, job treo im lặng. Cho script tự ghi log + ghi từng kết quả ra `.jsonl` ngay (crash giữa lô không mất dữ liệu).
+54. **JSON ghi bằng PowerShell 5.1 có BOM** → `JSON.parse` fail âm thầm (#25).
+55. **ChatGPT/LLM không trả lời theo mẫu cố định** (05–07/12/2026): mẫu câu đổi 4 lần (`Đã đo đủ` → `Đã kiểm tra đủ` → `Đã thống kê đủ` → `Cập nhật lúc…`). Nếu còn dùng nguồn này: pattern phải rộng, số có thể ở dạng `565,16 nghìn`, sticker có thể là 🟡 hoặc ☣️, và luôn có đường **đọc lại** kết quả (`--parse-only`) thay vì gửi lại.
+56. **Mốc thời gian phải bám đúng câu của lần đo hiện tại** (07/12/2026): câu "so với báo cáo lúc 22:14 ngày 05/12" nằm sau sẽ ghi đè mốc nếu lấy match cuối cùng.
+57. **Đơn vị chữ khi parse số**: `triệu / nghìn / ngàn / K / M`. Regex `([\d.,KM]+)` **bỏ mất "triệu"** → 3,3 triệu thành 3. Bắt theo ngữ cảnh.
+58. **Preflight môi trường trước mỗi lượt**: token/quyền có thể bị thu hồi, app có thể bị hạn chế, file `data/` có thể mất. Kiểm tra trước bằng 1 lời gọi `GET /me` hoặc `GET /me/accounts`; fail thì **báo anh**, không cố vòng vo bằng code.
+59. **Đừng hard-code id/port/đường dẫn token**: page_id, via, thư mục dữ liệu thay đổi theo phiên. Truyền qua tham số/env, đọc từ `data/`.
+60. **`skill-creator`**: `quick_validate.py` đọc file bằng encoding mặc định → Windows báo `UnicodeDecodeError` với tiếng Việt; chạy kèm `$env:PYTHONUTF8="1"`.
+
+60b. **`clasp` 3.4.1**: `appsscript.json` phải nằm **trong `rootDir`** (không phải cạnh `.clasp.json`), nếu không báo *"Project contents must include a manifest file named appsscript"*. Đã sửa: manifest đặt ở `appscript/src/appsscript.json`, `rootDir: "src"`. Lệnh đúng: `clasp push -f`.
+
+60c. **Apps Script API signature**: `Range.setBorder(top, left, bottom, right, vertical, horizontal, color, style)` — **đúng 8 tham số**, truyền 10 sẽ lỗi *"Tham số ... không khớp với chữ ký"*. `applyRowBanding(theme, showHeader, showFooter)` — dòng đầu của range bị tô màu riêng nếu `showHeader=true`, nên để `false` khi range bắt đầu từ dòng 2. Ngoài ra: format 1000 dòng × 9 tab mỗi lần mở menu rất chậm → phải cache bằng Script Property (`LAYOUT_<tab>`) và chỉ format khi header đổi.
+
+60d. **Phân vai MCP vs Job** (bài học 08/12/2026): MCP Sheets **chỉ được ghi DỮ LIỆU** (append/update values). **Cấu trúc tab, header, độ rộng, viền, dropdown, màu** phải do job (`SETUP`/`FORMAT`) làm — vì đó là nguồn sự thật duy nhất. Lần đầu em ghi cả giá trị lẫn format bằng script ngoài → lệch với `COLUMN_WIDTHS`/banding của job, sheet trông "vỡ" (cột bị bóp, nền xanh cũ). Muốn em chạy được job thì phải deploy Web App, không thì MCP chỉ ghi value.
+
+---
+
+## 7. Những gì bản v2 phải làm khác (tổng kết)
+
+61. Bỏ hẳn: điều khiển trình duyệt (DOM/selector/toạ độ chuột/clipboard OS/SendKeys) — thay bằng HTTP.
+62. Thay: ChatGPT bằng API ảnh (đã chứng minh); CKEditor bằng CMS API (đã chứng minh); ghi sheet bằng UI → Sheets API (chưa làm).
+63. Phải làm ngoài API: **cắt video** (ffmpeg) và **tìm reel** (API không có feed khám phá).
+64. Giữ nguyên: nghiệp vụ (mục 3), nguyên tắc kiểm chứng (mục 1), quy tắc "1 lần ghi duy nhất" và "không tự suy vàng từ số view".
+
+---
+
+## 8. Bài học công cụ mới (09/12/2026)
+
+65. ⚠️ **Ô checkbox trống đọc ra `false`, không phải rỗng**. Cột `LINKED`/`STORY_VERIFIED` có validation cho 1.000–10.000 dòng → `getLastRow()` trả về ~5.000, và `readObjects` tưởng mọi dòng đều có dữ liệu (Sheet `Reel` hiện ra 4.999 dòng trong khi chỉ có 330 reel thật). Hệ quả kép: (a) ghi lại bảng Reel sẽ kéo theo hàng nghìn dòng rỗng; (b) `appendRow` chèn dữ liệu mới xuống **dưới đáy 5.000 dòng FALSE**. Đã sửa: `readObjects` bỏ qua ô `false` khi xét "dòng có dữ liệu", và `upsertReel` ghi vào dòng `số reel thật + 2` thay vì `appendRow`.
+66. **Trigger mỗi 5 phút phải thoát trước khi `ensureAllTabs`**: `ensureAllTabs` áp validation cho 9 tab (chậm), nhân 288 lượt/ngày là ăn hết hạn mức 90 phút. Cách đúng: đọc 1 cột `Queue.STATUS`, rỗng thì `return` ngay.
+67. **Appsscript không có trigger 6 phút**: chỉ nhận `everyMinutes(1|5|10|15|30)` → dùng 5 phút + `TIME_BUDGET_SECONDS` để tự dừng trong lượt.
+68. **Hàm gọi từ trigger không được mở popup**: `showResult` chỉ chạy trong context menu. Mọi việc hẹn giờ phải có hàm riêng (`runQueueTrigger`, `runHealthTrigger`, `enqueueDailyStats`…) chỉ dùng `writeLog` + Telegram.
+69. **`clasp push` xoá file trên remote khi file local đã xoá** (đã kiểm chứng bằng `clasp pull` sang thư mục khác: remote còn đúng 17 file). Nhưng phải cập nhật `filePushOrder` trong `.clasp.json`, nếu không push báo lỗi thứ tự.
+70. **`clasp run` không dùng được** với project này (`Error code NOT_FOUND` — chưa có deployment kiểu API executable). Muốn chạy hàm từ CLI phải bật `executionApi` + `clasp deploy`; hiện phải bấm menu trong Sheet để kiểm chứng.
+71. ⚠️ **Đừng gọi Graph 1 HTTP/page.** Lượt 14:18 ngày 09/12: code gọi `video_insights` riêng cho từng page → 23/40 dòng Queue lỗi *"Không thể tìm nạp url vì quá nhiều lưu lượng truy cập"* (giới hạn tần suất theo host của UrlFetch). Cách đúng: gộp insights của **cả nhóm 10 page vào 1 batch** (50 sub-request/call), chờ ~0,8s giữa các call, và thử lại 4 lần với backoff. Lỗi tạm thời phải để `PENDING` (tự chạy lại) chứ không đánh `ERROR` ngay; `ATTEMPTS` phải tăng ở **mọi** loại job, không chỉ LINK/POST.
+72. **ID hiển thị vs khoá chống trùng**: `Reel.ID` đánh lại 1..n theo thứ tự hiển thị (anh muốn 1,2,3…) thì **không được** dùng nó làm tham chiếu — `Stats.REEL_ID` phải lưu **id Facebook của reel**. Đổi lại: 715 dòng Stats cũ đã map id nội bộ → id Facebook, sau đó `Reel` mới được đánh lại số.
+73. **Giờ phải cùng một dạng**: Facebook trả `2026-12-09T05:30:43+0000` còn tool ghi `2026-12-09 12:30:43`. Luôn chuẩn hoá bằng 1 hàm (`timeText`) về `yyyy-MM-dd HH:mm:ss` theo `Asia/Saigon` trước khi ghi sheet, nếu không mỗi cột một kiểu.
+74. ⚠️ **Đổi header tab là phải xoá data validation cũ.** Queue đổi layout nhưng cột F vẫn còn dropdown cũ (`PENDING_TRIM/READY/POSTED/ERROR`) sót lại → ô hiện giá trị cũ trông như dữ liệu rác. `ensureSheet` giờ gọi `clearValidations` + có `LAYOUT_VERSION` để ép format lại 1 lần khi nâng cấu trúc.
+75. **Chiều cao dòng phải tự canh, không set lại mỗi lượt.** `setRowHeights(2, total-1, 50)` kéo cả 1.000 dòng → sheet dài. Đúng: chỉ dòng **có dữ liệu** mới cao; và chỉ ghi khi **số dòng dữ liệu thay đổi** (lưu stamp vào Script Property), nếu không mỗi lần chạy lại "dãn" sheet.
+
+
+

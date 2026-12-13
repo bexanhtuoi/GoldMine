@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --brand:#1f4e79; --accent:#1a73e8; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin:0; display:flex; flex-direction:column; font-family: Roboto, "Segoe UI", Arial, sans-serif; font-size:13px; color:var(--ink); background:#f7f9fc; }
+    .head { padding:14px 18px; background:var(--brand); color:#fff; display:flex; align-items:center; }
+    .head h1 { margin:0; font-size:15px; font-weight:600; }
+    .head .sub { font-size:12px; opacity:.82; margin-top:3px; }
+    .head .badge { margin-left:auto; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); padding:5px 11px; border-radius:999px; font-size:12px; font-weight:600; }
+    .bar { display:flex; align-items:center; gap:10px; padding:10px 18px; background:#fff; border-bottom:1px solid var(--line); }
+    .bar input[type="text"] { height:34px; width:280px; padding:0 12px; border:1px solid var(--line); border-radius:8px; font-size:13px; outline:none; }
+    .bar label { font-size:12px; color:var(--muted); display:flex; gap:6px; align-items:center; }
+    .bar .right { margin-left:auto; }
+    .btn { height:34px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:#fff; color:#334155; font-size:13px; cursor:pointer; }
+    .btn:hover { background:#f1f5f9; }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:500; }
+    .btn.primary:disabled { background:#c9d8ef; border-color:#c9d8ef; cursor:not-allowed; }
+    .body { flex:1; overflow:auto; padding:0 18px; }
+    table { width:100%; border-collapse:separate; border-spacing:0; background:#fff; }
+    thead th { position:sticky; top:0; z-index:2; background:#f4f7fb; color:#334155; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; font-weight:700; text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+    tbody td { padding:8px 10px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+    tbody tr:hover { background:#fafcff; }
+    tbody tr.sel { background:#eef4fb; box-shadow: inset 3px 0 0 var(--accent); }
+    tbody tr.exists td { color:#64748b; }
+    td.mono { font-family:"Roboto Mono", Consolas, monospace; font-size:12px; }
+    select { height:30px; border:1px solid var(--line); border-radius:7px; font-size:12px; padding:0 6px; background:#fff; }
+    .tag { font-size:11px; font-weight:600; padding:2px 7px; border-radius:999px; }
+    .tag.new { background:#d7f0dc; color:#1e6b32; }
+    .tag.old { background:#eef2f7; color:#64748b; }
+    .tag.multi { background:#fff1cc; color:#8a6d00; }
+    .empty { padding:40px; text-align:center; color:var(--muted); }
+    .foot { display:flex; align-items:center; gap:12px; padding:12px 18px; background:#fff; border-top:1px solid var(--line); }
+    .foot .sum { font-weight:600; }
+    .foot .sp { flex:1; }
+    .notice { padding:0 18px 8px; font-size:12px; color:#1e6b32; min-height:16px; }
+    .notice.err { color:#c0392b; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Thêm Page</h1>
+      <div class="sub">Page lấy từ tất cả via. Page nào nhiều via cùng nắm thì chọn via giữ page ở cột “Via”.</div>
+    </div>
+    <div class="badge" id="badge">Đang tải…</div>
+  </div>
+
+  <div class="bar">
+    <input type="text" id="search" placeholder="Tìm tên page hoặc id…">
+    <select id="viaFilter"><option value="">Tất cả via</option></select>
+    <label><input type="checkbox" id="onlyNew" checked> Chỉ page chưa có trong sheet</label>
+    <div class="right"></div>
+  </div>
+
+  <div class="body">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:34px"><input type="checkbox" id="checkAll"></th>
+          <th style="width:60px">Page ID</th>
+          <th>Tên page</th>
+          <th style="width:220px">Via giữ page</th>
+          <th style="width:150px">Business</th>
+          <th style="width:90px">Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty" style="display:none">Không có page nào khớp.</div>
+  </div>
+
+  <div class="notice" id="notice"></div>
+
+  <div class="foot">
+    <span class="sum"><span id="count">0</span> page</span>
+    <div class="sp"></div>
+    <button class="btn" id="btnCancel">Đóng</button>
+    <button class="btn primary" id="btnSubmit" disabled>Thêm page</button>
+  </div>
+
+<script>
+  var DATA = [];
+  var picked = {};
+
+  function $(id) { return document.getElementById(id); }
+
+  function notice(text, isError) {
+    var el = $('notice');
+    el.textContent = text || '';
+    el.className = 'notice' + (isError ? ' err' : '');
+  }
+
+  function load() {
+    google.script.run
+      .withSuccessHandler(function (rows) {
+        DATA = (rows || []).map(function (row) {
+          row.viaChoice = row.currentVia || (row.vias[0] ? row.vias[0].name : '');
+          row.picked = !row.existing;
+          return row;
+        });
+        buildViaFilter();
+        render();
+      })
+      .withFailureHandler(function (error) { notice(error.message, true); })
+      .getPageCandidates();
+  }
+
+  function buildViaFilter() {
+    var select = $('viaFilter');
+    var names = [];
+
+    DATA.forEach(function (row) {
+      row.vias.forEach(function (via) {
+        if (names.indexOf(via.name) < 0) names.push(via.name);
+      });
+
+      if (row.currentVia && names.indexOf(row.currentVia) < 0) names.push(row.currentVia);
+    });
+
+    select.length = 1;
+    names.sort().forEach(function (name) {
+      var option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+    });
+  }
+
+  function visible() {
+    var keyword = $('search').value.trim().toLowerCase();
+    var onlyNew = $('onlyNew').checked;
+    var viaName = $('viaFilter').value;
+
+    return DATA.filter(function (row) {
+      if (onlyNew && row.existing) return false;
+
+      if (viaName) {
+        var has = row.vias.some(function (via) { return via.name === viaName; });
+
+        if (!has && row.currentVia !== viaName) return false;
+      }
+
+      if (!keyword) return true;
+
+      return String(row.name).toLowerCase().indexOf(keyword) >= 0 || String(row.pageId).indexOf(keyword) >= 0;
+    });
+  }
+
+  function render() {
+    var body = $('tbody');
+    var list = visible();
+
+    body.innerHTML = '';
+    $('empty').style.display = list.length ? 'none' : 'block';
+
+    list.forEach(function (row) {
+      var tr = document.createElement('tr');
+      if (row.picked) tr.className = 'sel';
+      if (row.existing) tr.className += ' exists';
+
+      var tdCheck = document.createElement('td');
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !!row.picked;
+      box.addEventListener('change', function () { row.picked = box.checked; render(); });
+      tdCheck.appendChild(box);
+      tr.appendChild(tdCheck);
+
+      tr.appendChild(cell(row.pageId, 'mono'));
+      tr.appendChild(cell(row.name));
+
+      var tdVia = document.createElement('td');
+      var select = document.createElement('select');
+      var options = row.vias.slice();
+
+      if (row.currentVia && !options.some(function (via) { return via.name === row.currentVia; })) {
+        options.unshift({ name: row.currentVia });
+      }
+
+      options.forEach(function (via) {
+        var option = document.createElement('option');
+        option.value = via.name;
+        option.textContent = via.name;
+        if (via.name === row.viaChoice) option.selected = true;
+        select.appendChild(option);
+      });
+
+      select.disabled = options.length <= 1;
+      select.addEventListener('change', function () { row.viaChoice = select.value; });
+      tdVia.appendChild(select);
+
+      if (options.length > 1) {
+        var tagMulti = document.createElement('span');
+        tagMulti.className = 'tag multi';
+        tagMulti.textContent = options.length + ' via';
+        tagMulti.style.marginLeft = '6px';
+        tdVia.appendChild(tagMulti);
+      }
+
+      tr.appendChild(tdVia);
+      tr.appendChild(cell(row.business || '—'));
+
+      var tdState = document.createElement('td');
+      var tag = document.createElement('span');
+      tag.className = 'tag ' + (row.existing ? 'old' : 'new');
+      tag.textContent = row.existing ? 'đã có' : 'mới';
+      tdState.appendChild(tag);
+      tr.appendChild(tdState);
+
+      body.appendChild(tr);
+    });
+
+    var count = DATA.filter(function (row) { return row.picked; }).length;
+    $('count').textContent = count;
+    $('btnSubmit').textContent = count ? 'Thêm ' + count + ' page' : 'Thêm page';
+    $('btnSubmit').disabled = count === 0;
+    $('badge').textContent = DATA.length + ' page từ các via';
+    $('checkAll').checked = list.length > 0 && list.every(function (row) { return row.picked; });
+  }
+
+  function cell(text, className) {
+    var td = document.createElement('td');
+    td.textContent = text;
+    if (className) td.className = className;
+    return td;
+  }
+
+  $('search').addEventListener('input', render);
+  $('onlyNew').addEventListener('change', render);
+  $('viaFilter').addEventListener('change', render);
+
+  $('checkAll').addEventListener('change', function () {
+    var on = $('checkAll').checked;
+    visible().forEach(function (row) { row.picked = on; });
+    render();
+  });
+
+  $('btnCancel').addEventListener('click', function () { google.script.host.close(); });
+
+  $('btnSubmit').addEventListener('click', function () {
+    var items = DATA.filter(function (row) { return row.picked; }).map(function (row) {
+      return {
+        pageId: row.pageId,
+        name: row.name,
+        follow: row.follow,
+        business: row.business,
+        viaName: row.viaChoice,
+        existing: row.existing
+      };
+    });
+
+    if (!items.length) return notice('Chưa chọn page nào.', true);
+
+    $('btnSubmit').disabled = true;
+    notice('Đang thêm ' + items.length + ' page…');
+
+    google.script.run
+      .withSuccessHandler(function (result) {
+        notice('Đã thêm ' + result.added + ' page · cập nhật via ' + result.updated + ' page.');
+        $('btnSubmit').disabled = false;
+        load();
+      })
+      .withFailureHandler(function (error) {
+        notice(error.message, true);
+        $('btnSubmit').disabled = false;
+      })
+      .addSelectedPages(items);
+  });
+
+  load();
+</script>
+</body>
+</html>

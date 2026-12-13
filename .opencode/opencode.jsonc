@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    ".opencode/AGENTS.md",
+    ".opencode/LESSON.md",
+    ".opencode/rules/*.md"
+  ],
+  "mcp": {
+    "servers": {
+      "sheets": {
+        "type": "local",
+        "command": ["npx", "-y", "google-spreadsheet-mcp"],
+        "environment": {
+          "GOOGLE_SERVICE_ACCOUNT_KEY_PATH": "C:/Users/PC/Downloads/MMO-v2/data/gcp-sa.json"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,105 @@
+/**
+ * Gửi Telegram. Key trong ENV: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
+ * Không log token. Tự lùi về text thuần nếu HTML bị Telegram từ chối (400).
+ */
+
+const TELEGRAM_MAX = 3900;
+
+function telegram(text) {
+  if (!getConfig().TELEGRAM_ENABLED) return { skipped: 'disabled' };
+
+  const botToken = getToken('TELEGRAM_BOT_TOKEN');
+  const chatId = getToken('TELEGRAM_CHAT_ID');
+
+  if (!botToken || !chatId) return { skipped: 'missing ENV' };
+
+  const safe = String(text === undefined || text === null ? '' : text).slice(0, TELEGRAM_MAX);
+
+  const first = sendTelegram(botToken, chatId, safe, 'HTML');
+
+  if (first.status === 400) {
+    // HTML lỗi (thẻ không hợp lệ / ký tự đặc biệt) -> gửi lại dạng text thuần
+    const plain = safe.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    return sendTelegram(botToken, chatId, plain, null);
+  }
+
+  return first;
+}
+
+function sendTelegram(botToken, chatId, text, parseMode) {
+  const payload = { chat_id: chatId, text: text, disable_web_page_preview: true };
+
+  if (parseMode) payload.parse_mode = parseMode;
+
+  try {
+    const response = UrlFetchApp.fetch('https://api.telegram.org/bot' + botToken + '/sendMessage', {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+
+    const code = response.getResponseCode();
+
+    if (code !== 200) {
+      writeLog('SETUP', '', 'telegram', 'ERROR', 'HTTP ' + code + ' · ' + (response.getContentText() || '').replace(/\s+/g, ' ').slice(0, 120));
+    }
+
+    return { status: code };
+  } catch (error) {
+    writeLog('SETUP', '', 'telegram', 'ERROR', String(error.message).slice(0, 150));
+    return { error: error.message };
+  }
+}
+
+/** Gộp nhiều dòng thành 1 tin gọn */
+function telegramLines(title, lines) {
+  const body = lines.filter(Boolean).join('\n');
+  return telegram('<b>' + title + '</b>\n' + body);
+}
+
+/** Tin nhắn dạng báo cáo trợ lí: mở đầu + tiêu đề + gạch đầu dòng */
+function notifyReport(title, lines) {
+  const body = (lines || [])
+    .filter(function (line) { return line !== undefined && line !== null && String(line).trim() !== ''; })
+    .map(function (line) { return '• ' + escapeHtml(String(line)).slice(0, 300); })
+    .join('\n');
+
+  return telegram('Dạ em báo cáo anh:\n\n<b>' + escapeHtml(title) + '</b>\n' + (body || '• (không có gì mới)'));
+}
+
+/**
+ * Báo cáo dài: tự chia thành nhiều tin (mỗi tin < 3.300 ký tự) để không bị cắt.
+ * Lines là mảng dòng đã format sẵn (không tự thêm bullet).
+ */
+function telegramLong(title, lines) {
+  const chunks = [];
+  let current = [];
+  let size = 0;
+
+  (lines || []).forEach(function (line) {
+    const text = String(line === undefined || line === null ? '' : line);
+    const add = text.length + 1;
+
+    if (size + add > 3300 && current.length) {
+      chunks.push(current);
+      current = [];
+      size = 0;
+    }
+
+    current.push(text);
+    size += add;
+  });
+
+  if (current.length) chunks.push(current);
+
+  chunks.forEach(function (part, index) {
+    const head = index === 0
+      ? 'Dạ em báo cáo anh:\n\n<b>' + escapeHtml(title) + '</b>\n\n'
+      : '… <b>(tiếp theo)</b>\n\n';
+
+    telegram(head + escapeHtml(part.join('\n')));
+  });
+
+  return chunks.length;
+}

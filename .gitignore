@@ -1,0 +1,41 @@
+# File nhạy cảm — KHÔNG commit (tài khoản, mật khẩu, 2FA, token)
+env.txt
+.env
+.env.*
+*.secret
+*token*.txt
+*fb-token*
+*cms-token*
+*gpm-token*
+
+# Installer / binary nặng
+*.exe
+*.msi
+*.zip
+*.rar
+*.7z
+
+# Dữ liệu sinh ra khi chạy
+data/
+image/
+Video/
+tempt/
+
+# Apps Script: scriptId riêng từng người (copy từ .clasp.json.example)
+appscript/.clasp.json
+.clasprc.json
+
+# Log & file tạm
+*.log
+*.log.err
+*.jsonl.tmp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Môi trường & cache
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/

@@ -1,0 +1,11 @@
+# clasp login token (chứa quyền tài khoản Google) — KHÔNG commit
+.clasprc.json
+.clasprc.json.*
+
+# build / node
+node_modules/
+package-lock.json
+
+# file sinh ra khi chạy
+dist/
+*.log
