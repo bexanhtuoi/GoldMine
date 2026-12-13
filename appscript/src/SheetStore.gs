@@ -93,6 +93,9 @@ function updateCell(name, rowNumber, columnName, value) {
   if (column <= 0) throw new Error('Không có cột ' + columnName + ' trong ' + name);
 
   const sheet = sheetByName(name);
+
+  ensureCapacity(sheet, rowNumber, column);
+
   const range = sheet.getRange(rowNumber, column);
 
   // cột id dài phải là text, nếu không Google đổi sang 1,58E+15
@@ -120,6 +123,9 @@ function writeBlock(name, startRow, values) {
   if (!values || !values.length) return;
 
   const sheet = sheetByName(name);
+
+  // tab có thể bị co dòng -> nới đủ chỗ trước khi ghi
+  ensureCapacity(sheet, startRow + values.length - 1, values[0].length);
 
   forceTextColumns(sheet, name, startRow, values.length);
 

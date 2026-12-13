@@ -170,6 +170,7 @@
 94. **Đo trước khi viết regex**: quét 74 caption thật trong sheet → **74/74 đều có mốc `PART 2`**, 63 cái header `PART 1` đứng riêng, 2 cái dạng `PART 1: Tên chương`, 0 cái dùng `NEXT PART`. Nhờ vậy biết chắc mẫu chính là `PART 2` và giữ các mẫu còn lại làm dự phòng.
 95. **Test 2 lớp**: 11 ca biên nhân tạo (không có PART 1, PART 1:, PART 1: Tên, chữ thường, PART 2 giữa câu, không có mốc, NEXT PART, link in first comment, PART 1 ở dòng 4 phải **giữ nguyên**, rỗng) + chạy trên 74 caption thật, kiểm 3 điều: không còn header, không còn CTA, không ngắn bất thường (< 500 ký tự). Kết quả 0 lỗi.
 96. **Đăng bài từ Drive**: menu `Job → Đăng bài` gọi `postQueuePlan()` — quét thư mục `video/`, tên file phải là `<STORY_ID>.mp4`, khớp với `Page.STORY_ID`; bỏ qua page đã có POST `DONE`, đang `PENDING/RUNNING`, hoặc chưa có video. Hiện **xem trước + hỏi Yes/No** rồi mới `enqueueJob('POST', ...)`. **Đăng bài mới KHÔNG cắt video** — chỉ reup mới cắt; ffmpeg ở đây chỉ dùng để scale video dưới 540×960.
+97. ⚠️ **`Exception: Những hàng đó nằm ngoài giới hạn`** (13/12/2026): Google tự **co số dòng** của tab khi xoá dòng — `Story` còn **955** trong khi schema cần 1.000 → mọi `getRange(..., 1000, ...)` trong `applyLayout`/`clearValidations` nổ. Fix: thêm `ensureCapacity(sheet, totalRows, totalColumns)` (tự `insertRowsAfter`/`insertColumnsAfter`) và gọi ở `ensureSheet`, `applyLayout`, `writeBlock`, `updateCell`. Đã nới `Story` lên 1.000 dòng bằng API. → Bài học: **đừng tin tab còn đủ dòng**, luôn kiểm `getMaxRows()` trước khi getRange theo `rowsFor(name)`.
 
 
 

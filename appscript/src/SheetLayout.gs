@@ -65,7 +65,24 @@ function writeHeaders(sheet, headers) {
   styleHeader(sheet, headers.length);
 }
 
+/**
+ * Bảo đảm tab đủ số dòng/cột theo schema.
+ * Tab có thể bị "co" lại (Google tự fit khi xoá dòng) → mọi getRange vượt quá sẽ báo
+ * "Những hàng đó nằm ngoài giới hạn".
+ */
+function ensureCapacity(sheet, totalRows, totalColumns) {
+  const rows = sheet.getMaxRows();
+
+  if (rows < totalRows) sheet.insertRowsAfter(rows, totalRows - rows);
+
+  const columns = sheet.getMaxColumns();
+
+  if (columns < totalColumns) sheet.insertColumnsAfter(columns, totalColumns - columns);
+}
+
 function applyLayout(sheet, headers, name) {
+  ensureCapacity(sheet, rowsFor(name), headers.length);
+
   const total = rowsFor(name);
 
   headers.forEach(function (header, index) {
@@ -194,6 +211,9 @@ function ensureSheet(name) {
   const current = lastColumn >= 1
     ? sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(function (value) { return String(value).trim(); })
     : [];
+
+  // tab bị Google tự co dòng/cột -> nới lại trước khi format/áp validation
+  ensureCapacity(sheet, rowsFor(name), headers.length);
 
   const same = current.length === headers.length && current.every(function (value, index) { return value === headers[index]; });
 
