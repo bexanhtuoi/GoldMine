@@ -197,6 +197,18 @@
     - Google có thể **không trả email** cho người được share (tài khoản khác domain) → `accountKey()` dùng email nếu có, không thì ID riêng lưu ở `UserProperties`; khi đó bộ đếm hiện `tài khoản <id>` (anh không muốn thêm mục menu đặt tên → đã bỏ).
     - Chỉ người có quyền **Sửa** mới bấm được menu; người chỉ Xem thì không chạy được.
 
+## 15. App Development vs Live — nguyên nhân reel "chỉ admin thấy" (14/12/2026)
+
+108. ⚠️ **Reel/comment do API tạo nhưng chỉ admin thấy** (page "Trang không có vấn đề gì", API báo `published: true`, `privacy: EVERYONE`, `video_status: ready`): nguyên nhân là **app đang ở Development mode**, không phải page bị phạt, không phải token, không phải add Business. Meta: nội dung do app dev tạo **chỉ hiển thị với người có role trong app**.
+    - Cộng đồng xác nhận: [thread 1042511105429821](https://developers.facebook.com/community/threads/1042511105429821), [1556556113153679](https://developers.facebook.com/community/threads/1556556113153679), [1557772012737709](https://developers.facebook.com/community/threads/1557772012737709), [SO 79143708](https://stackoverflow.com/questions/79143708/facebook-reels-published-privately-using-the-video-api).
+109. ✅ **Cách sửa ĐÃ KIỂM CHỨNG (14/12/2026)**: **chỉ cần bật app sang Live** — KHÔNG cần App Review, KHÔNG cần Business Verification, khi chỉ dùng token của chính mình (system user).
+    - Điều kiện bật: App settings → Basic điền đủ **Contact Email, Privacy Policy URL, Terms of Service URL, User Data Deletion, App Icon, Category, App Domain**; rồi vào menu **Đăng (Publish)** → phát hành. Dashboard mới **không có công tắc "App Mode"**, thay bằng mục **Đăng** (badge "Chưa đăng" → "Đã đăng").
+    - Bằng chứng: trước Live, embed `plugins/video.php?href=/reel/<id>/` trả **"Unavailable — This video can't be embedded"** (HTML 1,5 KB). Sau Live, embed render **`<video>` thật, duration 30,0s, videoWidth 720**, tiêu đề đúng tên page → reel đã công khai.
+    - Bài học phụ: **đừng kết luận "2 object khác nhau"** chỉ vì `facebook.com/<page-id>` redirect sang `facebook.com/people/<slug>/<615…-id>/` — đó là **URL kiểu mới của CÙNG một page**, không phải profile cá nhân.
+110. **Icon app là trường bắt buộc để bật Live**, và Meta có **bug thật** hay từ chối icon hợp lệ: *"Settings saved, but your app icon couldn't be saved"* (mã `1357032`). Workaround đã có người thành công: **mở link App Settings bằng cửa sổ ẩn danh + đăng nhập lại**, dùng **Chrome** thay Firefox/Brave, tắt adblock/VPN, kéo crop hết cỡ → Apply → Save.
+    - File icon chuẩn: **1024×1024, PNG/JPG, không alpha, không ICC, < 5 MB**. Bộ file dựng sẵn trong `C:\Users\PC\Downloads\GoldMine-icon-*.{jpg,png}` (baseline JPG 47KB là bản dễ qua nhất).
+111. **Trang pháp lý cho App Live**: `docs/privacy.html`, `docs/terms.html`, `docs/data-deletion.html`, `docs/index.html` → bật GitHub Pages (Settings → Pages → branch `master` + folder `/docs`) → `https://bexanhtuoi.github.io/GoldMine/...`. Đã kiểm 4 URL trả 200, có email liên hệ thật.
+
 
 
 
