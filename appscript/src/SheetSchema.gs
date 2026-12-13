@@ -51,7 +51,7 @@ const COLUMN_WIDTHS = {
 };
 
 const HEADER_BACKGROUND = '#1F4E79';
-const LAYOUT_VERSION = 5;
+const LAYOUT_VERSION = 6;
 
 // Định dạng số cho từng cột: '@' = text (id dài), '0' = số nguyên
 // Page id / reel id Facebook là 16–17 chữ số, để dạng SỐ là mất chữ số hoặc hiện 1,58E+15

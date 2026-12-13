@@ -237,7 +237,7 @@ function jobProcessQueue(ctx) {
 
   const postJobs = take.filter(function (row) {
     return String(row.job || '').toUpperCase() === 'POST';
-  });
+  }).slice(0, 1); // mỗi lượt chỉ đăng 1 reel (an toàn, không bắn dồn)
 
   const otherJobs = take.filter(function (row) {
     const job = String(row.job || '').toUpperCase();

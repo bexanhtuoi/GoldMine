@@ -39,13 +39,11 @@
 
   <div class="bar">
     <input type="search" id="search" placeholder="Tìm theo tên page hoặc file…">
-    <label>Giãn cách <input type="number" id="spacing" min="1" max="60" step="1"> phút/reel</label>
     <button id="toggleAll">Chọn tất cả</button>
     <button id="reload">Tải lại</button>
   </div>
 
   <div class="wrap">
-    <div id="hint" class="hint" style="display:none"></div>
     <div id="list"><div class="empty">Đang tải…</div></div>
   </div>
 
@@ -55,7 +53,7 @@
   </footer>
 
   <script>
-    var DATA = { pages: [], spacing: 2, lastPost: '' };
+    var DATA = { pages: [] };
     var selected = {};
 
     function el(id) { return document.getElementById(id); }
@@ -119,7 +117,7 @@
       var count = Object.keys(selected).length;
 
       el('info').textContent = count
-        ? 'Đã chọn ' + count + ' page · giãn cách ' + el('spacing').value + ' phút/reel'
+        ? 'Đã chọn ' + count + ' page · mỗi lượt trigger 5 phút đăng 1 reel'
         : 'Chưa chọn page nào';
 
       el('go').disabled = count === 0;
@@ -133,17 +131,6 @@
           DATA = data || { pages: [] };
           DATA.pages = DATA.pages || [];
           selected = {};
-          el('spacing').value = DATA.spacing || 2;
-
-          var hint = el('hint');
-
-          if (DATA.lastPost) {
-            hint.style.display = 'block';
-            hint.innerHTML = 'Lần đăng gần nhất: <b>' + escapeHtml(DATA.lastPost) + '</b>. ' +
-              'Tool chỉ đăng khi đã qua ' + (DATA.spacing || 2) + ' phút.';
-          } else {
-            hint.style.display = 'none';
-          }
 
           render();
         })
@@ -155,7 +142,6 @@
 
     el('search').addEventListener('input', render);
     el('reload').addEventListener('click', load);
-    el('spacing').addEventListener('input', updateInfo);
 
     el('toggleAll').addEventListener('click', function () {
       var all = DATA.pages.length > 0 && Object.keys(selected).length === DATA.pages.length;
@@ -189,7 +175,7 @@
           el('go').textContent = 'Xếp vào Queue';
           alert('Lỗi: ' + error.message);
         })
-        .enqueuePostSelection(items, Number(el('spacing').value) || 2);
+        .enqueuePostSelection(items);
     });
 
     load();

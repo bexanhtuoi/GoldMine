@@ -177,8 +177,10 @@
 ## 13. Log và Queue (13/12/2026)
 
 98. ⚠️ **Log bị lộn thứ tự trong cùng 1 lô**: `flushLogBuffer` gom 10 dòng rồi `insertRowsBefore(2, n)` + `setValues(rows)` theo **thứ tự ghi** → dòng cũ nhất của lô nằm trên. Fix: `LOG_BUFFER.slice().reverse()` trước khi ghi. Đã sắp lại 26 dòng Log cũ bằng API (sort theo cột A giảm dần).
-99. **Đăng reel có giãn cách**: `runPostJobs` đọc `POST_SPACING_MINUTES` (config, mặc định 2) và so với mốc `POST_LAST_AT` (Script Property); chưa đủ phút thì **dừng lượt** để việc còn `PENDING`. Thêm trigger riêng `post` chạy **mỗi 1 phút**, mỗi lượt đăng **1 reel** → giãn cách thực tế ≈ 2 phút mà không tốn hạn mức (không có việc POST thì thoát ngay sau khi đọc cột STATUS).
-100. **Popup chọn page (`PostPicker.html`)**: bảng page + video + dung lượng, tick từng page, có ô "giãn cách … phút/reel" (lưu vào tab `Config` qua `setConfigValue`), tìm kiếm, chọn tất cả. Server: `postPickerData()` (plan + mốc đăng gần nhất) và `enqueuePostSelection(items, spacing)`.
+99. **Đăng reel: mỗi lượt trigger chỉ 1 việc POST** (anh chốt lại 13/12/2026 — bỏ phương án giãn cách 2 phút vì tốn hạn mức 90 phút/ngày). `jobProcessQueue` cắt `postJobs.slice(0, 1)`; trigger 5 phút đăng 1 reel → cách nhau ≥ 5 phút. Đã bỏ `POST_SPACING_MINUTES`, `runPostTrigger` và nhóm trigger `post`.
+    - Ban đầu em làm 2 phút + trigger 1 phút: đúng ý "cách 2 phút" nhưng chạy 1 phút/lượt suốt ngày sẽ ăn hạn mức → **anh sửa lại**, đây là quyết định của anh, không tự ý đổi lại.
+100. **Popup chọn page (`PostPicker.html`)**: bảng page + video + dung lượng + trạng thái, tick từng page, tìm kiếm, chọn tất cả. Server: `postPickerData()` (kế hoạch đăng) và `enqueuePostSelection(items)` → `enqueueJob('POST', ...)`.
+101. ⚠️ **"Mất format" ô STATUS dòng đầu Queue**: không phải mất dropdown (validation vẫn còn) mà **conditional format bị lệch 1 dòng** — rule `TEXT_EQ DONE` có `startRowIndex = 2` (dòng 3) nên dòng 2 không được tô. Sửa bằng `updateConditionalFormatRule` đưa `startRowIndex` về 1, đồng thời bump `LAYOUT_VERSION` 5 → 6 để lần "Cập nhật" sau tự áp lại màu. Bài học: **kiểm rule CF bằng API** (`sheets(...conditionalFormats)`) chứ đừng đoán theo ảnh.
 
 
 
