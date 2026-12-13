@@ -39,21 +39,61 @@ function rememberOwnerEmail() {
   return email;
 }
 
+/** Khoá tài khoản: email nếu có; nếu Google không trả email thì dùng ID riêng (UserProperties) */
+function accountKey() {
+  const email = userEmail();
+
+  if (email && email !== 'chủ sheet') return email;
+
+  const userProps = PropertiesService.getUserProperties();
+  let id = userProps.getProperty('ACCOUNT_ID');
+
+  if (!id) {
+    id = 'u' + Math.random().toString(36).slice(2, 8);
+    userProps.setProperty('ACCOUNT_ID', id);
+  }
+
+  return id;
+}
+
+/** Tên hiển thị của 1 tài khoản (email, hoặc tên do người đó tự đặt) */
+function accountLabel(key) {
+  if (!key) return '?';
+  if (String(key).indexOf('@') > 0) return String(key);
+
+  const saved = PropertiesService.getScriptProperties().getProperty('ACCOUNT_LABEL_' + key);
+
+  return saved || ('tài khoản ' + key);
+}
+
+/** Đặt tên cho tài khoản đang chạy — dùng khi Google không trả email (người được share sheet) */
+function setAccountLabel(name) {
+  const text = String(name || '').trim();
+
+  if (!text) throw new Error('Tên không được để trống');
+
+  const key = accountKey();
+
+  PropertiesService.getScriptProperties().setProperty('ACCOUNT_LABEL_' + key, text);
+
+  return { key: key, label: text };
+}
+
 /** Cộng thêm số giây vừa chạy vào bộ đếm: tổng + theo tài khoản */
 function addRuntime(seconds) {
   if (!seconds || seconds <= 0) return;
 
   const props = PropertiesService.getScriptProperties();
   const key = runtimeKey();
-  const email = userEmail();
-  const userKey = key + '_' + email;
+  const account = accountKey();
+  const userKey = key + '_' + account;
 
   props.setProperty(key, String(Number(props.getProperty(key) || 0) + seconds));
   props.setProperty(userKey, String(Number(props.getProperty(userKey) || 0) + seconds));
-  props.setProperty('RUNTIME_LAST_' + email, nowText());
+  props.setProperty('RUNTIME_LAST_' + account, nowText());
 }
 
-/** Thời gian đã dùng hôm nay theo từng tài khoản: [{ email, seconds, usedMin, leftMin }] */
+/** Thời gian đã dùng hôm nay theo từng tài khoản: [{ email, key, seconds, usedMin, leftMin }] */
 function runtimeByAccount() {
   const props = PropertiesService.getScriptProperties();
   const prefix = runtimeKey() + '_';
@@ -62,15 +102,16 @@ function runtimeByAccount() {
   props.getKeys().forEach(function (key) {
     if (String(key).indexOf(prefix) !== 0) return;
 
-    const email = String(key).slice(prefix.length);
+    const account = String(key).slice(prefix.length);
     const seconds = Number(props.getProperty(key) || 0);
 
     out.push({
-      email: email,
+      email: accountLabel(account),
+      key: account,
       seconds: seconds,
       usedMin: Math.round(seconds / 60),
       leftMin: Math.max(0, 90 - Math.round(seconds / 60)),
-      lastAt: String(props.getProperty('RUNTIME_LAST_' + email) || '')
+      lastAt: String(props.getProperty('RUNTIME_LAST_' + account) || '')
     });
   });
 

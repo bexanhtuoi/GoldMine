@@ -16,11 +16,12 @@ function onOpen() {
     .addItem('Thêm Reels', 'menuAddReel')
     .addItem('Thống kê', 'menuStats')
     .addItem('Gắn link', 'menuAttachLink')
-    .addItem('Chạy Queue', 'menuRunQueue')
     .addItem('Reup', 'menuReup')
     .addItem('Đăng bài', 'menuPostQueue')
+    .addItem('Chạy Queue', 'menuRunQueue')
     .addSeparator()
-    .addItem('Kiểm tra', 'menuHealth');
+    .addItem('Kiểm tra', 'menuHealth')
+    .addItem('Đặt tên tài khoản', 'menuAccountName');
 
   menu.addItem('Hẹn giờ', 'menuTriggers');
 

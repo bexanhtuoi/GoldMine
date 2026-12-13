@@ -86,7 +86,7 @@ function triggerStatus() {
     total: ScriptApp.getProjectTriggers().length,
     runtime: runtime,
     window: quotaWindowText(),
-    me: userEmail(),
+    me: accountLabel(accountKey()),
     accounts: accounts
   };
 }
