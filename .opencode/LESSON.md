@@ -143,6 +143,16 @@
     - chạy harness node mô phỏng `jobProcessQueue` (LINK phải ra `LINKED = true`, job lạ phải `ERROR` chứ không treo)
 81. **Đọc số từ Sheet phải hiểu định dạng người Việt.** Ô ghi `5.000` mà `Number('5.000')` = **5** → ngưỡng vàng sai 1000 lần. `coerceConfig` giờ nhận dạng `^\d{1,3}(\.\d{3})+$` là dấu ngăn nghìn trước khi parse.
 
+---
+
+## 10. Nhập dữ liệu hàng loạt vào Sheet (13/12/2026)
+
+82. **Sheet nguồn 16 MB đọc bằng gviz** (`/gviz/tq?tqx=out:csv&gid=<gid>`) — không cần service account, không cần cookie. Nhưng CSV có ô nhiều dòng + escape `""` → **phải parse bằng state machine**, không dùng `split(',')`. Script dùng lại: `tempt/import-stories.js` (`node tempt/import-stories.js` chạy khô, `--go` ghi thật).
+83. **Link Doc của story BẮT BUỘC có `&tab=`**: doc nhiều truyện, thiếu `tab` thì `buildStoryFromDoc` export cả file → tạo truyện sai. Script import **chặn ngay** nếu link không có `tab=`. (`tab=t.0` là tab đầu tiên — hợp lệ.)
+84. **Đếm video thật trước khi quyết số story.** Anh nói 20 nhưng thư mục chỉ có 19 file (thiếu 409/410/414) → phải hỏi lại chứ không tự bịa story thứ 20. ID mới = thứ tự STT tăng dần (408→1, 411→2, …, 466→19).
+85. **Xoá dòng trống dư để `row = ID + 1`** rồi mới ghi: dòng 2 = ID 1. Công thức cột `COMMENT` (K) phải ghi **theo từng dòng** (`&J2`, `&J3`…), không kéo 1 công thức cho cả cột. Sau khi xoá 1 dòng, Google tự dời tham chiếu của các công thức cũ (`J22` → `J21`) — đã kiểm chứng.
+86. **Trạng thái sheet 13/12/2026 (sau khi anh dọn)**: `Page` / `Reel` / `Stats` / `Queue` **trống**; `Story` có 116 dòng — 19 story mới (ID 1–19, đủ Doc/Caption/Prompt) + 97 story cũ (ID 20–116), trong đó **42 story ID 75–116 chỉ có Story mẫu, thiếu Doc + Caption + Prompt** → chưa gắn link được cho tới khi bổ sung. Video `story-video` đã đổi tên 1..19 khớp ID.
+
 
 
 
