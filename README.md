@@ -49,7 +49,7 @@ Vì sao phải có Queue: Apps Script chỉ chạy **6 phút/lượt** và **90 
 | Tài khoản Google | Để tạo Sheet + Apps Script. **1 tài khoản = 90 phút/ngày** |
 | Node.js + `clasp` | Để đẩy code từ máy lên Apps Script |
 | Tài khoản Facebook (via) có quyền trên page | Quyền `CREATE_CONTENT` (đăng) và `MODERATE` (comment) |
-| User token + page token | Lấy theo `rules/facebook-api.md` (Graph API Explorer → đổi long-lived) |
+| User token + page token | Lấy theo `rules/facebook-api.md` mục 2.2 — **đủ 7 quyền**, rồi đổi long-lived 60 ngày |
 | Key tạo ảnh (ArgoLink) | `argolink.io` |
 | Token CMS + relay | CMS OnePublish + Cloudflare Worker relay (xem mục 7) |
 | Bot Telegram | `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` |

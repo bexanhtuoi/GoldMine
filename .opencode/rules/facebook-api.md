@@ -34,13 +34,29 @@ paths:
    - App có gắn Business portfolio thì role phải quản lý **trong Business Manager**, không phải App Dashboard.
    - App ở chế độ **Development** chỉ cho người có role dùng → thiếu bước này là token vô dụng.
    - Muốn dùng ngoài role (Live) phải **App Review + Business Verification**.
-4b. ⚠️ **Phải bật quyền trong app TRƯỚC thì Graph API Explorer mới hiện.** Use case *Manage everything on your Page* mặc định chỉ có `business_management`, `pages_show_list`, `public_profile` → vào **Dashboard → Trường hợp sử dụng → Tùy chỉnh (use case) → Thêm (Add)** các quyền `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `read_insights`. Thiếu bước này, dropdown quyền ở Explorer **chỉ hiện 2 lựa chọn** (đã gặp 08/12/2026). Sau khi thêm phải F5 Explorer rồi **Generate Access Token lại** và đồng ý hộp thoại cấp quyền mới.
-5. Mọi giá trị (App ID/secret, token từng via) điền vào **`.env`**, không hard-code.
+4b. ⚠️ **Phải bật quyền trong app TRƯỚC thì Graph API Explorer mới hiện.** Use case *Manage everything on your Page* mặc định chỉ có `business_management`, `pages_show_list`, `public_profile` → vào **Dashboard → Trường hợp sử dụng → Tùy chỉnh (use case) → Thêm (Add)** đủ 7 quyền: `pages_read_engagement`, `pages_read_user_content`, `pages_manage_posts`, `pages_manage_engagement`, `read_insights`, `pages_show_list`, `business_management`. Thiếu bước này, dropdown quyền ở Explorer **chỉ hiện 2 lựa chọn** (đã gặp 08/12/2026). Sau khi thêm phải F5 Explorer rồi **Generate Access Token lại** và đồng ý hộp thoại cấp quyền mới.
+5. Mọi giá trị (App ID/secret, token từng via) điền vào **tab `ENV`** (hoặc Script Properties), không hard-code.
 
 ### 2.2. Lấy user token ngắn hạn
-- **Graph API Explorer** (`developers.facebook.com/tools/explorer`) → chọn app → *Add permissions*:
-  `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `read_insights` (thêm `business_management` nếu page thuộc Business portfolio).
+
+- **Graph API Explorer** (`developers.facebook.com/tools/explorer`) → chọn app → *Add permissions*: dùng đúng **7 quyền** dưới đây (anh chốt 13/12/2026), đừng tick cả rổ.
+
+| # | Quyền | Dùng cho chỗ nào trong tool |
+|---|---|---|
+| 1 | `pages_show_list` | `fbListAccounts` → `GET /me/accounts` (lấy page + page token) |
+| 2 | `pages_read_engagement` | `fbListReels` (`GET /{page_id}/video_reels`), `fbCommentSummary` (đọc `comments?summary`) |
+| 3 | `read_insights` | `fbReelMetrics` / `fbReelStatsMany` (`GET /{video_id}/video_insights`) |
+| 4 | `pages_manage_engagement` | `fbCreateComment` (comment dưới tên page) + `fbGetComment` (đọc lại để chốt) |
+| 5 | `pages_manage_posts` | `fbPublishReel` (`POST /{page_id}/video_reels`) — đăng reup |
+| 6 | `pages_read_user_content` | Đọc nội dung do người dùng tạo trên page (comment/caption nguồn) |
+| 7 | `business_management` | Page thuộc Business portfolio (khi `/me/accounts` không trả ra) |
+
+**Không cần** (đã rà 13/12/2026, tick vào chỉ làm App Review khó hơn): `email` (tool không đọc email FB; `userEmail()` là email Google) · `pages_manage_metadata` (webhook/cài đặt page) · `facebook_branded_content_ads_brand` · `facebook_creator_marketplace_discovery` · `public_profile` (chỉ để hiện tên người dùng, không dùng trong code).
+
+- **Lấy đủ 7 quyền ngay từ đầu**: thêm quyền sau này buộc phải Generate Access Token lại, token cũ mất hiệu lực.
 - Bấm **Generate Access Token** → đăng nhập **đúng via** → đồng ý. Token sống ~1–2 giờ.
+- Sau khi tick/ thêm quyền: **F5 Explorer** rồi Generate lại, nếu không dropdown vẫn hiện danh sách quyền cũ.
+
 
 ### 2.3. Đổi sang long-lived (≈60 ngày)
 ```
@@ -212,7 +228,7 @@ https://www.facebook.com/v27.0/dialog/oauth
   ?client_id={APP_ID}
   &redirect_uri=https%3A%2F%2Fwww.facebook.com%2Fconnect%2Flogin_success.html
   &response_type=token
-  &scope=pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,read_insights,business_management
+  &scope=pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_posts,pages_manage_engagement,read_insights,business_management
 ```
 6. Bấm **Tiếp tục/Cho phép** → trình duyệt nhảy tới `...login_success.html#access_token=...&expires_in=...` → **copy nguyên URL đó** (token nằm sau dấu `#`, không hiện ở server).
 7. Đưa URL/token cho app admin → dán token vào **Access Token Debugger → Extend Access Token** để lên ~60 ngày (vì token implicit chỉ sống 1–2 giờ).
