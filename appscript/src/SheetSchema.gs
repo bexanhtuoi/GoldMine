@@ -12,7 +12,7 @@ const TAB_HEADERS = {
   ENV: ['KEY', 'VALUE'],
   Config: ['KEY', 'VALUE', 'NOTE'],
   Via: ['ID', 'NAME', 'TOKEN', 'PROXY', 'TYPE', 'STATUS', 'PAGES_COUNT'],
-  Page: ['ID', 'STORY_ID', 'NAME', 'PAGE_ID', 'FOLLOW', 'LINK', 'STATUS', 'VIA_NAME', 'BUSSINESS_NAME'],
+  Page: ['ID', 'STORY_ID', 'NAME', 'PAGE_ID', 'FOLLOW', 'LINK', 'STATUS', 'VIA_NAME', 'BUSSINESS_NAME', 'POSTED_AT'],
   Story: ['ID', 'STORY_SOURCE', 'STORY_SAMPLE', 'STORY_VERIFIED', 'FULL_STORY_LINK', 'CAPTION_FACEBOOK', 'VIDEO_PROMPT_20S', 'VIDEO_PROMPT_30S', 'IMAGE_PROMPT', 'LINK', 'COMMENT'],
   Reel: ['ID', 'PAGE_ID', 'LINK', 'VIEW', 'LINKED', 'POSTED_AT', 'LAST_STATIS_AT', 'STATUS'],
   Stats: ['ID', 'PAGE_ID', 'REEL_ID', 'VIEW', 'LIKE', 'COMMENT', 'SHARE', 'STATIS_AT'],
@@ -57,7 +57,7 @@ const LAYOUT_VERSION = 6;
 // Page id / reel id Facebook là 16–17 chữ số, để dạng SỐ là mất chữ số hoặc hiện 1,58E+15
 const NUM_FORMATS = {
   Via: { ID: '0', PAGES_COUNT: '0' },
-  Page: { ID: '0', STORY_ID: '0', PAGE_ID: '@', FOLLOW: '0' },
+  Page: { ID: '0', STORY_ID: '0', PAGE_ID: '@', FOLLOW: '0', POSTED_AT: '@' },
   Story: { ID: '0' },
   Reel: { ID: '0', PAGE_ID: '@', VIEW: '0' },
   Stats: { ID: '0', PAGE_ID: '@', REEL_ID: '@', VIEW: '0', LIKE: '0', COMMENT: '0', SHARE: '0' },

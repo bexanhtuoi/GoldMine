@@ -221,3 +221,12 @@ function timeText(value) {
 
   return Utilities.formatDate(date, getConfig().TZ || 'Asia/Saigon', 'yyyy-MM-dd HH:mm:ss');
 }
+
+/** 'yyyy-MM-dd HH:mm:ss' -> 'HH:mm dd/MM' (để hiển thị trong popup) */
+function shortTimeText(value) {
+  const text = timeText(value);
+
+  if (!text || text.length < 16) return text;
+
+  return text.slice(11, 16) + ' ' + text.slice(8, 10) + '/' + text.slice(5, 7);
+}

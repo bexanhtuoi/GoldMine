@@ -186,6 +186,13 @@
     - Test bằng harness `tempt/test-postplan.js` (nạp thẳng `postPageList` + dữ liệu thật Page/Queue + tên file) → 10/10 page ra `posted`, đúng như thực tế.
 103. **UI popup Đăng bài** theo phong cách `PagePicker` (biến CSS `--brand/--accent`, `.head/.bar/.body/.foot`, `.tag`): checkbox chọn tất cả nằm ở **header bảng** (bỏ 2 nút "Chọn tất cả"/"Tải lại"), tìm kiếm ngay trên bảng, nút chính bo góc + đổ bóng, badge đếm page ngay trên header.
 
+## 14. Hạn mức và mốc đăng (13/12/2026)
+
+104. ⚠️ **Bộ đếm hạn mức hiện `unknown`**: `appsscript.json` khai `oauthScopes` **thiếu** `https://www.googleapis.com/auth/userinfo.email` → `Session.getActiveUser().getEmail()` trả chuỗi rỗng, `getEffectiveUser()` cũng rỗng. Fix: thêm scope đó vào `appsscript.json` (phải **uỷ quyền lại**), và chuỗi dự phòng: active → effective → Script Property `OWNER_EMAIL` → `'chủ sheet'`; `runWithLock` gọi `rememberOwnerEmail()` để lưu 1 lần.
+    - Lưu ý: bộ đếm cũ nằm ở key `RUNTIME_<ngày>_unknown` → bấm **Đặt lại bộ đếm** một lần cho sạch.
+105. ⚠️ **Google Sheets serial date**: `serial × 86400000 + Date.UTC(1899,11,30)` đã là giờ **hiển thị** (naive). Em cộng thêm +7h nên backfill ra `02:41` trong khi log là `19:41` → phải sửa lại. Khi đọc số serial, **không cộng offset múi giờ**.
+106. **`Page.POSTED_AT` (cột J)**: thêm cột để mốc "đã đăng" **không phụ thuộc Queue** (JobCleanup xoá Queue sau 3 ngày). `publishQueuedReel` ghi `Page.POSTED_AT` + truyền `postedAt` cho `upsertReel`; `postPageList` ưu tiên `Page.POSTED_AT`, Queue chỉ là dự phòng. Đã backfill 10 page (19:41 → 19:50 ngày 13/12).
+
 
 
 

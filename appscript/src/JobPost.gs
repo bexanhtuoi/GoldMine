@@ -26,8 +26,12 @@ function publishQueuedReel(row, config) {
   const result = fbPublishReel(config, page.page_id, token, blob, caption, 'PUBLISHED');
 
   const status = waitPublishStatus(config, result.videoId, token);
+  const postedAt = nowText();
 
-  upsertReel(result.videoId, page, 0);
+  upsertReel(result.videoId, page, 0, null, postedAt);
+
+  // ghi mốc đăng vào tab Page để không phụ thuộc Queue (Queue bị dọn sau 3 ngày)
+  if (page.__row) updateCell('Page', page.__row, 'POSTED_AT', postedAt);
 
   writeLog('POST', page.id, 'đăng reel', 'OK', 'reel=' + result.videoId + ' publish=' + status.publishStatus + ' length=' + status.length);
 
@@ -146,10 +150,13 @@ function postPageList() {
     const storyId = String(page.story_id || page.id || '').trim();
     const file = byStory[storyId];
 
+    // mốc đăng lấy từ tab Page trước (bền), Queue chỉ là dự phòng
+    const ownPost = timeText(page.posted_at);
+
     let status = 'ready';
     let note = '';
 
-    if (postedAt[pageId]) status = 'posted';
+    if (ownPost || postedAt[pageId]) status = 'posted';
     else if (waiting[pageId]) {
       status = 'pending';
       note = 'đang chờ trong Queue';
@@ -166,7 +173,7 @@ function postPageList() {
       refId: file ? file.id : '',
       mb: file ? Math.round((Number(file.size) || 0) / 1048576) : 0,
       status: status,
-      postedAt: postedAt[pageId] || '',
+      postedAt: shortTimeText(ownPost || postedAt[pageId]),
       note: note
     });
   });

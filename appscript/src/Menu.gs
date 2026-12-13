@@ -73,6 +73,9 @@ function runWithLock(name, fn) {
   try {
     ensureAllTabs();
 
+    // nhớ email chủ sheet để bộ đếm hạn mức không hiện "unknown"
+    rememberOwnerEmail();
+
     const config = getConfig();
     const ctx = { config: config, dryRun: config.dryRun };
     const started = Date.now();

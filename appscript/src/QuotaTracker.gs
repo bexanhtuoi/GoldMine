@@ -13,10 +13,30 @@ function userEmail() {
   }
 
   try {
-    return Session.getEffectiveUser().getEmail() || 'unknown';
+    const owner = Session.getEffectiveUser().getEmail();
+
+    if (owner) return owner;
   } catch (error) {
-    return 'unknown';
+    // chưa cấp quyền userinfo.email
   }
+
+  const props = PropertiesService.getScriptProperties();
+  const saved = props.getProperty('OWNER_EMAIL');
+
+  if (saved) return saved;
+
+  return 'chủ sheet';
+}
+
+/** Lưu email chủ sheet 1 lần (gọi lúc khởi tạo/cập nhật) để bộ đếm không bị "unknown" */
+function rememberOwnerEmail() {
+  const email = userEmail();
+
+  if (email && email !== 'chủ sheet') {
+    PropertiesService.getScriptProperties().setProperty('OWNER_EMAIL', email);
+  }
+
+  return email;
 }
 
 /** Cộng thêm số giây vừa chạy vào bộ đếm: tổng + theo tài khoản */
