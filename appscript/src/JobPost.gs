@@ -17,7 +17,9 @@ function publishQueuedReel(row, config) {
   if (posted24h >= config.reelDailyLimit) throw new Error('Chạm trần ' + posted24h + '/' + config.reelDailyLimit + ' reel mỗi 24h');
 
   const story = storyByPage(page);
-  const caption = String((story && story.caption_facebook) || '').trim();
+  const caption = captionForPost(story && story.caption_facebook);
+
+  if (!caption) throw new Error('Story ' + page.story_id + ' không có CAPTION_FACEBOOK để đăng');
 
   const token = pageToken(page, config);
   const blob = DriveApp.getFileById(fileId).getBlob();
@@ -30,6 +32,124 @@ function publishQueuedReel(row, config) {
   writeLog('POST', page.id, 'đăng reel', 'OK', 'reel=' + result.videoId + ' publish=' + status.publishStatus + ' length=' + status.length);
 
   return result.videoId;
+}
+
+/**
+ * Caption để đăng: bỏ header "PART 1" ở đầu và cắt từ khối kêu gọi phần 2 trở đi.
+ * Giữ nguyên nội dung truyện; caption không có mốc cắt thì chỉ bỏ header.
+ */
+function captionForPost(raw) {
+  const lines = String(raw || '').split(/\r?\n/);
+  const kept = [];
+  let started = false;
+  let seen = 0;
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const value = line.trim();
+
+    if (value) seen++;
+
+    if (isPartOneHeader(value, seen, started)) continue;
+
+    if (isCaptionCutLine(value)) break;
+
+    if (!value && !started) continue;
+
+    started = true;
+    kept.push(line.replace(/\s+$/, ''));
+  }
+
+  while (kept.length && !kept[kept.length - 1].trim()) kept.pop();
+
+  return kept.join('\n');
+}
+
+/** Header phần 1 ở đầu caption: "PART 1", "PART 1:", "CHAPTER 1: Tên" */
+function isPartOneHeader(value, seen, started) {
+  if (started || seen > 2 || !value || value.length > 120) return false;
+
+  return /^(PART|CHAPTER)\s*1\s*([:\-–—].*)?$/i.test(value);
+}
+
+/** Dòng mở đầu khối kêu gọi phần 2 -> cắt từ đây trở đi */
+function isCaptionCutLine(value) {
+  if (!value) return false;
+
+  const markers = [
+    /^[^\p{L}\p{N}]{0,3}\s*(PART|CHAPTER)\s*2\b/iu,
+    /^[^\p{L}\p{N}]{0,3}\s*NEXT\s+PART\b/iu,
+    /\bPART\s*2\s*(IS\s+)?(READY|HERE|OUT)\b/i,
+    /\b(FULL|WHOLE)\s+STORY\s+(IS\s+)?(IN|BELOW|HERE)\b/i,
+    /\bREAD\s+(THE\s+)?(MORE|REST|NEXT)\b/i,
+    /\bLINK\s+(IS\s+)?IN\s+(THE\s+|MY\s+)?(FIRST\s+)?COMMENT/i
+  ];
+
+  return markers.some(function (pattern) { return pattern.test(value); });
+}
+
+/**
+ * Quét thư mục `video/` để lập danh sách đăng: tên file phải là `<STORY_ID>.mp4`.
+ * Bỏ qua page chưa có video, page đã đăng, page đang có việc POST.
+ */
+function postQueuePlan() {
+  const videoFiles = listFiles(folderByName('video'));
+  const byStory = {};
+
+  videoFiles.forEach(function (file) {
+    const found = String(file.name).match(/^(\d+)\.mp4$/i);
+
+    if (found) byStory[String(Number(found[1]))] = file;
+  });
+
+  const queue = readObjects('Queue');
+  const busy = {};
+  const done = {};
+
+  queue.forEach(function (row) {
+    if (String(row.job || '').toUpperCase() !== 'POST') return;
+
+    const pageId = String(row.page_id || '').trim();
+    const status = String(row.status || '').toUpperCase();
+
+    if (status === 'PENDING' || status === 'RUNNING') busy[pageId] = true;
+
+    if (status === 'DONE') done[pageId] = true;
+  });
+
+  const plan = [];
+  const skipped = [];
+
+  pageRows(true).forEach(function (page) {
+    const storyId = String(page.story_id || page.id || '').trim();
+    const file = byStory[storyId];
+    const pageId = String(page.page_id || '').trim();
+
+    if (!file) {
+      skipped.push(page.name + ': chưa có video ' + storyId + '.mp4');
+      return;
+    }
+
+    if (done[pageId]) {
+      skipped.push(page.name + ': đã đăng rồi');
+      return;
+    }
+
+    if (busy[pageId]) {
+      skipped.push(page.name + ': đang có việc POST trong Queue');
+      return;
+    }
+
+    plan.push({
+      pageId: page.id,
+      name: String(page.name || page.id),
+      refId: file.id,
+      file: file.name,
+      mb: Math.round((Number(file.size) || 0) / 1048576)
+    });
+  });
+
+  return { plan: plan, skipped: skipped, videos: videoFiles.length };
 }
 
 /** Chờ Facebook xử lý xong (tối đa ~25s) rồi đọc lại trạng thái thật */

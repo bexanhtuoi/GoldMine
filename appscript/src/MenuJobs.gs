@@ -244,16 +244,46 @@ function runQueueTrigger() {
   });
 }
 
+/** Đăng bài: quét thư mục video/, xem trước rồi mới xếp Queue */
 function menuPostQueue() {
-  const pending = queueRows('PENDING').filter(function (row) {
-    return String(row.job || '').toUpperCase() === 'POST';
-  }).length;
+  const plan = withScriptLock(function () { return postQueuePlan(); });
 
-  showResult('Đăng bài', [
-    'Việc đăng reel nằm trong Queue (JOB=POST, REF_ID = id file video trên Drive).',
-    'Đang chờ: ' + pending + ' việc.',
-    'Chưa có worker cắt video nên chưa tạo được việc POST.'
-  ], pending ? 'ok' : 'warn');
+  if (!plan) return showResult('Đăng bài', ['Đang bận, thử lại sau.'], 'warn');
+
+  if (!plan.plan.length) {
+    return showResult('Đăng bài', [
+      'Không có page nào đăng được.',
+      'Video trong thư mục: ' + plan.videos,
+      plan.skipped.length ? 'Bỏ qua: ' + plan.skipped.join(' · ') : 'Thư mục video/ trống.'
+    ], 'warn');
+  }
+
+  const lines = plan.plan.slice(0, 12).map(function (item, index) {
+    return (index + 1) + ') ' + item.name + ' — ' + item.file + ' (' + item.mb + 'MB)';
+  });
+
+  if (plan.plan.length > 12) lines.push('… và ' + (plan.plan.length - 12) + ' page khác');
+
+  const ui = SpreadsheetApp.getUi();
+  const answer = ui.alert(
+    'Đăng ' + plan.plan.length + ' reel',
+    lines.join('\n') + '\n\nChỉ xếp vào Queue (trigger 5 phút sẽ đăng). Tiếp tục?',
+    ui.ButtonSet.YES_NO
+  );
+
+  if (answer !== ui.Button.YES) return;
+
+  const queued = withScriptLock(function () {
+    return enqueueJob('POST', plan.plan.map(function (item) {
+      return { pageId: item.pageId, refId: item.refId };
+    }));
+  });
+
+  showResult('Đăng bài → Queue', [
+    'Đã xếp ' + (queued || 0) + ' việc POST.',
+    plan.skipped.length ? 'Bỏ qua: ' + plan.skipped.length + ' page' : 'Không bỏ page nào.',
+    'Trigger 5 phút sẽ đăng (hoặc bấm Chạy Queue).'
+  ]);
 }
 
 function menuReup() {
