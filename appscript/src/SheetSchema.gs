@@ -54,15 +54,24 @@ const HEADER_BACKGROUND = '#1F4E79';
 const LAYOUT_VERSION = 5;
 
 // Định dạng số cho từng cột: '@' = text (id dài), '0' = số nguyên
+// Page id / reel id Facebook là 16–17 chữ số, để dạng SỐ là mất chữ số hoặc hiện 1,58E+15
 const NUM_FORMATS = {
   Via: { ID: '0', PAGES_COUNT: '0' },
   Page: { ID: '0', STORY_ID: '0', PAGE_ID: '@', FOLLOW: '0' },
   Story: { ID: '0' },
-  Reel: { ID: '0', PAGE_ID: '0', VIEW: '0' },
-  Stats: { ID: '0', PAGE_ID: '0', REEL_ID: '@', VIEW: '0', LIKE: '0', COMMENT: '0', SHARE: '0' },
-  Queue: { ID: '0', PAGE_ID: '0', REF_ID: '@', ATTEMPTS: '0' },
+  Reel: { ID: '0', PAGE_ID: '@', VIEW: '0' },
+  Stats: { ID: '0', PAGE_ID: '@', REEL_ID: '@', VIEW: '0', LIKE: '0', COMMENT: '0', SHARE: '0' },
+  Queue: { ID: '0', PAGE_ID: '@', REF_ID: '@', ATTEMPTS: '0' },
   Log: {}
 };
+
+/** Các cột phải lưu dạng TEXT trong 1 tab (dùng để ép định dạng trước khi ghi) */
+function textColumns(name) {
+  const formats = NUM_FORMATS[name] || {};
+
+  return Object.keys(formats).filter(function (column) { return formats[column] === '@'; });
+}
+
 
 // Chiều cao dòng dữ liệu (px) — Story 50px cho dễ đọc
 const ROW_HEIGHTS = { Story: 50 };

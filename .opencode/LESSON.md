@@ -157,6 +157,13 @@
     - **ID 3 (STT 412)**: doc chứa **2 bộ chương** (CHAPTER 1–5 rồi CHAPTER 2–5 bản khác) → 9 phần. Không thể tự sửa, phải sửa doc.
 88. **Không tự bịa dữ liệu khi thiếu**: thấy doc chỉ 4 phần hay 9 phần thì dừng và báo anh, không cắt bừa cho đủ 5 — vì truyện sai sẽ được publish công khai.
 
+## 11. Cột id dài trong Sheet (13/12/2026)
+
+89. ⚠️ **Đọc giá trị thật trước khi kết luận "mất chữ số"**. Anh báo ô `PAGE_ID` hiện `1,57995E+15`, em kết luận ngay "đã mất 6 số cuối" → **SAI**. Đọc `valueRenderOption=UNFORMATTED_VALUE` thì giá trị vẫn đủ `1579953365198230`, chỉ là kiểu **number**. Lý do: page id 16 chữ số ≈ 1,6×10^15 < 2^53 (≈9,007×10^15) nên **float64 biểu diễn chính xác**; chỉ hiển thị bị đổi sang ký pháp khoa học. Nhưng **reel id 17 chữ số (~6×10^17) thì mất số thật**. → Muốn biết có mất hay không: đọc UNFORMATTED + so độ dài chuỗi, đừng suy từ ảnh chụp.
+90. **Nguyên nhân gốc**: `NUM_FORMATS` khai `Reel/Stats/Queue.PAGE_ID = '0'` (số) trong khi `Page.PAGE_ID = '@'`. Đã sửa cả 3 về `'@'`, thêm `textColumns(name)` và cho `writeBlock()` **ép `setNumberFormat('@')` trước khi `setValues`**, `updateCell()` ép text nếu là cột id.
+91. **`appendObject` bỏ `appendRow`**: đổi sang `writeBlock(name, lastDataRow(sheet, maxRows) + 1, [row])` để không bị trượt xuống dưới vùng checkbox `FALSE` (đúng bài học #65) và được hưởng luôn việc ép định dạng text.
+92. **Sửa dữ liệu cũ phải ghi lại giá trị, không chỉ đổi format**: `repeatCell` numberFormat TEXT không chuyển số → text. Phải `PUT values` với `valueInputOption=RAW` và **chuỗi** id. Đã sửa 10 dòng `Page.PAGE_ID`, đọc lại thấy `"1579953365198230" (string)`.
+
 
 
 

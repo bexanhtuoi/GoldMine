@@ -40,7 +40,8 @@
 
 ## Chờ anh quyết
 
-- [?] **Via mới**: via hiện tại đã chết. Cần token via mới → nhập `ENV` + tab `Via`, rồi bật lại các nhóm hẹn giờ
+- [?] **Nạp token system user**: đã kiểm chứng token `SYSTEM_USER` của anh chạy được (10 page, đủ 7 quyền, không hết hạn). Cần anh tạo **token mới** (token cũ đã lộ trong chat) → dán vào tab `ENV` key `SYSTEM_FB_KEY` + thêm dòng tab `Via` (TYPE=SYSTEM) → rồi **Thêm Page** để tool ghi 10 page vào sheet
+- [?] **Via mới**: via người hiện tại đã chết. Nếu dùng system user thì bỏ qua via người
 - [?] **Reup**: có làm worker cắt video (ffmpeg) chạy ngoài Apps Script không? (máy anh hay VPS)
 - [?] **Tìm story tự động**: Graph không có feed reels → giữ nhập tay, hay dùng nguồn khác?
 - [?] **`VIA_EXTRA`**: page do nhiều via cùng nắm — có cần cột ghi chú via phụ không?

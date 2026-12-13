@@ -69,7 +69,10 @@ function appendObject(name, object) {
     return '';
   });
 
-  sheetByName(name).appendRow(row);
+  const sheet = sheetByName(name);
+
+  // ghi vào dòng cuối CÓ DỮ LIỆU + 1 (appendRow trượt xuống dưới checkbox false)
+  writeBlock(name, lastDataRow(sheet, sheet.getMaxRows()) + 1, [row]);
 }
 
 function updateCell(name, rowNumber, columnName, value) {
@@ -77,19 +80,50 @@ function updateCell(name, rowNumber, columnName, value) {
   const wanted = String(columnName).toLowerCase();
 
   let column = 0;
+  let headerName = '';
+
   for (let index = 0; index < headers.length; index++) {
-    if (headers[index].toLowerCase() === wanted) { column = index + 1; break; }
+    if (headers[index].toLowerCase() === wanted) {
+      column = index + 1;
+      headerName = headers[index];
+      break;
+    }
   }
 
   if (column <= 0) throw new Error('Không có cột ' + columnName + ' trong ' + name);
 
-  sheetByName(name).getRange(rowNumber, column).setValue(value);
+  const sheet = sheetByName(name);
+  const range = sheet.getRange(rowNumber, column);
+
+  // cột id dài phải là text, nếu không Google đổi sang 1,58E+15
+  if (textColumns(name).indexOf(headerName) >= 0) range.setNumberFormat('@');
+
+  range.setValue(value);
+}
+
+/** Ép định dạng TEXT cho các cột id trước khi ghi (tránh mất chữ số) */
+function forceTextColumns(sheet, name, startRow, rowCount) {
+  const headers = TAB_HEADERS[name];
+  const wanted = textColumns(name);
+
+  wanted.forEach(function (columnName) {
+    const index = headers.indexOf(columnName);
+
+    if (index < 0) return;
+
+    sheet.getRange(startRow, index + 1, rowCount, 1).setNumberFormat('@');
+  });
 }
 
 /** Ghi 1 khối dữ liệu vào vị trí bắt đầu (1 lần gọi API) */
 function writeBlock(name, startRow, values) {
   if (!values || !values.length) return;
-  sheetByName(name).getRange(startRow, 1, values.length, values[0].length).setValues(values);
+
+  const sheet = sheetByName(name);
+
+  forceTextColumns(sheet, name, startRow, values.length);
+
+  sheet.getRange(startRow, 1, values.length, values[0].length).setValues(values);
 }
 
 /** Ghi công thức cho 1 cột (1 lần gọi API) */
@@ -97,8 +131,6 @@ function writeFormulas(name, startRow, columnIndex, formulas) {
   if (!formulas || !formulas.length) return;
   sheetByName(name).getRange(startRow, columnIndex, formulas.length, 1).setFormulas(formulas);
 }
-
-/** Ghi 1 khối dữ liệu vào vị trí bắt đầu (1 lần gọi API) */
 
 /** Xoá dữ liệu 1 tab (giữ header) */
 function clearSheetData(name) {
@@ -108,8 +140,6 @@ function clearSheetData(name) {
 
   sheet.getRange(2, 1, last - 1, sheet.getLastColumn()).clearContent();
 }
-
-/** Ghi công thức cho 1 cột (1 lần gọi API) */
 
 function nextId(name, column) {
   const key = column || 'id';
