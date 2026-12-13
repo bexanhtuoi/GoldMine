@@ -166,9 +166,11 @@
 
 ## 12. Cắt caption để đăng reel (13/12/2026)
 
-93. **Caption đăng reel = bỏ header "PART 1" + GIỮ dòng hook "🔥 PART 2 IS READY…", cắt mọi thứ bên dưới**. Hàm `captionForPost()` trong `JobPost.gs`, gồm `isPartOneHeader` (chỉ bỏ khi nằm trong **2 dòng có chữ đầu tiên**, dài ≤ 120), `isCaptionHook` (regex `PART|CHAPTER 2 (IS )?(READY|HERE|OUT)` → **giữ dòng này**) và `isCaptionCutLine` (mốc cắt: `PART|CHAPTER 2` đầu dòng có emoji, `NEXT PART`, hook, `FULL/WHOLE STORY`, `READ MORE/REST/NEXT`, `LINK IN (FIRST) COMMENT`).
-    - ⚠️ Anh đã sửa yêu cầu 1 lần: ban đầu anh nói "cắt từ 🔥 PART 2 IS READY đổ xuống", sau đó "**giữ dòng đó**, chỉ cắt phần dưới". Kết quả đúng: caption kết thúc bằng dòng hook, **không** có "Still following along?…", **không** có `PART 2:` + nội dung phần 2.
-    - Đo được: caption chứa **cả phần 2** sau khối CTA (ID 6: 126 dòng, ID 3: 51 dòng) → nếu không cắt thì bài sẽ đăng lẫn nội dung phần 2.
+93. **Caption đăng reel = bỏ header "PART 1" + GIỮ khối hook & CTA, cắt từ tiêu đề "PART 2:"**. Hàm `captionForPost()` trong `JobPost.gs`: `isPartOneHeader` (chỉ bỏ khi nằm trong **2 dòng có chữ đầu tiên**, ≤120 ký tự), `isPartTwoStart` (cắt khi dòng **bắt đầu** bằng `PART|CHAPTER 2` **và không phải hook**; fallback: `NEXT PART IN/BELOW`, `FULL/WHOLE STORY IN/BELOW`, `LINK IN (FIRST) COMMENT`).
+    - ⚠️ Yêu cầu đã đổi **2 lần** (14/12/2026): lần 1 "cắt từ 🔥 PART 2 IS READY" → lần 2 "giữ dòng hook" → lần 3 (chốt) **"giữ cả dòng `Still following along? Drop a ❤️ or comment YES…`"**, chỉ cắt từ `PART 2:` trở xuống.
+    - Vì hook chứa "PART 2 IS READY" nên `isPartTwoStart` phải loại trừ hook (`isHeading && !isHook`), nếu không sẽ cắt ngay ở dòng hook.
+    - Kết quả ID 3: 7141 → **3732 ký tự**, 3 dòng cuối đúng: câu kết truyện · dòng hook · dòng CTA. Test 10 ca biên + 74 caption thật: 0 lỗi.
+    - Caption trong Sheet chứa **cả phần 2** sau CTA (ID 3: 51 dòng, ID 6: 126 dòng) → nếu không cắt thì bài đăng lẫn truyện phần 2.
 94. **Đo trước khi viết regex**: quét 74 caption thật trong sheet → **74/74 đều có mốc `PART 2`**, 63 cái header `PART 1` đứng riêng, 2 cái dạng `PART 1: Tên chương`, 0 cái dùng `NEXT PART`. Nhờ vậy biết chắc mẫu chính là `PART 2` và giữ các mẫu còn lại làm dự phòng.
 95. **Test 2 lớp**: 11 ca biên nhân tạo (không có PART 1, PART 1:, PART 1: Tên, chữ thường, PART 2 giữa câu, không có mốc, NEXT PART, link in first comment, PART 1 ở dòng 4 phải **giữ nguyên**, rỗng) + chạy trên 74 caption thật, kiểm 3 điều: không còn header, không còn CTA, không ngắn bất thường (< 500 ký tự). Kết quả 0 lỗi.
 96. **Đăng bài từ Drive**: menu `Job → Đăng bài` gọi `postQueuePlan()` — quét thư mục `video/`, tên file phải là `<STORY_ID>.mp4`, khớp với `Page.STORY_ID`; bỏ qua page đã có POST `DONE`, đang `PENDING/RUNNING`, hoặc chưa có video. Hiện **xem trước + hỏi Yes/No** rồi mới `enqueueJob('POST', ...)`. **Đăng bài mới KHÔNG cắt video** — chỉ reup mới cắt; ffmpeg ở đây chỉ dùng để scale video dưới 540×960.

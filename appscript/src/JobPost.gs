@@ -39,8 +39,9 @@ function publishQueuedReel(row, config) {
 }
 
 /**
- * Caption để đăng: bỏ header "PART 1" ở đầu, cắt từ dòng hook "🔥 PART 2 IS READY…".
- * Dòng hook được GIỮ LẠI làm câu kết; mọi thứ bên dưới (CTA + toàn bộ phần 2) bị bỏ.
+ * Caption để đăng: bỏ header "PART 1" ở đầu, GIỮ khối hook + CTA
+ * ("🔥 PART 2 IS READY…" và "Still following along?…"),
+ * chỉ cắt từ tiêu đề "PART 2:" trở xuống (toàn bộ nội dung phần 2).
  */
 function captionForPost(raw) {
   const lines = String(raw || '').split(/\r?\n/);
@@ -56,11 +57,7 @@ function captionForPost(raw) {
 
     if (isPartOneHeader(value, seen, started)) continue;
 
-    if (isCaptionCutLine(value)) {
-      if (isCaptionHook(value)) kept.push(line.replace(/\s+$/, ''));
-
-      break;
-    }
+    if (isPartTwoStart(value)) break;
 
     if (!value && !started) continue;
 
@@ -73,11 +70,6 @@ function captionForPost(raw) {
   return kept.join('\n');
 }
 
-/** Dòng hook giữ lại làm câu kết: "🔥 PART 2 IS READY!…" */
-function isCaptionHook(value) {
-  return /\b(PART|CHAPTER)\s*2\s*(IS\s+)?(READY|HERE|OUT)\b/i.test(value);
-}
-
 /** Header phần 1 ở đầu caption: "PART 1", "PART 1:", "CHAPTER 1: Tên" */
 function isPartOneHeader(value, seen, started) {
   if (started || seen > 2 || !value || value.length > 120) return false;
@@ -85,20 +77,25 @@ function isPartOneHeader(value, seen, started) {
   return /^(PART|CHAPTER)\s*1\s*([:\-–—].*)?$/i.test(value);
 }
 
-/** Dòng mở đầu khối kêu gọi phần 2 -> cắt từ đây trở đi */
-function isCaptionCutLine(value) {
+/**
+ * Dòng bắt đầu nội dung phần 2 -> cắt từ đây.
+ * Lưu ý: dòng hook "🔥 PART 2 IS READY…" KHÔNG tính là mốc cắt (có IS READY).
+ */
+function isPartTwoStart(value) {
   if (!value) return false;
 
-  const markers = [
-    /^[^\p{L}\p{N}]{0,3}\s*(PART|CHAPTER)\s*2\b/iu,
-    /^[^\p{L}\p{N}]{0,3}\s*NEXT\s+PART\b/iu,
-    /\bPART\s*2\s*(IS\s+)?(READY|HERE|OUT)\b/i,
+  const isHeading = /^[^\p{L}\p{N}]{0,3}\s*(PART|CHAPTER)\s*(2|TWO)\b/iu.test(value);
+  const isHook = /\b(PART|CHAPTER)\s*(2|TWO)\s*(IS\s+)?(READY|HERE|OUT)\b/i.test(value);
+
+  if (isHeading && !isHook) return true;
+
+  const fallback = [
+    /^[^\p{L}\p{N}]{0,3}\s*NEXT\s+PART\s+(IN|ON|BELOW)\b/iu,
     /\b(FULL|WHOLE)\s+STORY\s+(IS\s+)?(IN|BELOW|HERE)\b/i,
-    /\bREAD\s+(THE\s+)?(MORE|REST|NEXT)\b/i,
     /\bLINK\s+(IS\s+)?IN\s+(THE\s+|MY\s+)?(FIRST\s+)?COMMENT/i
   ];
 
-  return markers.some(function (pattern) { return pattern.test(value); });
+  return fallback.some(function (pattern) { return pattern.test(value); });
 }
 
 /**
