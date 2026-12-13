@@ -35,8 +35,8 @@ function publishQueuedReel(row, config) {
 }
 
 /**
- * Caption để đăng: bỏ header "PART 1" ở đầu và cắt từ khối kêu gọi phần 2 trở đi.
- * Giữ nguyên nội dung truyện; caption không có mốc cắt thì chỉ bỏ header.
+ * Caption để đăng: bỏ header "PART 1" ở đầu, cắt từ dòng hook "🔥 PART 2 IS READY…".
+ * Dòng hook được GIỮ LẠI làm câu kết; mọi thứ bên dưới (CTA + toàn bộ phần 2) bị bỏ.
  */
 function captionForPost(raw) {
   const lines = String(raw || '').split(/\r?\n/);
@@ -52,7 +52,11 @@ function captionForPost(raw) {
 
     if (isPartOneHeader(value, seen, started)) continue;
 
-    if (isCaptionCutLine(value)) break;
+    if (isCaptionCutLine(value)) {
+      if (isCaptionHook(value)) kept.push(line.replace(/\s+$/, ''));
+
+      break;
+    }
 
     if (!value && !started) continue;
 
@@ -63,6 +67,11 @@ function captionForPost(raw) {
   while (kept.length && !kept[kept.length - 1].trim()) kept.pop();
 
   return kept.join('\n');
+}
+
+/** Dòng hook giữ lại làm câu kết: "🔥 PART 2 IS READY!…" */
+function isCaptionHook(value) {
+  return /\b(PART|CHAPTER)\s*2\s*(IS\s+)?(READY|HERE|OUT)\b/i.test(value);
 }
 
 /** Header phần 1 ở đầu caption: "PART 1", "PART 1:", "CHAPTER 1: Tên" */
