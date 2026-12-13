@@ -2,76 +2,81 @@
 <html>
 <head>
   <base target="_top">
+  <meta charset="utf-8">
   <style>
+    :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --brand:#1f4e79; --accent:#1a73e8; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; font-size: 13px; color: #202124; background: #f6f7f9; }
-    header { padding: 14px 18px; background: #1F4E79; color: #fff; }
-    header h1 { margin: 0; font-size: 16px; font-weight: 600; }
-    header p { margin: 4px 0 0; font-size: 12px; opacity: .85; }
-    .bar { display: flex; gap: 10px; align-items: center; padding: 10px 18px; background: #fff; border-bottom: 1px solid #e3e6ea; flex-wrap: wrap; }
-    .bar input[type="search"] { flex: 1; min-width: 160px; padding: 7px 10px; border: 1px solid #d3d8de; border-radius: 6px; }
-    .bar input[type="number"] { width: 70px; padding: 7px 8px; border: 1px solid #d3d8de; border-radius: 6px; }
-    .bar label { color: #5f6368; }
-    .bar button { padding: 7px 14px; border-radius: 6px; border: 1px solid #d3d8de; background: #fff; cursor: pointer; }
-    .bar button.primary { background: #1F4E79; border-color: #1F4E79; color: #fff; font-weight: 600; }
-    .bar button:disabled { opacity: .5; cursor: default; }
-    .wrap { padding: 12px 18px 18px; }
-    .hint { padding: 8px 10px; border-radius: 6px; background: #fff8e1; border: 1px solid #ffe082; margin-bottom: 10px; font-size: 12px; }
-    .hint b { color: #a15c00; }
-    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; }
-    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eef0f3; }
-    th { background: #f1f4f8; font-size: 12px; color: #3c4043; font-weight: 600; }
-    tr:hover td { background: #f8fafc; }
-    td.num { color: #5f6368; white-space: nowrap; }
-    .tag { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; }
-    .tag.ok { background: #e6f4ea; color: #137333; }
-    .tag.wait { background: #fff4e5; color: #a15c00; }
-    .empty { padding: 24px; text-align: center; color: #5f6368; background: #fff; border-radius: 8px; }
-    footer { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; background: #fff; border-top: 1px solid #e3e6ea; position: sticky; bottom: 0; }
-    footer .info { color: #5f6368; font-size: 12px; }
+    html, body { height: 100%; }
+    body { margin:0; display:flex; flex-direction:column; font-family: Roboto, "Segoe UI", Arial, sans-serif; font-size:13px; color:var(--ink); background:#f7f9fc; }
+    .head { padding:14px 18px; background:var(--brand); color:#fff; display:flex; align-items:center; }
+    .head h1 { margin:0; font-size:15px; font-weight:600; }
+    .head .sub { font-size:12px; opacity:.82; margin-top:3px; }
+    .head .badge { margin-left:auto; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); padding:5px 11px; border-radius:999px; font-size:12px; font-weight:600; }
+    .bar { display:flex; align-items:center; gap:10px; padding:10px 18px; background:#fff; border-bottom:1px solid var(--line); }
+    .bar input[type="text"] { height:34px; width:300px; padding:0 12px; border:1px solid var(--line); border-radius:8px; font-size:13px; outline:none; }
+    .bar input[type="text"]:focus { border-color:var(--accent); }
+    .bar .hint { color:var(--muted); font-size:12px; }
+    .body { flex:1; overflow:auto; padding:0 18px; }
+    table { width:100%; border-collapse:separate; border-spacing:0; background:#fff; }
+    thead th { position:sticky; top:0; z-index:2; background:#f4f7fb; color:#334155; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; font-weight:700; text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+    thead th.check, tbody td.check { width:38px; text-align:center; }
+    tbody td { padding:8px 10px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+    tbody tr:hover { background:#fafcff; }
+    tbody tr.sel { background:#eef4fb; box-shadow: inset 3px 0 0 var(--accent); }
+    tbody tr.disabled td { color:#94a3b8; }
+    tbody tr.disabled input { cursor:not-allowed; }
+    td.mono { font-family:"Roboto Mono", Consolas, monospace; font-size:12px; }
+    .tag { font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+    .tag.ready { background:#e8f0fe; color:#1a4fa0; }
+    .tag.posted { background:#d7f0dc; color:#1e6b32; }
+    .tag.pending { background:#fff1cc; color:#8a6d00; }
+    .tag.nofile { background:#fde8e6; color:#a1281d; }
+    .sub-note { display:block; color:var(--muted); font-size:11px; margin-top:2px; }
+    .empty { padding:40px; text-align:center; color:var(--muted); }
+    .foot { display:flex; align-items:center; gap:12px; padding:12px 18px; background:#fff; border-top:1px solid var(--line); }
+    .foot .sum { font-weight:600; }
+    .foot .sp { flex:1; }
+    .btn { height:36px; padding:0 18px; border-radius:9px; border:1px solid var(--line); background:#fff; color:#334155; font-size:13px; font-weight:500; cursor:pointer; box-shadow:0 1px 2px rgba(15,23,42,.06); transition:background .15s, box-shadow .15s, transform .05s; }
+    .btn:hover { background:#f1f5f9; }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 2px 6px rgba(26,115,232,.28); }
+    .btn.primary:hover { background:#1668d4; }
+    .btn.primary:active { transform:translateY(1px); }
+    .btn.primary:disabled { background:#c9d8ef; border-color:#c9d8ef; box-shadow:none; cursor:not-allowed; }
+    .notice { padding:0 18px 8px; font-size:12px; color:#1e6b32; min-height:16px; }
+    .notice.err { color:#c0392b; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Đăng reel lên page</h1>
-    <p>Chọn page cần đăng — tool lấy video <code>&lt;STORY_ID&gt;.mp4</code> trong thư mục <code>video/</code> trên Drive.</p>
-  </header>
-
-  <div class="bar">
-    <input type="search" id="search" placeholder="Tìm theo tên page hoặc file…">
-    <button id="toggleAll">Chọn tất cả</button>
-    <button id="reload">Tải lại</button>
+  <div class="head">
+    <div>
+      <h1>Đăng reel lên page</h1>
+      <div class="sub">Video lấy theo tên <b>&lt;STORY_ID&gt;.mp4</b> trong thư mục <b>video/</b>. Mỗi lượt trigger 5 phút đăng 1 reel.</div>
+    </div>
+    <div class="badge" id="badge">Đang tải…</div>
   </div>
 
-  <div class="wrap">
+  <div class="bar">
+    <input type="text" id="search" placeholder="Tìm tên page hoặc tên video…">
+    <span class="hint" id="hint"></span>
+  </div>
+
+  <div class="body">
     <div id="list"><div class="empty">Đang tải…</div></div>
   </div>
 
-  <footer>
-    <span class="info" id="info">Chưa chọn page nào</span>
-    <button class="primary" id="go">Xếp vào Queue</button>
-  </footer>
+  <div class="foot">
+    <span class="sum" id="sum">Chưa chọn page nào</span>
+    <span class="sp"></span>
+    <button class="btn primary" id="go" disabled>Xếp vào Queue</button>
+  </div>
+
+  <div class="notice" id="notice"></div>
 
   <script>
-    var DATA = { pages: [] };
+    var ROWS = [];
     var selected = {};
 
     function el(id) { return document.getElementById(id); }
-
-    function rowHtml(item, index) {
-      var checked = selected[item.pageId] ? 'checked' : '';
-      var tag = DATA.posted && DATA.posted[item.pageId]
-        ? '<span class="tag ok">đã đăng</span>'
-        : '<span class="tag wait">chưa đăng</span>';
-
-      return '<tr>' +
-        '<td><input type="checkbox" data-id="' + item.pageId + '" data-ref="' + item.refId + '" ' + checked + '></td>' +
-        '<td>' + escapeHtml(item.name) + '</td>' +
-        '<td class="num">' + escapeHtml(item.file) + '</td>' +
-        '<td class="num">' + item.mb + ' MB</td>' +
-        '<td>' + tag + '</td>' +
-        '</tr>';
-    }
 
     function escapeHtml(text) {
       return String(text).replace(/[&<>"]/g, function (c) {
@@ -79,48 +84,104 @@
       });
     }
 
-    function render() {
+    function canPick(row) { return row.status === 'ready' || row.status === 'pending'; }
+
+    function statusTag(row) {
+      if (row.status === 'posted') return '<span class="tag posted">đã đăng</span><span class="sub-note">' + escapeHtml(row.postedAt) + '</span>';
+      if (row.status === 'pending') return '<span class="tag pending">đang chờ</span><span class="sub-note">' + escapeHtml(row.note) + '</span>';
+      if (row.status === 'nofile') return '<span class="tag nofile">thiếu video</span><span class="sub-note">' + escapeHtml(row.note) + '</span>';
+
+      return '<span class="tag ready">chưa đăng</span>';
+    }
+
+    function visibleRows() {
       var keyword = el('search').value.trim().toLowerCase();
-      var rows = DATA.pages.filter(function (item) {
-        if (!keyword) return true;
 
-        return (item.name + ' ' + item.file).toLowerCase().indexOf(keyword) >= 0;
+      if (!keyword) return ROWS;
+
+      return ROWS.filter(function (row) {
+        return (row.name + ' ' + row.file).toLowerCase().indexOf(keyword) >= 0;
       });
+    }
 
-      if (!rows.length) {
-        el('list').innerHTML = '<div class="empty">Không có page nào đăng được.<br>' +
-          (DATA.skipped && DATA.skipped.length ? escapeHtml(DATA.skipped.join(' · ')) : 'Thư mục video/ trống hoặc tên file không phải &lt;ID&gt;.mp4') +
-          '</div>';
-        updateInfo();
+    function rowHtml(row) {
+      var pickable = canPick(row);
+      var checked = selected[row.pageId] ? 'checked' : '';
+
+      return '<tr class="' + (checked ? 'sel ' : '') + (pickable ? '' : 'disabled') + '">' +
+        '<td class="check"><input type="checkbox" data-id="' + row.pageId + '" ' + (pickable ? '' : 'disabled') + ' ' + checked + '></td>' +
+        '<td>' + escapeHtml(row.name) + '</td>' +
+        '<td class="mono">' + (row.file ? escapeHtml(row.file) : '—') + '</td>' +
+        '<td class="mono">' + (row.mb ? row.mb + ' MB' : '—') + '</td>' +
+        '<td>' + statusTag(row) + '</td>' +
+        '</tr>';
+    }
+
+    function render() {
+      var rows = visibleRows();
+
+      if (!ROWS.length) {
+        el('list').innerHTML = '<div class="empty">Không có page ACTIVE nào.<br>' + escapeHtml(el('hint').textContent || '') + '</div>';
+        updateFoot();
         return;
       }
 
+      if (!rows.length) {
+        el('list').innerHTML = '<div class="empty">Không tìm thấy page nào khớp từ khoá.</div>';
+        updateFoot();
+        return;
+      }
+
+      var allPickable = rows.filter(canPick);
+      var allChecked = allPickable.length > 0 && allPickable.every(function (row) { return selected[row.pageId]; });
+
       var html = '<table><thead><tr>' +
-        '<th style="width:34px"></th><th>Page</th><th>Video</th><th>Dung lượng</th><th>Trạng thái</th>' +
+        '<th class="check"><input type="checkbox" id="checkAll" ' + (allChecked ? 'checked' : '') + ' ' + (allPickable.length ? '' : 'disabled') + '></th>' +
+        '<th>Page</th><th>Video</th><th>Dung lượng</th><th>Trạng thái</th>' +
         '</tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table>';
 
       el('list').innerHTML = html;
 
-      Array.prototype.forEach.call(el('list').querySelectorAll('input[type="checkbox"]'), function (box) {
+      Array.prototype.forEach.call(el('list').querySelectorAll('tbody input[type="checkbox"]'), function (box) {
         box.addEventListener('change', function () {
-          if (box.checked) selected[box.getAttribute('data-id')] = true;
-          else delete selected[box.getAttribute('data-id')];
+          var id = box.getAttribute('data-id');
 
-          updateInfo();
+          if (box.checked) selected[id] = true;
+          else delete selected[id];
+
+          var tr = box.closest('tr');
+          if (tr) tr.classList.toggle('sel', box.checked);
+
+          updateFoot();
         });
       });
 
-      updateInfo();
+      var master = el('checkAll');
+
+      if (master) {
+        master.addEventListener('change', function () {
+          rows.forEach(function (row) {
+            if (!canPick(row)) return;
+
+            if (master.checked) selected[row.pageId] = true;
+            else delete selected[row.pageId];
+          });
+
+          render();
+        });
+      }
+
+      updateFoot();
     }
 
-    function updateInfo() {
+    function updateFoot() {
       var count = Object.keys(selected).length;
+      var total = ROWS.filter(canPick).length;
 
-      el('info').textContent = count
-        ? 'Đã chọn ' + count + ' page · mỗi lượt trigger 5 phút đăng 1 reel'
-        : 'Chưa chọn page nào';
-
+      el('badge').textContent = ROWS.length + ' page · ' + total + ' đăng được';
+      el('sum').textContent = count ? ('Đã chọn ' + count + ' page') : 'Chưa chọn page nào';
       el('go').disabled = count === 0;
+      el('go').textContent = count ? ('Xếp ' + count + ' page vào Queue') : 'Xếp vào Queue';
     }
 
     function load() {
@@ -128,9 +189,10 @@
 
       google.script.run
         .withSuccessHandler(function (data) {
-          DATA = data || { pages: [] };
-          DATA.pages = DATA.pages || [];
+          ROWS = (data && data.rows) || [];
           selected = {};
+
+          el('hint').textContent = (data && data.error) || (data && data.videos ? (data.videos + ' file trong video/') : '');
 
           render();
         })
@@ -141,23 +203,10 @@
     }
 
     el('search').addEventListener('input', render);
-    el('reload').addEventListener('click', load);
-
-    el('toggleAll').addEventListener('click', function () {
-      var all = DATA.pages.length > 0 && Object.keys(selected).length === DATA.pages.length;
-
-      selected = {};
-
-      if (!all) {
-        DATA.pages.forEach(function (item) { selected[item.pageId] = true; });
-      }
-
-      render();
-    });
 
     el('go').addEventListener('click', function () {
-      var items = DATA.pages.filter(function (item) { return selected[item.pageId]; }).map(function (item) {
-        return { pageId: item.pageId, refId: item.refId };
+      var items = ROWS.filter(function (row) { return selected[row.pageId]; }).map(function (row) {
+        return { pageId: row.pageId, refId: row.refId };
       });
 
       if (!items.length) return;
@@ -167,13 +216,16 @@
 
       google.script.run
         .withSuccessHandler(function (result) {
-          google.script.host.close();
-          return result;
+          el('notice').textContent = 'Đã xếp ' + (result && result.queued || 0) + ' việc POST vào Queue.';
+          el('notice').className = 'notice';
+
+          setTimeout(function () { google.script.host.close(); }, 900);
         })
         .withFailureHandler(function (error) {
+          el('notice').textContent = 'Lỗi: ' + error.message;
+          el('notice').className = 'notice err';
           el('go').disabled = false;
-          el('go').textContent = 'Xếp vào Queue';
-          alert('Lỗi: ' + error.message);
+          updateFoot();
         })
         .enqueuePostSelection(items);
     });

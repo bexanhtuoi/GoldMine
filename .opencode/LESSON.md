@@ -181,6 +181,10 @@
     - Ban đầu em làm 2 phút + trigger 1 phút: đúng ý "cách 2 phút" nhưng chạy 1 phút/lượt suốt ngày sẽ ăn hạn mức → **anh sửa lại**, đây là quyết định của anh, không tự ý đổi lại.
 100. **Popup chọn page (`PostPicker.html`)**: bảng page + video + dung lượng + trạng thái, tick từng page, tìm kiếm, chọn tất cả. Server: `postPickerData()` (kế hoạch đăng) và `enqueuePostSelection(items)` → `enqueueJob('POST', ...)`.
 101. ⚠️ **"Mất format" ô STATUS dòng đầu Queue**: không phải mất dropdown (validation vẫn còn) mà **conditional format bị lệch 1 dòng** — rule `TEXT_EQ DONE` có `startRowIndex = 2` (dòng 3) nên dòng 2 không được tô. Sửa bằng `updateConditionalFormatRule` đưa `startRowIndex` về 1, đồng thời bump `LAYOUT_VERSION` 5 → 6 để lần "Cập nhật" sau tự áp lại màu. Bài học: **kiểm rule CF bằng API** (`sheets(...conditionalFormats)`) chứ đừng đoán theo ảnh.
+102. ⚠️ **Popup Đăng bài báo "chưa đăng" dù đã đăng**: `postQueuePlan` so `page.page_id` (id Facebook 16 số) với `Queue.PAGE_ID` (id **nội bộ** 1..n) → không bao giờ khớp. Đúng phải dùng `page.id`. Đồng thời frontend đọc `DATA.posted` mà server **không trả** → luôn hiện "chưa đăng".
+    - Sửa: hàm mới `postPageList()` trả **mọi page ACTIVE** kèm `status` (`posted` + giờ đăng · `pending` · `ready` · `nofile`) và `note`; popup chỉ cho tick `ready`/`pending`, page đã đăng thì khoá.
+    - Test bằng harness `tempt/test-postplan.js` (nạp thẳng `postPageList` + dữ liệu thật Page/Queue + tên file) → 10/10 page ra `posted`, đúng như thực tế.
+103. **UI popup Đăng bài** theo phong cách `PagePicker` (biến CSS `--brand/--accent`, `.head/.bar/.body/.foot`, `.tag`): checkbox chọn tất cả nằm ở **header bảng** (bỏ 2 nút "Chọn tất cả"/"Tải lại"), tìm kiếm ngay trên bảng, nút chính bo góc + đổ bóng, badge đếm page ngay trên header.
 
 
 

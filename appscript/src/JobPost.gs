@@ -98,10 +98,10 @@ function isCaptionCutLine(value) {
 }
 
 /**
- * Quét thư mục `video/` để lập danh sách đăng: tên file phải là `<STORY_ID>.mp4`.
- * Bỏ qua page chưa có video, page đã đăng, page đang có việc POST.
+ * Danh sách page kèm trạng thái đăng (cho popup Đăng bài).
+ * Queue lưu PAGE_ID = ID nội bộ trong tab Page (1,2,3…) — KHÔNG phải id Facebook.
  */
-function postQueuePlan() {
+function postPageList() {
   const videoFiles = listFiles(folderByName('video'));
   const byStory = {};
 
@@ -111,9 +111,11 @@ function postQueuePlan() {
     if (found) byStory[String(Number(found[1]))] = file;
   });
 
+  const config = getConfig();
+  const tz = config.TZ || 'Asia/Saigon';
   const queue = readObjects('Queue');
-  const busy = {};
-  const done = {};
+  const postedAt = {};
+  const waiting = {};
 
   queue.forEach(function (row) {
     if (String(row.job || '').toUpperCase() !== 'POST') return;
@@ -121,44 +123,55 @@ function postQueuePlan() {
     const pageId = String(row.page_id || '').trim();
     const status = String(row.status || '').toUpperCase();
 
-    if (status === 'PENDING' || status === 'RUNNING') busy[pageId] = true;
+    if (status === 'PENDING' || status === 'RUNNING') {
+      waiting[pageId] = true;
+      return;
+    }
 
-    if (status === 'DONE') done[pageId] = true;
+    if (status !== 'DONE' || !row.finished_at) return;
+
+    const at = new Date(row.finished_at);
+
+    if (isNaN(at.getTime())) return;
+
+    const text = Utilities.formatDate(at, tz, 'HH:mm dd/MM');
+
+    postedAt[pageId] = text;
   });
 
-  const plan = [];
-  const skipped = [];
+  const rows = [];
 
   pageRows(true).forEach(function (page) {
+    const pageId = String(page.id || '').trim();
     const storyId = String(page.story_id || page.id || '').trim();
     const file = byStory[storyId];
-    const pageId = String(page.page_id || '').trim();
 
-    if (!file) {
-      skipped.push(page.name + ': chưa có video ' + storyId + '.mp4');
-      return;
+    let status = 'ready';
+    let note = '';
+
+    if (postedAt[pageId]) status = 'posted';
+    else if (waiting[pageId]) {
+      status = 'pending';
+      note = 'đang chờ trong Queue';
+    } else if (!file) {
+      status = 'nofile';
+      note = 'chưa có video ' + storyId + '.mp4';
     }
 
-    if (done[pageId]) {
-      skipped.push(page.name + ': đã đăng rồi');
-      return;
-    }
-
-    if (busy[pageId]) {
-      skipped.push(page.name + ': đang có việc POST trong Queue');
-      return;
-    }
-
-    plan.push({
+    rows.push({
       pageId: page.id,
       name: String(page.name || page.id),
-      refId: file.id,
-      file: file.name,
-      mb: Math.round((Number(file.size) || 0) / 1048576)
+      storyId: storyId,
+      file: file ? file.name : '',
+      refId: file ? file.id : '',
+      mb: file ? Math.round((Number(file.size) || 0) / 1048576) : 0,
+      status: status,
+      postedAt: postedAt[pageId] || '',
+      note: note
     });
   });
 
-  return { plan: plan, skipped: skipped, videos: videoFiles.length };
+  return { rows: rows, videos: videoFiles.length };
 }
 
 /** Chờ Facebook xử lý xong (tối đa ~25s) rồi đọc lại trạng thái thật */
@@ -227,15 +240,14 @@ function runPostJobs(jobs, config, deadline, counts) {
 
 /** Dữ liệu cho popup chọn page để đăng */
 function postPickerData() {
-  const plan = withScriptLock(function () { return postQueuePlan(); });
+  const list = withScriptLock(function () { return postPageList(); });
 
-  if (!plan) return { pages: [], error: 'Đang bận, thử lại sau.' };
+  if (!list) return { rows: [], videos: 0, error: 'Đang bận, thử lại sau.' };
 
   return {
-    pages: plan.plan,
-    skipped: plan.skipped,
-    videos: plan.videos,
-    error: plan.videos ? '' : 'Thư mục video/ trống hoặc tên file không phải <ID>.mp4'
+    rows: list.rows,
+    videos: list.videos,
+    error: list.videos ? '' : 'Thư mục video/ trống hoặc tên file không phải <ID>.mp4'
   };
 }
 
