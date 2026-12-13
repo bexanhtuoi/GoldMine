@@ -191,10 +191,17 @@ function waitPublishStatus(config, videoId, token) {
 
 /** POST: đăng reel đã cắt sẵn, tuần tự và giãn cách */
 function runPostJobs(jobs, config, deadline, counts) {
+  const spacingMs = postSpacingMs(config);
+
   for (let index = 0; index < jobs.length; index++) {
     const row = jobs[index];
 
     if (Date.now() > deadline) break;
+
+    if (waitingForSpacing(spacingMs)) {
+      counts.note = 'Đăng cách nhau ' + Math.round(spacingMs / 60000) + ' phút — chờ lượt sau';
+      break;
+    }
 
     markQueueRows([row], 'RUNNING');
 
@@ -205,6 +212,7 @@ function runPostJobs(jobs, config, deadline, counts) {
       row.__error = '';
       row.__finishedAt = nowText();
       counts.processed++;
+      setLastPostAt(Date.now());
       writeLog('POST', row.page_id, 'đăng reel', 'OK', 'video=' + videoId);
 
       notifyReport('✅ Đăng reel xong', [
@@ -223,4 +231,92 @@ function runPostJobs(jobs, config, deadline, counts) {
     saveQueueRows([row]);
     Utilities.sleep(1000);
   }
+}
+
+/** Giãn cách đăng reel (ms) theo config */
+function postSpacingMs(config) {
+  const minutes = Number(config.POST_SPACING_MINUTES);
+
+  return (isNaN(minutes) || minutes <= 0 ? 2 : minutes) * 60000;
+}
+
+/** Lần đăng reel gần nhất (ms), lưu trong Script Properties */
+function lastPostAt() {
+  const value = PropertiesService.getScriptProperties().getProperty('POST_LAST_AT');
+
+  return Number(value) || 0;
+}
+
+function setLastPostAt(millis) {
+  PropertiesService.getScriptProperties().setProperty('POST_LAST_AT', String(millis));
+}
+
+/** Còn trong khoảng giãn cách thì chưa đăng lượt này */
+function waitingForSpacing(spacingMs) {
+  const last = lastPostAt();
+
+  return last > 0 && Date.now() - last < spacingMs;
+}
+
+/** Trigger-safe: chỉ đăng reel, mỗi lượt 1 cái. Không có việc POST thì thoát ngay. */
+function runPostTrigger() {
+  const pending = queueRows('PENDING').filter(function (row) {
+    return String(row.job || '').toUpperCase() === 'POST';
+  });
+
+  if (!pending.length) return;
+
+  if (waitingForSpacing(postSpacingMs(getConfig()))) return;
+
+  withScriptLock(function () {
+    try {
+      const config = getConfig();
+      const deadline = Date.now() + 60000;
+      const counts = { processed: 0, errors: 0, note: '' };
+
+      runPostJobs(pending.slice(0, 1), config, deadline, counts);
+
+      writeLog('POST', '', 'đăng theo lượt', counts.errors ? 'ERROR' : 'OK', 'dang=' + counts.processed + ' · loi=' + counts.errors + (counts.note ? ' · ' + counts.note : ''));
+    } catch (error) {
+      writeLog('POST', '', 'đăng theo lượt', 'ERROR', String(error.message).slice(0, 200));
+    }
+  });
+}
+
+/** Dữ liệu cho popup chọn page để đăng */
+function postPickerData() {
+  const plan = withScriptLock(function () { return postQueuePlan(); });
+  const config = getConfig();
+
+  if (!plan) return { pages: [], spacing: Number(config.POST_SPACING_MINUTES) || 2, lastPost: '', error: 'Đang bận, thử lại sau.' };
+
+  const last = lastPostAt();
+
+  return {
+    pages: plan.plan,
+    skipped: plan.skipped,
+    videos: plan.videos,
+    spacing: Number(config.POST_SPACING_MINUTES) || 2,
+    lastPost: last ? Utilities.formatDate(new Date(last), config.TZ || 'Asia/Saigon', 'HH:mm dd/MM') : '',
+    error: plan.videos ? '' : 'Thư mục video/ trống hoặc tên file không phải <ID>.mp4'
+  };
+}
+
+/** Nhận danh sách page đã tick trong popup -> xếp Queue */
+function enqueuePostSelection(items, spacing) {
+  const picked = (items || []).filter(function (item) { return item && item.pageId && item.refId; });
+
+  if (!picked.length) throw new Error('Chưa chọn page nào');
+
+  const minutes = Number(spacing);
+
+  if (!isNaN(minutes) && minutes > 0) setConfigValue('POST_SPACING_MINUTES', minutes);
+
+  const queued = enqueueJob('POST', picked.map(function (item) {
+    return { pageId: item.pageId, refId: item.refId };
+  }));
+
+  writeLog('POST', '', 'chọn tay trên popup', 'OK', 'chon=' + picked.length + ' · xep=' + queued + ' · gian_cach=' + minutes + 'p');
+
+  return { queued: queued, picked: picked.length };
 }

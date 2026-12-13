@@ -32,7 +32,7 @@ function writeLog(job, pageRef, action, result, evidence) {
 function flushLogBuffer() {
   if (!LOG_BUFFER.length) return 0;
 
-  const rows = LOG_BUFFER;
+  const rows = LOG_BUFFER.slice().reverse(); // đảo lại: dòng ghi sau (mới hơn) nằm trên
   LOG_BUFFER = [];
 
   const sheet = ss().getSheetByName('Log');

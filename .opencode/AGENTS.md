@@ -46,7 +46,7 @@ MMO-v2/
 │       ├── QueueNotify.gs       # nhãn job, số có dấu chấm, lỗi thân thiện, tin Telegram
 │       ├── JobMeasure.gs        # runner ADD_REEL/STATS: batch Graph + phân loại lỗi
 │       ├── JobLink.gs           # runner LINK: truyện + comment reel
-│       ├── JobPost.gs           # runner POST: đăng reel đã cắt từ Drive
+│       ├── JobPost.gs           # runner POST: đăng reel từ Drive + popup chọn page/giãn cách
 │       ├── JobHealth.gs         # kiểm token via + đồng bộ Page
 │       ├── JobPageImport.gs     # Thêm Page: gộp theo PAGE_ID, chọn via
 │       ├── JobCleanup.gs        # dọn Log 3d · Queue 3d · Stats 30d
@@ -58,6 +58,7 @@ MMO-v2/
 │       ├── TriggerService.gs    # 6 nhóm hẹn giờ: cài/gỡ/trạng thái/chủ sở hữu
 │       ├── PagePicker.html
 │       ├── LinkPicker.html
+│       ├── PostPicker.html
 │       └── TriggerManager.html
 ├── docs/TOOL-DESIGN.md        # thiết kế tab/cột + luồng
 ├── docs/cloudflare-worker-cms-relay.js # Worker relay cho CMS (Cloudflare chặn IP Google)

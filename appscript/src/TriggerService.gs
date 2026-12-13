@@ -7,6 +7,7 @@
 /** Cấu hình từng nhóm hẹn giờ — mỗi tài khoản có thể bật 1 nhóm để chia tải */
 const TRIGGER_SPECS = {
   queue: { handlers: ['runQueueTrigger'], minutes: 5, label: 'Queue 5 phút' },
+  post: { handlers: ['runPostTrigger'], minutes: 1, label: 'Đăng bài 1 phút (1 reel/lượt)' },
   stats: { handlers: ['enqueueStatsBatch'], hours: 2, minute: 5, label: 'Thống kê 2 giờ (:05)' },
   link: { handlers: ['enqueueLinkBatch'], hours: 2, minute: 35, label: 'Gắn link 2 giờ (:35)' },
   cleanup: { handlers: ['runCleanupTrigger'], hour: 3, minute: 0, label: 'Dọn dữ liệu 03:00' },
@@ -93,7 +94,7 @@ function triggerStatus() {
 
 /** Bật tất cả nhóm hẹn giờ từ popup */
 function enableAllScopes() {
-  ['queue', 'cleanup', 'health', 'report'].forEach(function (scope) { installScope(scope); });
+  ['queue', 'post', 'cleanup', 'health', 'report'].forEach(function (scope) { installScope(scope); });
 
   if (getConfig().ENABLE_ENQUEUE_TRIGGERS) {
     installScope('stats');
@@ -199,6 +200,8 @@ function menuTriggersAll() { installTriggers(); }
 
 function menuTriggerQueue() { installScopeWithUi('queue'); }
 
+function menuTriggerPost() { installScopeWithUi('post'); }
+
 function menuTriggerStats() { installScopeWithUi('stats'); }
 
 function menuTriggerLink() { installScopeWithUi('link'); }
@@ -233,7 +236,7 @@ function installTriggers() {
   });
 
   const installed = [];
-  const scopes = ['queue', 'cleanup', 'health', 'report'];
+  const scopes = ['queue', 'post', 'cleanup', 'health', 'report'];
 
   if (getConfig().ENABLE_ENQUEUE_TRIGGERS) scopes.push('stats', 'link');
 

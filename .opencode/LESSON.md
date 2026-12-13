@@ -174,6 +174,12 @@
 96. **Đăng bài từ Drive**: menu `Job → Đăng bài` gọi `postQueuePlan()` — quét thư mục `video/`, tên file phải là `<STORY_ID>.mp4`, khớp với `Page.STORY_ID`; bỏ qua page đã có POST `DONE`, đang `PENDING/RUNNING`, hoặc chưa có video. Hiện **xem trước + hỏi Yes/No** rồi mới `enqueueJob('POST', ...)`. **Đăng bài mới KHÔNG cắt video** — chỉ reup mới cắt; ffmpeg ở đây chỉ dùng để scale video dưới 540×960.
 97. ⚠️ **`Exception: Những hàng đó nằm ngoài giới hạn`** (13/12/2026): Google tự **co số dòng** của tab khi xoá dòng — `Story` còn **955** trong khi schema cần 1.000 → mọi `getRange(..., 1000, ...)` trong `applyLayout`/`clearValidations` nổ. Fix: thêm `ensureCapacity(sheet, totalRows, totalColumns)` (tự `insertRowsAfter`/`insertColumnsAfter`) và gọi ở `ensureSheet`, `applyLayout`, `writeBlock`, `updateCell`. Đã nới `Story` lên 1.000 dòng bằng API. → Bài học: **đừng tin tab còn đủ dòng**, luôn kiểm `getMaxRows()` trước khi getRange theo `rowsFor(name)`.
 
+## 13. Log và Queue (13/12/2026)
+
+98. ⚠️ **Log bị lộn thứ tự trong cùng 1 lô**: `flushLogBuffer` gom 10 dòng rồi `insertRowsBefore(2, n)` + `setValues(rows)` theo **thứ tự ghi** → dòng cũ nhất của lô nằm trên. Fix: `LOG_BUFFER.slice().reverse()` trước khi ghi. Đã sắp lại 26 dòng Log cũ bằng API (sort theo cột A giảm dần).
+99. **Đăng reel có giãn cách**: `runPostJobs` đọc `POST_SPACING_MINUTES` (config, mặc định 2) và so với mốc `POST_LAST_AT` (Script Property); chưa đủ phút thì **dừng lượt** để việc còn `PENDING`. Thêm trigger riêng `post` chạy **mỗi 1 phút**, mỗi lượt đăng **1 reel** → giãn cách thực tế ≈ 2 phút mà không tốn hạn mức (không có việc POST thì thoát ngay sau khi đọc cột STATUS).
+100. **Popup chọn page (`PostPicker.html`)**: bảng page + video + dung lượng, tick từng page, có ô "giãn cách … phút/reel" (lưu vào tab `Config` qua `setConfigValue`), tìm kiếm, chọn tất cả. Server: `postPickerData()` (plan + mốc đăng gần nhất) và `enqueuePostSelection(items, spacing)`.
+
 
 
 

@@ -22,6 +22,7 @@ const CONFIG_NOTES = {
   PAGE_BATCH: 'Số việc tối đa mỗi lượt trigger',
   TIME_BUDGET_SECONDS: 'Dừng lượt chạy sau bao nhiêu giây',
   LINK_BATCH: 'Số comment tối đa mỗi lượt',
+  POST_SPACING_MINUTES: 'Giãn cách giữa 2 lần đăng reel (phút)',
   ENABLE_ENQUEUE_TRIGGERS: 'true = tự nạp Thống kê/Gắn link mỗi 2 giờ',
   TELEGRAM_ENABLED: 'true = gửi thông báo Telegram'
 };

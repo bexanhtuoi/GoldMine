@@ -48,6 +48,9 @@ const APP_CONFIG = {
   TIME_BUDGET_SECONDS: 270,
   LINK_BATCH: 20,
 
+  // Giãn cách giữa 2 lần đăng reel (phút) — tránh bắn dồn 1 page
+  POST_SPACING_MINUTES: 2,
+
   // Bật/tắt việc tự nạp Thống kê + Gắn link vào queue (mỗi 2 giờ)
   ENABLE_ENQUEUE_TRIGGERS: true,
 
