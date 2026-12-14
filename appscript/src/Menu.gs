@@ -20,8 +20,7 @@ function onOpen() {
     .addItem('Đăng bài', 'menuPostQueue')
     .addItem('Chạy Queue', 'menuRunQueue')
     .addSeparator()
-    .addItem('Kiểm tra', 'menuHealth')
-    .addItem('Mở Dashboard', 'menuDashboard');
+    .addItem('Kiểm tra', 'menuHealth');
 
   menu.addItem('Hẹn giờ', 'menuTriggers');
 
