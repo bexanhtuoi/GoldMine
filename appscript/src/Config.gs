@@ -19,6 +19,9 @@ const APP_CONFIG = {
   TZ: 'Asia/Saigon',
   DRY_RUN: false,
 
+  // Link web app Dashboard (tự lấy từ ScriptApp.getService().getUrl(); đặt ở đây nếu muốn cố định)
+  DASHBOARD_URL: '',
+
   // Nghiệp vụ đã chốt
   THRESHOLD_YELLOW_VIEW: 5000,
   REUP_MIN_SECONDS: 15,

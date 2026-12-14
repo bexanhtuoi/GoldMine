@@ -20,7 +20,8 @@ function onOpen() {
     .addItem('Đăng bài', 'menuPostQueue')
     .addItem('Chạy Queue', 'menuRunQueue')
     .addSeparator()
-    .addItem('Kiểm tra', 'menuHealth');
+    .addItem('Kiểm tra', 'menuHealth')
+    .addItem('Mở Dashboard', 'menuDashboard');
 
   menu.addItem('Hẹn giờ', 'menuTriggers');
 
@@ -75,6 +76,9 @@ function runWithLock(name, fn) {
 
     // nhớ email chủ sheet để bộ đếm hạn mức không hiện "unknown"
     rememberOwnerEmail();
+
+    // nhớ id bảng tính để web app Dashboard mở được khi không có sheet active
+    rememberBoundSheetId();
 
     const config = getConfig();
     const ctx = { config: config, dryRun: config.dryRun };

@@ -4,7 +4,33 @@
  */
 
 function ss() {
-  return SpreadsheetApp.getActiveSpreadsheet();
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+
+  if (active) return active;
+
+  // web app không có "bảng tính đang mở" -> mở lại bằng id đã nhớ
+  const id = PropertiesService.getScriptProperties().getProperty('BOUND_SHEET_ID');
+
+  if (id) return SpreadsheetApp.openById(id);
+
+  throw new Error('Không mở được bảng tính — bấm 1 mục trong menu Job rồi thử lại');
+}
+
+/** Nhớ id bảng tính gắn với script (để web app mở được khi không có sheet active) */
+function rememberBoundSheetId() {
+  try {
+    const active = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (!active) return;
+
+    const props = PropertiesService.getScriptProperties();
+
+    if (props.getProperty('BOUND_SHEET_ID') !== active.getId()) {
+      props.setProperty('BOUND_SHEET_ID', active.getId());
+    }
+  } catch (error) {
+    // chỉ là bản dự phòng cho web app
+  }
 }
 
 function sheetByName(name) {
@@ -102,7 +128,12 @@ function updateCell(name, rowNumber, columnName, value) {
   // cột id dài phải là text, nếu không Google đổi sang 1,58E+15
   if (textColumns(name).indexOf(headerName) >= 0) range.setNumberFormat('@');
 
-  range.setValue(value);
+  range.setValue(stripLeadingApostrophe(value));
+}
+
+/** Không ghi dấu ' ở đầu ô (dán tay hay code đều không) */
+function stripLeadingApostrophe(value) {
+  return typeof value === 'string' && value.charAt(0) === "'" ? value.replace(/^'+/, '') : value;
 }
 
 /** Ép định dạng TEXT cho các cột id trước khi ghi (tránh mất chữ số) */
@@ -130,7 +161,11 @@ function writeBlock(name, startRow, values) {
 
   forceTextColumns(sheet, name, startRow, values.length);
 
-  sheet.getRange(startRow, 1, values.length, values[0].length).setValues(values);
+  const clean = values.map(function (row) {
+    return row.map(stripLeadingApostrophe);
+  });
+
+  sheet.getRange(startRow, 1, clean.length, clean[0].length).setValues(clean);
 }
 
 /** Ghi công thức cho 1 cột (1 lần gọi API) */

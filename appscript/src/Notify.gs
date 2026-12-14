@@ -72,7 +72,7 @@ function notifyReport(title, lines) {
  * Báo cáo dài: tự chia thành nhiều tin (mỗi tin < 3.300 ký tự) để không bị cắt.
  * Lines là mảng dòng đã format sẵn (không tự thêm bullet).
  */
-function telegramLong(title, lines) {
+function telegramLong(title, lines, footerHtml) {
   const chunks = [];
   let current = [];
   let size = 0;
@@ -98,7 +98,10 @@ function telegramLong(title, lines) {
       ? 'Dạ em báo cáo anh:\n\n<b>' + escapeHtml(title) + '</b>\n\n'
       : '… <b>(tiếp theo)</b>\n\n';
 
-    telegram(head + escapeHtml(part.join('\n')));
+    // footerHtml (đã là HTML) chèn ở cuối tin cuối cùng — dùng cho link Dashboard
+    const tail = footerHtml && index === chunks.length - 1 ? '\n\n' + footerHtml : '';
+
+    telegram(head + escapeHtml(part.join('\n')) + tail);
   });
 
   return chunks.length;

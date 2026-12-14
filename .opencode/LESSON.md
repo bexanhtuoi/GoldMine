@@ -256,6 +256,26 @@
     - Kiểm dữ liệu sau lỗi: `Page` 10 dòng nguyên vẹn (Wanda Jae vẫn ở dòng 11), `Via` 2 dòng, `ENV` 7 key, `Config` 29 key → **không mất dữ liệu**.
     - Cần anh thêm lại page đã định thêm (nếu trước đó bị đè) — lần này sẽ ghi đúng dòng 12.
 
+## 20. Dashboard web app + quy tắc ghi Sheet (14/12/2026)
+
+124. ⚠️ **Không bao giờ ghi dấu `'` ở đầu ô** (anh chốt 14/12/2026). Đã thêm `stripLeadingApostrophe()` trong `writeBlock()` + `updateCell()` (SheetStore.gs) → mọi chữ/số rơi vào ô đều bị bỏ `'` đầu. Cột id dài vẫn ép định dạng `@` trước khi ghi (không dùng mẹo `'`).
+125. ⚠️ **`clasp push` báo "A file with this name already exists"** khi có `.gs` và `.html` **trùng tên** (`Dashboard.gs` vs `Dashboard.html`). Cách tránh: đặt tên khác nhau — server `Dashboard.gs`, trang `DashboardPage.html`, CSS `DashboardCss.html`, JS `DashboardJs.html`; nhớ thêm cả 4 vào `filePushOrder` trong `.clasp.json`.
+126. ⚠️ **`include()` + `<?!= include('X') ?>`**: `include()` dùng `HtmlService.createHtmlOutputFromFile()` → file phải là **HTML hợp lệ**. CSS/JS để thuần (không có `<style>`/`<script>`) → lỗi *"Malformed HTML content: (function () {…"*. Đúng: `DashboardCss.html` mở `<style>` đóng `</style>`, `DashboardJs.html` mở `<script>` đóng `</script>`, còn `DashboardPage.html` chỉ đặt `<?!= include('DashboardCss') ?>` (không bọc lại thẻ).
+127. ⚠️ **Mobile cho web app GAS phải dùng `.addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')` trên HtmlOutput** (trong `doGet`). Meta `<meta name="viewport">` viết trong file HTML **bị GAS strip mất**; thiếu `addMetaTag` → wrapper mở ở layout viewport 980px → chữ bé tí trên điện thoại. Đã kiểm: sau khi thêm, outer `innerWidth = 390` và iframe `= 390` (DPR 1).
+    - Lưu ý khi test headless: emulation `mobile + deviceScaleFactor > 1` báo `iframe innerWidth = deviceWidth / DPR` (ảo giác của DevTools cho OOPIF, không phải lỗi trang) — test DPR1 để so.
+128. **Deploy web app bằng Apps Script REST API** (không cần bấm UI):
+    - `appsscript.json` thêm `"webapp": {"executeAs":"USER_DEPLOYING","access":"ANYONE_ANONYMOUS"}` → `clasp push`.
+    - `POST projects/{id}/versions {description}` → `POST projects/{id}/deployments` với body là **DeploymentConfig phẳng** `{scriptId, versionNumber, manifestFileName:'appsscript', description}` (không bọc `deploymentConfig`, không có field `webapp` trong API này — webapp lấy theo manifest). Response có `entryPoints[0].webApp.url`.
+    - Cập nhật: `POST versions` mới → `PUT projects/{id}/deployments/{deploymentId} {deploymentConfig:{...versionNumber mới}}` — entryPoints (webapp config) giữ nguyên, URL không đổi.
+    - Script phụ: `tempt/update-dashboard-deploy.js` (dùng token trong `~/.clasprc.json`, deploymentId lưu `tempt/deploy-result.json`).
+129. ⚠️ **`dashRows` chậm 10,9s → còn 3,4s** vì đọc cột A của Queue 30.001 dòng = **5,5s** (Reel/Stats/Log mỗi tab 10.000 dòng ≈ 1,1s). Fix: `dashLastRow()` dùng `sheet.getLastRow()` cho tab **không có checkbox** (Queue/Stats/Log/Page…) và **quét cột A theo khối 500 dòng** cho `Reel`/`Story` (checkbox FALSE kéo dài cả tab làm getLastRow = 10.000). Web app response ~4–5s (gồm overhead GAS ~1s).
+130. **Dashboard** = `Dashboard.gs` (`doGet` + `dashboardData()` + `doGet?api=json` để test) + `DashboardPage.html` + `DashboardCss.html` + `DashboardJs.html`; gọi server qua `google.script.run.dashboardData()`, không dùng template cho dữ liệu.
+    - 9 tab: Tổng quan · Page · Story · Reel · Stats · Queue · Log · Via · Cấu hình (Config + tên khoá ENV, che giá trị key có chữ KEY/TOKEN/SECRET).
+    - Thiết kế: mobile-first (sidebar → tab cuộn ngang, bảng → thẻ `.mcard`, breakpoint 820px), sáng/tối theo `prefers-color-scheme`, font hệ thống, số `tabular-nums`, 1 màu nhấn `#1d4e76`, chart SVG tự vẽ (view luỹ kế, gom lần đo cách nhau ≤4 phút, mỗi reel lấy max đã thấy), hover tooltip, sort cột (bấm header), chip lọc (Queue/Log), "Xem thêm" 50 dòng/lần.
+    - Link web app: `dashboardUrl()` = `ScriptApp.getService().getUrl()` → fallback `Config.DASHBOARD_URL` (đã ghi dòng `DASHBOARD_URL` dòng 31 tab Config). Link gửi kèm **cuối báo cáo Telegram 07:00** (`telegramLong(title, lines, footerHtml)` — tham số thứ 3 chèn HTML ở tin cuối). Menu có mục **Mở Dashboard** (`menuDashboard`) hiện link + nút mở/copy.
+    - Preview local để soi UI: `node tempt/build-preview.js` → `tempt/preview/dashboard.html` (chèn dữ liệu thật + stub `google.script.run`), mở bằng Chrome + DevTools MCP (cần `chrome --remote-debugging-port=9333 --headless=new`).
+    - Web app mở bằng link là ai cũng xem được (ANYONE_ANONYMOUS, quyền chỉ đọc dữ liệu) — không chứa token nào trong payload.
+
 
 
 

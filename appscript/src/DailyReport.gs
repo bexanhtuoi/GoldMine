@@ -149,7 +149,10 @@ function runDailyReport() {
       lines.push('');
       lines.push('⏱ Hạn mức: ' + Math.round(todayRuntimeSeconds() / 60) + '/90 phút · khung ' + quotaWindowText() + ' (giờ VN, reset 00:00 PT)');
 
-      telegramLong('🌅 Báo cáo ngày ' + dateText, lines);
+      const dashUrl = dashboardUrl();
+      const dashFooter = dashUrl ? '📊 <a href="' + escapeHtml(dashUrl) + '">Mở Dashboard</a>' : '';
+
+      telegramLong('🌅 Báo cáo ngày ' + dateText, lines, dashFooter);
     } catch (error) {
       writeLog('STATS', '', 'báo cáo ngày', 'ERROR', String(error.message).slice(0, 200));
     }

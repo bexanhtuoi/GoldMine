@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <base target="_blank">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>GoldMine · Bảng điều khiển</title>
+  <?!= include('DashboardCss') ?>
+</head>
+<body>
+  <div class="shell">
+    <aside class="side">
+      <div class="brand">
+        <span class="brand-name">GoldMine</span>
+        <span class="brand-sub">Bảng điều khiển</span>
+      </div>
+      <nav class="nav" id="nav" aria-label="Các tab dữ liệu"></nav>
+      <div class="side-foot" id="sideFoot"></div>
+    </aside>
+    <main class="main">
+      <div class="page">
+        <header class="page-head">
+          <div class="ph-text">
+            <h1 id="pageTitle">Đang tải…</h1>
+            <p class="page-sub" id="pageSub"></p>
+          </div>
+          <div class="head-actions">
+            <span class="updated" id="updatedAt"></span>
+            <button class="btn" id="refreshBtn" type="button">Làm mới</button>
+          </div>
+        </header>
+        <div id="view"></div>
+      </div>
+    </main>
+  </div>
+  <?!= include('DashboardJs') ?>
+</body>
+</html>
