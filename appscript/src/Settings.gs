@@ -24,7 +24,9 @@ const CONFIG_NOTES = {
   TIME_BUDGET_SECONDS: 'Dừng lượt chạy sau bao nhiêu giây',
   LINK_BATCH: 'Số comment tối đa mỗi lượt',
   ENABLE_ENQUEUE_TRIGGERS: 'true = tự nạp Thống kê/Gắn link mỗi 2 giờ',
-  TELEGRAM_ENABLED: 'true = gửi thông báo Telegram'
+  TELEGRAM_ENABLED: 'true = gửi thông báo Telegram',
+  DASHBOARD_URL: 'Link Dashboard gửi kèm báo cáo 07:00 (bản tĩnh GitHub Pages)',
+  DASHBOARD_APP_URL: 'Link web app Apps Script (dự phòng)'
 };
 
 let CONFIG_READING = false;

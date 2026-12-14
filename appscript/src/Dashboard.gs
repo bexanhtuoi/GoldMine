@@ -74,8 +74,20 @@ function dashboardPayload() {
   }
 }
 
-/** Link web app hiện tại (nếu đã triển khai); không có thì lấy từ tab Config */
+/**
+ * Link chính gửi kèm báo cáo: ưu tiên `Config!DASHBOARD_URL` (bản tĩnh, mở được trên mọi máy);
+ * chưa đặt thì lấy link web app hiện tại.
+ */
 function dashboardUrl() {
+  const configured = String(getConfig().DASHBOARD_URL || '').trim();
+
+  if (configured) return configured;
+
+  return dashboardAppUrl();
+}
+
+/** Link web app Apps Script đang triển khai (dự phòng) */
+function dashboardAppUrl() {
   try {
     const url = ScriptApp.getService().getUrl();
 
@@ -84,7 +96,7 @@ function dashboardUrl() {
     // chưa triển khai web app
   }
 
-  return String(getConfig().DASHBOARD_URL || '');
+  return String(getConfig().DASHBOARD_APP_URL || '');
 }
 
 /** Toàn bộ dữ liệu cho trang Dashboard */

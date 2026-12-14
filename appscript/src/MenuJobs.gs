@@ -271,35 +271,43 @@ function runCleanupTrigger() {
   });
 }
 
-/** Mở Dashboard (web app đã triển khai) — hiện link + nút mở/copy */
+/** Mở Dashboard — link chính (tĩnh, mở mọi máy) + link web app Apps Script dự phòng */
 function menuDashboard() {
   const url = dashboardUrl();
+  const appUrl = dashboardAppUrl();
 
-  if (!url) {
+  if (!url && !appUrl) {
     showResult('Dashboard', [
-      'Chưa triển khai web app.',
-      'Apps Script → Triển khai → Tùy chỉnh triển khai → Ứng dụng web.',
-      'Thực thi: Tôi · Ai có quyền truy cập: Bất kỳ ai có liên kết.'
+      'Chưa có link Dashboard.',
+      'Chạy "Cập nhật" để seed key Config, hoặc triển khai web app:',
+      'Apps Script → Triển khai → Ứng dụng web (Thực thi: Tôi · Truy cập: Bất kỳ ai).'
     ], 'warn');
     return;
   }
 
-  const safeUrl = escapeHtml(url);
+  const secondary = appUrl && appUrl !== url
+    ? '<p class="sub">Link Apps Script (dự phòng — nếu báo lỗi "unable to open the file" thì mở bằng tab ẩn danh):</p>' +
+      '<a class="link small-link" id="app" href="' + escapeHtml(appUrl) + '" target="_blank" rel="noopener">' + escapeHtml(appUrl) + '</a>'
+    : '';
+
   const html = HtmlService.createHtmlOutput(
     '<style>' +
       'body{margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#1c1b17;background:#fff}' +
       'h2{margin:0 0 6px;font-size:15px;font-weight:600}' +
-      'p{margin:0 0 14px;font-size:12.5px;color:#6b675d}' +
+      'p{margin:0 0 10px;font-size:12.5px;color:#6b675d}' +
+      'p.sub{margin:14px 0 6px;font-size:11.5px}' +
       '.link{display:block;padding:10px 12px;border:1px solid #e2dfd8;border-radius:8px;font-size:12px;color:#1d4e76;word-break:break-all;text-decoration:none;background:#faf9f5}' +
+      '.link.small-link{font-size:11px;padding:8px 10px}' +
       '.row{display:flex;gap:8px;margin-top:12px}' +
       'button{flex:1;height:34px;border-radius:8px;border:1px solid #cfcbc1;background:#fff;font-size:12.5px;cursor:pointer;color:#1c1b17}' +
       'button.primary{background:#1d4e76;border-color:#1d4e76;color:#fff}' +
       'button:active{transform:scale(.98)}' +
     '</style>' +
     '<h2>Bảng điều khiển</h2>' +
-    '<p>Link được gửi kèm cuối báo cáo Telegram 07:00 mỗi ngày.</p>' +
-    '<a class="link" id="u" href="' + safeUrl + '" target="_blank" rel="noopener">' + safeUrl + '</a>' +
+    '<p>Link này được gửi kèm cuối báo cáo Telegram 07:00 mỗi ngày.</p>' +
+    '<a class="link" id="u" href="' + escapeHtml(url || appUrl) + '" target="_blank" rel="noopener">' + escapeHtml(url || appUrl) + '</a>' +
     '<div class="row"><button class="primary" id="openBtn">Mở Dashboard</button><button id="copyBtn">Copy link</button></div>' +
+    secondary +
     '<script>' +
       'var u = document.getElementById("u").href;' +
       'document.getElementById("openBtn").addEventListener("click", function () { window.open(u, "_blank"); });' +
@@ -315,7 +323,7 @@ function menuDashboard() {
         'try { document.execCommand("copy"); done(); } catch (e) {} t.remove();' +
       '}' +
     '</script>'
-  ).setWidth(520).setHeight(230);
+  ).setWidth(560).setHeight(appUrl && appUrl !== url ? 320 : 240);
 
   SpreadsheetApp.getUi().showModalDialog(html, 'Dashboard');
 }

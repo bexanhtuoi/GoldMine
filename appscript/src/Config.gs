@@ -19,8 +19,11 @@ const APP_CONFIG = {
   TZ: 'Asia/Saigon',
   DRY_RUN: false,
 
-  // Link web app Dashboard (tự lấy từ ScriptApp.getService().getUrl(); đặt ở đây nếu muốn cố định)
+  // Link Dashboard gửi kèm báo cáo Telegram (ưu tiên link tĩnh GitHub Pages — mở được mọi máy)
   DASHBOARD_URL: '',
+
+  // Link web app Apps Script (dự phòng; mặc định tự lấy từ ScriptApp.getService().getUrl())
+  DASHBOARD_APP_URL: '',
 
   // Nghiệp vụ đã chốt
   THRESHOLD_YELLOW_VIEW: 5000,
