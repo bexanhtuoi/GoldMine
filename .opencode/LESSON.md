@@ -211,6 +211,14 @@
     - File icon chuẩn: **1024×1024, PNG/JPG, không alpha, không ICC, < 5 MB**. Bộ file dựng sẵn trong `C:\Users\PC\Downloads\GoldMine-icon-*.{jpg,png}` (baseline JPG 47KB là bản dễ qua nhất).
 111. **Trang pháp lý cho App Live**: `docs/privacy.html`, `docs/terms.html`, `docs/data-deletion.html`, `docs/index.html` → bật GitHub Pages (Settings → Pages → branch `master` + folder `/docs`) → `https://bexanhtuoi.github.io/GoldMine/...`. Đã kiểm 4 URL trả 200, có email liên hệ thật.
 
+## 16. Stats ghi VIEW rỗng (14/12/2026)
+
+112. ⚠️ **`Reel.VIEW` và dòng `Stats` bị trắng dù reel vẫn có view**: `fbReelStatsMany` nuốt lỗi insights (rate limit / 80001 / không trả metric) → `view = null` → `applyPageReels` ghi `view = ''` **đè lên số cũ** và vẫn tạo dòng `Stats` rỗng; job vẫn `DONE` nên không ai biết.
+    - Đã thấy thật: 12:01 ngày 14/12, 10 page ra VIEW trống + `Stats` 10 dòng rỗng, trong khi 10:00 cùng ngày có số (1/19/21/41…).
+113. **Sửa 3 lớp**: (1) `fbReelStatsMany` trả `failed/error` khi sub-request có `error` hoặc thiếu `blue_reels_play_count`; `like/comment` = `null` thay vì `''`/`0`; (2) `applyPageReels` **bỏ qua reel lỗi** — không đè `VIEW`, không tạo dòng `Stats`, trả `{failed,error}`; (3) `runMeasureGroup` nếu **mọi reel của page đều lỗi** → `retryOrError(..., true)` để `PENDING` chạy lại (tối đa 3 lần) thay vì chốt `DONE`.
+    - Dọn dữ liệu: điền lại `VIEW` cho 10 reel (0/1/19/21/41…), **xoá 10 dòng `Stats` rỗng** (dòng 82–91). Đọc lại: `Stats 80 dòng · VIEW trống còn 0`.
+    - Còn 2 dòng `Reel` mồ côi (chờ anh quyết xoá): ID 2 = reel `1842239443360398` đã bị Facebook xoá; ID 12 = reel `1695647435449252` của page 11 (page 11 đã xoá khỏi tab `Page`).
+
 
 
 

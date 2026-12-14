@@ -8,11 +8,22 @@ function applyPageReels(entry, stats, ledger) {
   const now = nowText();
   const mode = row.__mode;
   let added = 0;
+  let failed = 0;
+  let lastError = '';
 
   entry.reels.forEach(function (reel) {
     const fbId = String(reel.id);
     const metrics = stats[fbId] || {};
-    const view = metrics.view === undefined || metrics.view === null ? '' : metrics.view;
+    const hasView = typeof metrics.view === 'number' && isFinite(metrics.view);
+
+    // Insights lỗi/không trả view -> KHÔNG ghi đè số cũ, không tạo dòng Stats rỗng
+    if (metrics.failed || !hasView) {
+      failed++;
+      lastError = metrics.error || lastError;
+      return;
+    }
+
+    const view = metrics.view;
     const old = ledger.byFbId[fbId];
     let isNew = false;
 
@@ -49,14 +60,14 @@ function applyPageReels(entry, stats, ledger) {
       row.page_id,
       fbId,
       view,
-      metrics.like === undefined ? '' : metrics.like,
-      metrics.comment === undefined ? '' : metrics.comment,
+      metrics.like === null || metrics.like === undefined ? '' : metrics.like,
+      metrics.comment === null || metrics.comment === undefined ? '' : metrics.comment,
       '',
       now
     ]);
   });
 
-  return { reels: entry.reels.length, added: added };
+  return { reels: entry.reels.length, added: added, failed: failed, error: lastError };
 }
 
 /** LINK: comment link truyện vào từng reel, tuần tự để giãn cách */

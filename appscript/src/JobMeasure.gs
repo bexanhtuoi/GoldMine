@@ -102,12 +102,18 @@ function runMeasureGroup(jobs, config, ledger, counts, pagesById) {
 
       const info = applyPageReels(entry, stats, ledger);
 
+      // Insights lỗi (rate limit/mất quyền) -> KHÔNG chốt DONE, để PENDING chạy lại
+      if (entry.reels.length && info.failed >= entry.reels.length) {
+        retryOrError(entry.row, 'insights lỗi: ' + (info.error || 'không có view'), true, counts);
+        return;
+      }
+
       entry.row.__status = 'DONE';
       entry.row.__error = '';
       entry.row.__finishedAt = nowText();
       counts.processed++;
 
-      writeLog('STATS', entry.row.page_id, entry.row.__mode.toLowerCase(), 'OK', 'reel=' + info.reels + ' · them=' + info.added);
+      writeLog('STATS', entry.row.page_id, entry.row.__mode.toLowerCase(), 'OK', 'reel=' + info.reels + ' · them=' + info.added + (info.failed ? ' · loi=' + info.failed : ''));
     });
   } catch (error) {
     const message = String(error.message).slice(0, 300);

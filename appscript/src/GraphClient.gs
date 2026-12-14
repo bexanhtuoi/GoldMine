@@ -192,26 +192,44 @@ function fbReelStatsMany(config, reels, batchToken) {
   const out = {};
 
   reels.forEach(function (reel, index) {
+    const insightsResp = responses[index * 2] || {};
+    const commentsResp = responses[index * 2 + 1] || {};
+    const insights = insightsResp.body || {};
+    const comments = commentsResp.body || {};
+
     let view = null;
-    let like = '';
+    let like = null;
+    let error = '';
 
-    const insights = (responses[index * 2] && responses[index * 2].body) || {};
-    const comments = (responses[index * 2 + 1] && responses[index * 2 + 1].body) || {};
+    if (insights.error) error = String(insights.error.message || 'insights lỗi').slice(0, 200);
+    else if (insightsResp.code && insightsResp.code >= 400) error = 'insights HTTP ' + insightsResp.code;
 
-    (insights.data || []).forEach(function (metric) {
-      if (metric.name === 'blue_reels_play_count') view = metric.values && metric.values.length ? metric.values[0].value : null;
+    if (!error) {
+      (insights.data || []).forEach(function (metric) {
+        if (metric.name === 'blue_reels_play_count') view = metric.values && metric.values.length ? Number(metric.values[0].value) : null;
 
-      if (metric.name === 'post_video_likes_by_reaction_type') {
-        const value = metric.values && metric.values.length ? metric.values[0].value : {};
-        like = Object.keys(value || {}).reduce(function (sum, key) { return sum + Number(value[key] || 0); }, 0);
-      }
-    });
+        if (metric.name === 'post_video_likes_by_reaction_type') {
+          const value = metric.values && metric.values.length ? metric.values[0].value : null;
+
+          like = value
+            ? Object.keys(value || {}).reduce(function (sum, key) { return sum + Number(value[key] || 0); }, 0)
+            : null;
+        }
+      });
+
+      if (view === null) error = 'insights không trả blue_reels_play_count';
+    }
+
+    const commentError = comments.error ? String(comments.error.message || 'comments lỗi').slice(0, 200) : '';
 
     out[reel.fbId] = {
       view: view,
       like: like,
-      comment: (comments.summary && comments.summary.total_count) || 0,
-      canComment: comments.summary ? comments.summary.can_comment : null
+      comment: comments.summary ? (comments.summary.total_count || 0) : null,
+      canComment: comments.summary ? comments.summary.can_comment : null,
+      failed: error ? true : false,
+      error: error,
+      commentError: commentError
     };
   });
 
