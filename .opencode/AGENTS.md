@@ -56,11 +56,16 @@ MMO-v2/
 │       ├── MenuJobs.gs          # lệnh chạy tay (Page/Reels/Thống kê/Gắn link/Queue...)
 │       ├── DailyReport.gs       # báo cáo ngày 07:00 (từng sheet + reel đã gắn + hạn mức)
 │       ├── TriggerService.gs    # 6 nhóm hẹn giờ: cài/gỡ/trạng thái/chủ sở hữu
+│       ├── Dashboard.gs          # web app dashboard: doGet + dashboardData + ?api=json
 │       ├── PagePicker.html
 │       ├── LinkPicker.html
 │       ├── PostPicker.html
-│       └── TriggerManager.html
+│       ├── TriggerManager.html
+│       ├── DashboardPage.html    # trang dashboard (template gọi include Css/Js)
+│       ├── DashboardCss.html     # CSS dashboard (tự bọc <style>)
+│       └── DashboardJs.html      # JS dashboard (tự bọc <script>)
 ├── docs/TOOL-DESIGN.md        # thiết kế tab/cột + luồng
+├── docs/dashboard.html        # bản tĩnh của dashboard cho GitHub Pages (fetch JSON CORS)
 ├── docs/cloudflare-worker-cms-relay.js # Worker relay cho CMS (Cloudflare chặn IP Google)
 ├── tempt/                     # script nháp/kiểm chứng (gitignore) — xong thì xoá
 └── data/                      # gcp-sa.json, _env-backup.txt (gitignore)
