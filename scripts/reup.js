@@ -493,21 +493,27 @@ function isPartTwoStart(value) {
     }
 
     const target = path.join(cacheDir, page.storyId + "-" + today() + ".mp4");
+    const cached = fs.existsSync(target);
 
-    if (!fs.existsSync(target)) {
+    if (!cached) {
       console.log("  ✂ cắt: đầu " + head + "s · đuôi " + tail + "s · dự kiến " + expected + "s");
       cutVideo(source, target, head, tail);
     } else {
       console.log("  ♻ dùng lại bản cắt hôm nay:", path.basename(target));
     }
 
-    /* 2. kiểm chứng file cắt */
+    /* 2. kiểm chứng file cắt — dùng KHOẢNG cho phép (cache có khung cắt khác lần này) */
     const out = probe(target);
+    const minLen = Math.max(MIN_SECONDS, Number((src.duration - 3.2).toFixed(2)));
+    const maxLen = Number((src.duration - 0.8).toFixed(2));
     const okSize = out.width >= 540 && out.height >= 960;
-    const okLength = out.duration >= MIN_SECONDS && Math.abs(out.duration - expected) <= 0.4;
+    const inRange = out.duration >= minLen - 0.06 && out.duration <= maxLen + 0.06;
+    const okLength = cached ? inRange : (inRange && Math.abs(out.duration - expected) <= 0.4);
 
     console.log("  🔍 file: " + out.width + "×" + out.height + " · " + out.duration.toFixed(2) + "s" +
-      (okSize ? "" : " ✗ dưới 540×960") + (okLength ? "" : " ✗ sai thời lượng"));
+      " · cho phép " + minLen + "–" + maxLen + "s" +
+      (okSize ? "" : " ✗ dưới 540×960") + (okLength ? "" : " ✗ sai thời lượng") +
+      (cached ? " (cache)" : ""));
 
     if (!okSize || !okLength) {
       failed++;

@@ -238,6 +238,9 @@
     - Caption dùng đúng rule đăng bài (giữ hook + CTA, cắt từ `PART 2:`).
     - Chạy khô in kế hoạch; `--go` mới đăng; `--gap <phút>` giãn cách.
 118. **Đã test chạy khô 10 page**: 0 lỗi; khung cắt random thực tế `0,55–0,73s` đầu, `1,02–1,63s` đuôi; file ra `27,7–28,4s`, `720×1280`; caption kết đúng dòng CTA. Cache 10 file ~60 MB trong `story-video/reup/`.
+119. ⚠️ **Lỗi cache khi đăng thật**: lần `--go` đầu tiên báo *"file cắt không đạt"* vì code so thời lượng file **cache hôm nay** với khung random **vừa bốc lại** (mỗi lần chạy random mới → lệch). Fix: kiểm theo **khoảng cho phép** `[gốc−3,2 ; gốc−0,8]` (và `≥15s`), chỉ so chính xác khi vừa cắt mới.
+120. ✅ **Page 1 (Eldridge Bradley) đăng thành công**: reel `1552887743345362`, `length 28.457`, `published: true`, `privacy: EVERYONE`, `from: Eldridge Bradley`, caption 5.269 ký tự (cache cắt đầu 0,59/đuôi 1,02 hôm nay). Kiểm bằng Graph độc lập, không dựa console.
+    - Ghi chú vận hành: script chạy nền `--pages 2-10 --go --gap 5` (cách 5 phút) để tránh đăng dồn; log ở `data/reup-log.jsonl`.
 
 
 
