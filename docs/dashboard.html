@@ -329,14 +329,39 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-2); outl
 .via-name { font-size: 15px; font-weight: 500; }
 .via-card .kv:last-of-type { border-bottom: 0; }
 
-/* ===== Config ===== */
+/* ===== Thanh công cụ: tìm kiếm + sắp xếp ===== */
 
-.cfg-row { display: grid; grid-template-columns: 210px minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; align-items: baseline; }
-.cfg-row:last-child { border-bottom: 0; }
-.cfg-key { color: var(--ink); font-size: 11.5px; }
-.cfg-val { color: var(--ink-2); overflow-wrap: anywhere; }
-.cfg-note { color: var(--ink-3); font-size: 12px; }
-.cfg-body { padding-top: 4px; }
+.tools { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.search { position: relative; flex: 1 1 220px; min-width: 0; }
+.search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--ink-3); pointer-events: none; }
+.search input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px 0 31px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search input::placeholder { color: var(--ink-3); }
+.search input:focus { outline: none; border-color: var(--accent-2); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sortbox { display: flex; align-items: center; gap: 6px; flex: none; }
+.sort-label { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.sortbox select {
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.dir-btn { width: 34px; height: 34px; padding: 0; font-size: 14px; }
 
 /* ===== Trạng thái tải / lỗi ===== */
 
@@ -407,8 +432,15 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-2); outl
 
   .via-grid { grid-template-columns: 1fr; }
 
-  .cfg-row { grid-template-columns: 1fr; gap: 2px; padding: 10px 0; }
-  .cfg-note { font-size: 11.5px; }
+  .tools { gap: 8px; margin-bottom: 8px; }
+  .search { flex: 1 1 100%; }
+  .sortbox { width: 100%; }
+  .sortbox select { flex: 1; min-width: 0; }
+  .sort-label { display: none; }
+
+  .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
 }
 </style>
 
@@ -479,18 +511,19 @@ window.google = { script: { run: (function () {
     { id: 'stats', label: 'Stats' },
     { id: 'queue', label: 'Queue' },
     { id: 'log', label: 'Log' },
-    { id: 'via', label: 'Via' },
-    { id: 'config', label: 'Cấu hình' }
+    { id: 'via', label: 'Via' }
   ];
 
   var DEFAULT_SORTS = {
-    page: { key: 'view', dir: 'desc' },
+    page: { key: 'id', dir: 'asc' },
     story: { key: 'id', dir: 'asc' },
-    reel: { key: 'view', dir: 'desc' },
-    stats: { key: 'at', dir: 'desc' },
+    reel: { key: 'id', dir: 'asc' },
+    stats: { key: 'id', dir: 'asc' },
     queue: { key: 'id', dir: 'desc' },
     log: { key: 'at', dir: 'desc' }
   };
+
+  var DESC_KEYS = ['id', 'storyId', 'reels', 'view', 'at', 'time', 'like', 'comment', 'share', 'attempts', 'postedAt', 'lastStatsAt'];
 
   var JOB_LABEL = {
     ADD_REEL: 'Thêm reel',
@@ -504,6 +537,7 @@ window.google = { script: { run: (function () {
   };
 
   var EXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M9 7h8v8"></path></svg>';
+  var SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>';
 
   var state = {
     data: null,
@@ -512,10 +546,12 @@ window.google = { script: { run: (function () {
     loadedAt: 0,
     sorts: {},
     filters: {},
-    limits: {}
+    limits: {},
+    search: {}
   };
 
   var chartDocHandler = null;
+  var searchTimer = null;
 
   /* ===== Tiện ích ===== */
 
@@ -526,6 +562,15 @@ window.google = { script: { run: (function () {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  /** Bỏ dấu tiếng Việt để tìm kiếm dễ (gõ "nga" ra "Ngã") */
+  function fold(value) {
+    return String(value === undefined || value === null ? '' : value)
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd');
   }
 
   function fmtInt(value) {
@@ -582,6 +627,11 @@ window.google = { script: { run: (function () {
     return dot('warn', 'Thiếu ' + missing.join(', '));
   }
 
+  function matchQuery(row, fields, query) {
+    if (!query) return true;
+    return fold(fields.join(' ')).indexOf(query) >= 0;
+  }
+
   /* ===== Sắp xếp / lọc / giới hạn ===== */
 
   function tabSort(tab) {
@@ -620,12 +670,12 @@ window.google = { script: { run: (function () {
     return '<div class="more-wrap"><button class="btn" type="button" data-more="' + esc(tab) + '">Xem thêm · còn ' + fmtInt(total - shown) + '</button></div>';
   }
 
-  /* ===== Dựng bảng ===== */
+  /* ===== Dựng UI ===== */
 
   function tableHtml(config) {
     var cols = config.cols;
     var rows = config.rows;
-    if (!rows.length) return '<div class="empty">' + esc(config.empty || 'Chưa có dữ liệu') + '</div>';
+    if (!rows.length) return '<div class="empty">' + esc(config.empty || 'Không có dữ liệu') + '</div>';
 
     var head = cols.map(function (col) {
       var cls = 'th' + (col.align === 'right' ? ' right' : '') + (col.sortable ? ' sortable' : '');
@@ -656,6 +706,26 @@ window.google = { script: { run: (function () {
     }).join('') + '</div>';
   }
 
+  function toolsHtml(tab, cols, placeholder) {
+    var sort = tabSort(tab);
+    var q = state.search[tab] || '';
+
+    var options = cols.filter(function (col) { return col.sortable; }).map(function (col) {
+      return '<option value="' + esc(col.key) + '"' + (col.key === sort.key ? ' selected' : '') + '>' + esc(col.label || col.key) + '</option>';
+    }).join('');
+
+    return '<div class="tools">' +
+      '<div class="search">' + SEARCH_SVG +
+        '<input type="search" data-search="' + esc(tab) + '" placeholder="' + esc(placeholder) + '" value="' + esc(q) + '" autocomplete="off" spellcheck="false" aria-label="Tìm kiếm">' +
+      '</div>' +
+      '<div class="sortbox">' +
+        '<span class="sort-label">Sắp xếp</span>' +
+        '<select data-sortkey="' + esc(tab) + '" aria-label="Sắp xếp theo">' + options + '</select>' +
+        '<button type="button" class="btn dir-btn" data-sortdir="' + esc(tab) + '" title="Đổi chiều sắp xếp" aria-label="Đổi chiều sắp xếp">' + (sort.dir === 'desc' ? '↓' : '↑') + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
   function statCard(label, value, foot, main) {
     return '<div class="stat' + (main ? ' is-main' : '') + '">' +
       '<div class="stat-label">' + esc(label) + '</div>' +
@@ -682,7 +752,7 @@ window.google = { script: { run: (function () {
 
   /* ===== Tab: Tổng quan ===== */
 
-  function viewOverview(d) {
+  function tabOverview(d) {
     var s = d.summary;
 
     var stats =
@@ -761,9 +831,10 @@ window.google = { script: { run: (function () {
         '</div>' +
       '</div>';
 
-    return stats + chart +
+    return '<div class="overview">' + stats + chart +
       '<div class="grid grid-2 mt">' + reelsCard + pagesCard + '</div>' +
-      '<div class="grid grid-2 mt">' + activityCard + healthCard + '</div>';
+      '<div class="grid grid-2 mt">' + activityCard + healthCard + '</div>' +
+    '</div>';
   }
 
   /* ===== Tab: Page ===== */
@@ -784,8 +855,10 @@ window.google = { script: { run: (function () {
     '</div>';
   }
 
-  function viewPage(d) {
+  function tabPage(d) {
     var sort = tabSort('page');
+    var filter = state.filters.page || 'all';
+    var query = fold(state.search.page || '');
 
     var cols = [
       { key: 'id', label: 'ID', w: '44px', sortable: true, sortVal: function (r) { return r.id; },
@@ -807,12 +880,40 @@ window.google = { script: { run: (function () {
         cell: function (r) { return entityDot(r.status); } }
     ];
 
-    var rows = sortRows(d.pages, cols, sort);
-    var shown = rows.slice(0, limitFor('page'));
+    var counts = {
+      all: d.pages.length,
+      active: d.pages.filter(function (p) { return p.status === 'ACTIVE'; }).length,
+      paused: d.pages.filter(function (p) { return p.status === 'PAUSED'; }).length,
+      stopped: d.pages.filter(function (p) { return p.status === 'STOPPED'; }).length
+    };
 
-    return '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Chưa có page' }) + '</div></div>' +
+    var rows = d.pages.filter(function (p) {
+      if (filter === 'active') return p.status === 'ACTIVE';
+      if (filter === 'paused') return p.status === 'PAUSED';
+      if (filter === 'stopped') return p.status === 'STOPPED';
+      return true;
+    });
+
+    rows = rows.filter(function (p) {
+      return matchQuery(p, [p.name, p.pageId, p.storyId, p.viaName, p.bizName, p.id], query);
+    });
+
+    var sorted = sortRows(rows, cols, sort);
+    var shown = query ? sorted : sorted.slice(0, limitFor('page'));
+
+    var list = '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Không có page phù hợp' }) + '</div></div>' +
       '<div class="for-mobile"><div class="card"><div class="mlist">' + shown.map(pageCard).join('') + '</div></div></div>' +
-      moreHtml(rows.length, shown.length, 'page');
+      moreHtml(sorted.length, shown.length, 'page');
+
+    return {
+      tools: toolsHtml('page', cols, 'Tìm tên page, PAGE_ID, via…') + chipsHtml('page', [
+        { value: 'all', label: 'Tất cả', count: counts.all },
+        { value: 'active', label: 'ACTIVE', count: counts.active },
+        { value: 'paused', label: 'PAUSED', count: counts.paused },
+        { value: 'stopped', label: 'STOPPED', count: counts.stopped }
+      ], filter),
+      list: list
+    };
   }
 
   /* ===== Tab: Story ===== */
@@ -828,8 +929,10 @@ window.google = { script: { run: (function () {
     '</div>';
   }
 
-  function viewStory(d) {
+  function tabStory(d) {
     var sort = tabSort('story');
+    var filter = state.filters.story || 'all';
+    var query = fold(state.search.story || '');
 
     var cols = [
       { key: 'id', label: 'ID', w: '48px', sortable: true, sortVal: function (r) { return r.id; },
@@ -844,12 +947,40 @@ window.google = { script: { run: (function () {
         cell: function (r) { return r.link ? '<a class="ext-link" href="' + esc(r.link) + '" target="_blank" rel="noopener">Mở ↗</a>' : '<span class="muted">—</span>'; } }
     ];
 
-    var rows = sortRows(d.stories, cols, sort);
-    var shown = rows.slice(0, limitFor('story'));
+    var counts = {
+      all: d.stories.length,
+      ready: d.stories.filter(function (s) { return missingParts(s).length === 0; }).length,
+      missing: d.stories.filter(function (s) { return missingParts(s).length > 0; }).length,
+      linked: d.stories.filter(function (s) { return s.link !== ''; }).length
+    };
 
-    return '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Chưa có truyện' }) + '</div></div>' +
+    var rows = d.stories.filter(function (s) {
+      if (filter === 'ready') return missingParts(s).length === 0;
+      if (filter === 'missing') return missingParts(s).length > 0;
+      if (filter === 'linked') return s.link !== '';
+      return true;
+    });
+
+    rows = rows.filter(function (s) {
+      return matchQuery(s, [s.id, s.title, s.source, s.link], query);
+    });
+
+    var sorted = sortRows(rows, cols, sort);
+    var shown = query ? sorted : sorted.slice(0, limitFor('story'));
+
+    var list = '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Không có truyện phù hợp' }) + '</div></div>' +
       '<div class="for-mobile"><div class="card"><div class="mlist">' + shown.map(storyCard).join('') + '</div></div></div>' +
-      moreHtml(rows.length, shown.length, 'story');
+      moreHtml(sorted.length, shown.length, 'story');
+
+    return {
+      tools: toolsHtml('story', cols, 'Tìm tiêu đề hoặc ID truyện…') + chipsHtml('story', [
+        { value: 'all', label: 'Tất cả', count: counts.all },
+        { value: 'ready', label: 'Đủ dữ liệu', count: counts.ready },
+        { value: 'missing', label: 'Thiếu', count: counts.missing },
+        { value: 'linked', label: 'Có link', count: counts.linked }
+      ], filter),
+      list: list
+    };
   }
 
   /* ===== Tab: Reel ===== */
@@ -869,8 +1000,10 @@ window.google = { script: { run: (function () {
     '</div>';
   }
 
-  function viewReel(d) {
+  function tabReel(d) {
     var sort = tabSort('reel');
+    var filter = state.filters.reel || 'all';
+    var query = fold(state.search.reel || '');
 
     var cols = [
       { key: 'id', label: 'ID', w: '44px', sortable: true, sortVal: function (r) { return r.id; },
@@ -892,12 +1025,40 @@ window.google = { script: { run: (function () {
         cell: function (r) { return r.fbId ? '<a class="ext" href="' + esc(r.link) + '" target="_blank" rel="noopener" aria-label="Mở reel">' + EXT_SVG + '</a>' : ''; } }
     ];
 
-    var rows = sortRows(d.reels, cols, sort);
-    var shown = rows.slice(0, limitFor('reel'));
+    var counts = {
+      all: d.reels.length,
+      low: d.reels.filter(function (r) { return !r.linked && r.state !== 'yellow'; }).length,
+      yellow: d.reels.filter(function (r) { return !r.linked && r.state === 'yellow'; }).length,
+      linked: d.reels.filter(function (r) { return r.linked; }).length
+    };
 
-    return '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Chưa có reel' }) + '</div></div>' +
+    var rows = d.reels.filter(function (r) {
+      if (filter === 'low') return !r.linked && r.state !== 'yellow';
+      if (filter === 'yellow') return !r.linked && r.state === 'yellow';
+      if (filter === 'linked') return r.linked;
+      return true;
+    });
+
+    rows = rows.filter(function (r) {
+      return matchQuery(r, [r.id, r.pageName, r.fbId, r.link], query);
+    });
+
+    var sorted = sortRows(rows, cols, sort);
+    var shown = query ? sorted : sorted.slice(0, limitFor('reel'));
+
+    var list = '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Không có reel phù hợp' }) + '</div></div>' +
       '<div class="for-mobile"><div class="card"><div class="mlist">' + shown.map(reelCard).join('') + '</div></div></div>' +
-      moreHtml(rows.length, shown.length, 'reel');
+      moreHtml(sorted.length, shown.length, 'reel');
+
+    return {
+      tools: toolsHtml('reel', cols, 'Tìm page hoặc ID reel…') + chipsHtml('reel', [
+        { value: 'all', label: 'Tất cả', count: counts.all },
+        { value: 'low', label: 'Chưa đủ view', count: counts.low },
+        { value: 'yellow', label: 'Vàng', count: counts.yellow },
+        { value: 'linked', label: 'Đã gắn link', count: counts.linked }
+      ], filter),
+      list: list
+    };
   }
 
   /* ===== Tab: Stats ===== */
@@ -917,10 +1078,13 @@ window.google = { script: { run: (function () {
     '</div>';
   }
 
-  function viewStats(d) {
+  function tabStats(d) {
     var sort = tabSort('stats');
+    var query = fold(state.search.stats || '');
 
     var cols = [
+      { key: 'id', label: 'ID', w: '48px', sortable: true, sortVal: function (r) { return r.id; },
+        cell: function (r) { return '<span class="mono muted">' + esc(r.id) + '</span>'; } },
       { key: 'at', label: 'Thời gian', w: '96px', sortable: true, sortVal: function (r) { return r.at; },
         cell: function (r) { return '<span class="mono small">' + esc(fmtMin(r.at)) + '</span>'; } },
       { key: 'pageName', label: 'Page', w: 'minmax(110px, 1.3fr)', sortable: true, sortVal: function (r) { return r.pageName || ''; },
@@ -937,12 +1101,21 @@ window.google = { script: { run: (function () {
         cell: function (r) { return '<span class="mono">' + fmtInt(r.share) + '</span>'; } }
     ];
 
-    var rows = sortRows(d.stats, cols, sort);
-    var shown = rows.slice(0, limitFor('stats'));
+    var rows = d.stats.filter(function (r) {
+      return matchQuery(r, [r.pageName, r.reelId, r.id, r.at], query);
+    });
 
-    return '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Chưa có thống kê' }) + '</div></div>' +
+    var sorted = sortRows(rows, cols, sort);
+    var shown = query ? sorted : sorted.slice(0, limitFor('stats'));
+
+    var list = '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Không có dòng phù hợp' }) + '</div></div>' +
       '<div class="for-mobile"><div class="card"><div class="mlist">' + shown.map(statsCard).join('') + '</div></div></div>' +
-      moreHtml(rows.length, shown.length, 'stats');
+      moreHtml(sorted.length, shown.length, 'stats');
+
+    return {
+      tools: toolsHtml('stats', cols, 'Tìm page hoặc ID reel…'),
+      list: list
+    };
   }
 
   /* ===== Tab: Queue ===== */
@@ -962,24 +1135,11 @@ window.google = { script: { run: (function () {
     '</div>';
   }
 
-  function viewQueue(d) {
+  function tabQueue(d) {
     var sort = tabSort('queue');
-    var s = d.summary;
     var filter = state.filters.queue || 'all';
-
-    var counts = {
-      all: s.queueTotal,
-      wait: s.queuePending + s.queueRunning,
-      error: s.queueError,
-      done: s.queueDone
-    };
-
-    var rows = d.queue.filter(function (row) {
-      if (filter === 'wait') return row.status === 'PENDING' || row.status === 'RUNNING';
-      if (filter === 'error') return row.status === 'ERROR';
-      if (filter === 'done') return row.status === 'DONE';
-      return true;
-    });
+    var query = fold(state.search.queue || '');
+    var s = d.summary;
 
     var cols = [
       { key: 'id', label: 'ID', w: '44px', sortable: true, sortVal: function (r) { return r.id; },
@@ -1004,20 +1164,40 @@ window.google = { script: { run: (function () {
         cell: function (r) { return r.error ? '<div class="truncate small err-text" title="' + esc(r.error) + '">' + esc(r.error) + '</div>' : '<span class="muted">—</span>'; } }
     ];
 
+    var counts = {
+      all: s.queueTotal,
+      wait: s.queuePending + s.queueRunning,
+      error: s.queueError,
+      done: s.queueDone
+    };
+
+    var rows = d.queue.filter(function (row) {
+      if (filter === 'wait') return row.status === 'PENDING' || row.status === 'RUNNING';
+      if (filter === 'error') return row.status === 'ERROR';
+      if (filter === 'done') return row.status === 'DONE';
+      return true;
+    });
+
+    rows = rows.filter(function (row) {
+      return matchQuery(row, [row.id, jobLabel(row.job), row.pageName, row.refId, row.status, row.error, row.requestedAt, row.finishedAt], query);
+    });
+
     var sorted = sortRows(rows, cols, sort);
-    var shown = sorted.slice(0, limitFor('queue'));
+    var shown = query ? sorted : sorted.slice(0, limitFor('queue'));
 
-    var chips = chipsHtml('queue', [
-      { value: 'all', label: 'Tất cả', count: counts.all },
-      { value: 'wait', label: 'Đang chờ', count: counts.wait },
-      { value: 'error', label: 'Lỗi', count: counts.error },
-      { value: 'done', label: 'Xong', count: counts.done }
-    ], filter);
-
-    return chips +
-      '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Không có việc nào' }) + '</div></div>' +
+    var list = '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Không có việc phù hợp' }) + '</div></div>' +
       '<div class="for-mobile"><div class="card"><div class="mlist">' + shown.map(queueCard).join('') + '</div></div></div>' +
       moreHtml(sorted.length, shown.length, 'queue');
+
+    return {
+      tools: toolsHtml('queue', cols, 'Tìm page, ID reel, lỗi…') + chipsHtml('queue', [
+        { value: 'all', label: 'Tất cả', count: counts.all },
+        { value: 'wait', label: 'Đang chờ', count: counts.wait },
+        { value: 'error', label: 'Lỗi', count: counts.error },
+        { value: 'done', label: 'Xong', count: counts.done }
+      ], filter),
+      list: list
+    };
   }
 
   /* ===== Tab: Log ===== */
@@ -1032,18 +1212,10 @@ window.google = { script: { run: (function () {
     '</div>';
   }
 
-  function viewLog(d) {
+  function tabLog(d) {
     var sort = tabSort('log');
     var filter = state.filters.log || 'all';
-
-    var counts = {
-      all: d.log.length,
-      error: d.summary.logErrors
-    };
-
-    var rows = d.log.filter(function (row) {
-      return filter !== 'error' || row.status === 'ERROR';
-    });
+    var query = fold(state.search.log || '');
 
     var cols = [
       { key: 'at', label: 'Thời gian', w: '96px', sortable: true, sortVal: function (r) { return r.at; },
@@ -1056,23 +1228,38 @@ window.google = { script: { run: (function () {
         cell: function (r) { return '<span class="small">' + esc(r.step || '—') + '</span>'; } }
     ];
 
+    var counts = {
+      all: d.log.length,
+      error: d.summary.logErrors
+    };
+
+    var rows = d.log.filter(function (row) {
+      return filter !== 'error' || row.status === 'ERROR';
+    });
+
+    rows = rows.filter(function (row) {
+      return matchQuery(row, [row.at, jobLabel(row.job), row.status, row.step], query);
+    });
+
     var sorted = sortRows(rows, cols, sort);
-    var shown = sorted.slice(0, limitFor('log'));
+    var shown = query ? sorted : sorted.slice(0, limitFor('log'));
 
-    var chips = chipsHtml('log', [
-      { value: 'all', label: 'Tất cả', count: counts.all },
-      { value: 'error', label: 'Lỗi', count: counts.error }
-    ], filter);
-
-    return chips +
-      '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Không có dòng log' }) + '</div></div>' +
+    var list = '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Không có dòng phù hợp' }) + '</div></div>' +
       '<div class="for-mobile"><div class="card"><div class="mlist">' + shown.map(logCard).join('') + '</div></div></div>' +
       moreHtml(sorted.length, shown.length, 'log');
+
+    return {
+      tools: toolsHtml('log', cols, 'Tìm nội dung log…') + chipsHtml('log', [
+        { value: 'all', label: 'Tất cả', count: counts.all },
+        { value: 'error', label: 'Lỗi', count: counts.error }
+      ], filter),
+      list: list
+    };
   }
 
   /* ===== Tab: Via ===== */
 
-  function viewVia(d) {
+  function tabVia(d) {
     var cards = d.via.map(function (via) {
       var pages = d.pages.filter(function (page) { return page.viaName === via.name; }).length;
 
@@ -1085,32 +1272,184 @@ window.google = { script: { run: (function () {
       '</div>';
     }).join('');
 
-    return '<div class="via-grid">' + (cards || '<div class="empty">Chưa có via</div>') + '</div>';
+    return { tools: '', list: '<div class="via-grid">' + (cards || '<div class="empty">Chưa có via</div>') + '</div>' };
   }
 
-  /* ===== Tab: Cấu hình ===== */
+  /* ===== Điều phối tab ===== */
 
-  function viewConfig(d) {
-    var configRows = d.config.map(function (row) {
-      return '<div class="cfg-row">' +
-        '<div class="cfg-key mono">' + esc(row.key) + '</div>' +
-        '<div class="cfg-val">' + esc(row.value || '—') + '</div>' +
-        '<div class="cfg-note">' + esc(row.note || '') + '</div>' +
-      '</div>';
+  function buildTab(tab, d) {
+    if (tab === 'page') return tabPage(d);
+    if (tab === 'story') return tabStory(d);
+    if (tab === 'reel') return tabReel(d);
+    if (tab === 'stats') return tabStats(d);
+    if (tab === 'queue') return tabQueue(d);
+    if (tab === 'log') return tabLog(d);
+    return tabVia(d);
+  }
+
+  function tabCount(d, id) {
+    if (id === 'page') return d.pages.length;
+    if (id === 'story') return d.stories.length;
+    if (id === 'reel') return d.reels.length;
+    if (id === 'stats') return d.stats.length;
+    if (id === 'queue') return d.queue.length;
+    if (id === 'log') return d.log.length;
+    if (id === 'via') return d.via.length;
+    return -1;
+  }
+
+  function tabMeta(tab, d) {
+    var s = d.summary;
+    if (tab === 'overview') return { title: 'Tổng quan', sub: 'Toàn cảnh page, reel, view và hàng đợi' };
+    if (tab === 'page') return { title: 'Page', sub: s.pageCount + ' page · ' + s.pageActive + ' ACTIVE · ' + s.viaCount + ' via' };
+    if (tab === 'story') return { title: 'Story', sub: s.storyCount + ' truyện · ' + s.storyReady + ' đủ dữ liệu · ' + s.storyLinked + ' đã gắn link' };
+    if (tab === 'reel') return { title: 'Reel', sub: s.reelCount + ' reel · ' + fmtInt(s.viewTotal) + ' view · ' + s.reelLinked + ' đã gắn link' };
+    if (tab === 'stats') return { title: 'Stats', sub: d.stats.length + ' dòng · ' + s.statsRounds + ' lần đo' };
+    if (tab === 'queue') return { title: 'Queue', sub: s.queueTotal + ' việc · ' + s.queuePending + ' đang chờ · ' + s.queueError + ' lỗi' };
+    if (tab === 'log') return { title: 'Log', sub: s.logTotal + ' dòng · ' + s.logErrors + ' lỗi' };
+    return { title: 'Via', sub: s.viaCount + ' via · ' + s.viaActive + ' ACTIVE' };
+  }
+
+  function buildNav(d) {
+    var nav = document.getElementById('nav');
+    nav.innerHTML = TABS.map(function (tab) {
+      var count = tabCount(d, tab.id);
+      return '<button class="nav-item" type="button" data-tab="' + esc(tab.id) + '">' +
+        '<span>' + esc(tab.label) + '</span>' +
+        (count >= 0 ? '<span class="nav-count">' + fmtInt(count) + '</span>' : '') +
+      '</button>';
     }).join('');
+  }
 
-    var envRows = d.env.map(function (row) {
-      return '<div class="kv"><span class="kv-k mono">' + esc(row.key) + '</span>' + (row.set ? dot('ok', 'Đã đặt') : dot('warn', 'Trống')) + '</div>';
-    }).join('');
+  function syncNav(d) {
+    var items = document.querySelectorAll('#nav .nav-item');
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var id = item.getAttribute('data-tab');
+      if (id === state.tab) item.classList.add('is-active');
+      else item.classList.remove('is-active');
 
-    return '<div class="card">' +
-        '<div class="card-head"><div class="card-title">Config</div><div class="card-meta">' + fmtInt(d.config.length) + ' thiết lập</div></div>' +
-        '<div class="card-body cfg-body">' + (configRows || '<div class="empty">Chưa có cấu hình</div>') + '</div>' +
-      '</div>' +
-      '<div class="card mt">' +
-        '<div class="card-head"><div class="card-title">Khoá bí mật (ENV)</div><div class="card-meta">chỉ hiện tên khoá, không hiện giá trị</div></div>' +
-        '<div class="card-body">' + (envRows || '<div class="empty">Chưa có khoá</div>') + '</div>' +
-      '</div>';
+      var count = tabCount(d, id);
+      var el = item.querySelector('.nav-count');
+      if (el && count >= 0) el.textContent = fmtInt(count);
+    }
+  }
+
+  /* ===== Vẽ trang ===== */
+
+  function render() {
+    var d = state.data;
+    if (!d) return;
+
+    var meta = tabMeta(state.tab, d);
+
+    document.getElementById('pageTitle').textContent = meta.title;
+    document.getElementById('pageSub').textContent = meta.sub;
+    document.getElementById('updatedAt').textContent = 'Cập nhật ' + fmtMin(d.summary.generatedAt);
+    document.getElementById('sideFoot').innerHTML = 'Nguồn: Google Sheet<br>Cập nhật ' + esc(fmtMin(d.summary.generatedAt));
+    document.title = meta.title + ' · GoldMine';
+
+    syncNav(d);
+
+    var host = document.getElementById('view');
+    var content = state.tab === 'overview'
+      ? { tools: '', list: tabOverview(d) }
+      : buildTab(state.tab, d);
+
+    host.innerHTML = content.tools + '<div id="listArea">' + content.list + '</div>';
+
+    bindTools();
+    bindList();
+
+    if (state.tab === 'overview') mountViewChart(d);
+  }
+
+  /** Chỉ vẽ lại danh sách (giữ nguyên ô tìm kiếm đang gõ) */
+  function renderList() {
+    var d = state.data;
+    if (!d) return;
+
+    var area = document.getElementById('listArea');
+    if (!area) return;
+
+    var content = state.tab === 'overview'
+      ? { list: tabOverview(d) }
+      : buildTab(state.tab, d);
+
+    area.innerHTML = content.list;
+    bindList();
+  }
+
+  function bindTools() {
+    var host = document.getElementById('view');
+
+    var chips = host.querySelectorAll('[data-filter]');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].addEventListener('click', function () {
+        var group = this.getAttribute('data-group');
+        state.filters[group] = this.getAttribute('data-filter');
+        state.limits[group] = DEFAULT_LIMIT;
+        render();
+      });
+    }
+
+    var input = host.querySelector('[data-search]');
+    if (input) {
+      input.addEventListener('input', function () {
+        state.search[state.tab] = input.value;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(renderList, 140);
+      });
+    }
+
+    var select = host.querySelector('[data-sortkey]');
+    if (select) {
+      select.addEventListener('change', function () {
+        var sort = tabSort(state.tab);
+        sort.key = select.value;
+        sort.dir = DESC_KEYS.indexOf(sort.key) >= 0 ? 'desc' : 'asc';
+        render();
+      });
+    }
+
+    var dirBtn = host.querySelector('[data-sortdir]');
+    if (dirBtn) {
+      dirBtn.addEventListener('click', function () {
+        var sort = tabSort(state.tab);
+        sort.dir = sort.dir === 'desc' ? 'asc' : 'desc';
+        render();
+      });
+    }
+  }
+
+  function bindList() {
+    var host = document.getElementById('view');
+
+    var ths = host.querySelectorAll('[data-sort]');
+    for (var i = 0; i < ths.length; i++) {
+      ths[i].addEventListener('click', function () {
+        var key = this.getAttribute('data-sort');
+        var sort = tabSort(state.tab);
+
+        if (sort.key === key) {
+          sort.dir = sort.dir === 'desc' ? 'asc' : 'desc';
+        } else {
+          sort.key = key;
+          sort.dir = DESC_KEYS.indexOf(key) >= 0 ? 'desc' : 'asc';
+        }
+
+        render();
+      });
+    }
+
+    var more = host.querySelectorAll('[data-more]');
+    for (var k = 0; k < more.length; k++) {
+      more[k].addEventListener('click', function () {
+        var tab = this.getAttribute('data-more');
+        state.limits[tab] = limitFor(tab) + DEFAULT_LIMIT;
+        renderList();
+      });
+    }
   }
 
   /* ===== Biểu đồ view ===== */
@@ -1255,129 +1594,6 @@ window.google = { script: { run: (function () {
       if (TABS[i].id === raw) return raw;
     }
     return 'overview';
-  }
-
-  function tabCount(d, id) {
-    if (id === 'page') return d.pages.length;
-    if (id === 'story') return d.stories.length;
-    if (id === 'reel') return d.reels.length;
-    if (id === 'stats') return d.stats.length;
-    if (id === 'queue') return d.queue.length;
-    if (id === 'log') return d.log.length;
-    if (id === 'via') return d.via.length;
-    if (id === 'config') return d.config.length;
-    return -1;
-  }
-
-  function tabMeta(tab, d) {
-    var s = d.summary;
-    if (tab === 'overview') return { title: 'Tổng quan', sub: 'Toàn cảnh page, reel, view và hàng đợi' };
-    if (tab === 'page') return { title: 'Page', sub: s.pageCount + ' page · ' + s.pageActive + ' ACTIVE · ' + s.viaCount + ' via' };
-    if (tab === 'story') return { title: 'Story', sub: s.storyCount + ' truyện · ' + s.storyReady + ' đủ dữ liệu · ' + s.storyLinked + ' đã gắn link' };
-    if (tab === 'reel') return { title: 'Reel', sub: s.reelCount + ' reel · ' + fmtInt(s.viewTotal) + ' view · ' + s.reelLinked + ' đã gắn link' };
-    if (tab === 'stats') return { title: 'Stats', sub: d.stats.length + ' dòng · ' + s.statsRounds + ' lần đo' };
-    if (tab === 'queue') return { title: 'Queue', sub: s.queueTotal + ' việc · ' + s.queuePending + ' đang chờ · ' + s.queueError + ' lỗi' };
-    if (tab === 'log') return { title: 'Log', sub: s.logTotal + ' dòng · ' + s.logErrors + ' lỗi' };
-    if (tab === 'via') return { title: 'Via', sub: s.viaCount + ' via · ' + s.viaActive + ' ACTIVE' };
-    return { title: 'Cấu hình', sub: d.config.length + ' thiết lập · ' + d.env.length + ' khoá ENV' };
-  }
-
-  function buildNav(d) {
-    var nav = document.getElementById('nav');
-    nav.innerHTML = TABS.map(function (tab) {
-      var count = tabCount(d, tab.id);
-      return '<button class="nav-item" type="button" data-tab="' + esc(tab.id) + '">' +
-        '<span>' + esc(tab.label) + '</span>' +
-        (count >= 0 ? '<span class="nav-count">' + fmtInt(count) + '</span>' : '') +
-      '</button>';
-    }).join('');
-  }
-
-  function syncNav(d) {
-    var items = document.querySelectorAll('#nav .nav-item');
-    for (var i = 0; i < items.length; i++) {
-      var item = items[i];
-      var id = item.getAttribute('data-tab');
-      if (id === state.tab) item.classList.add('is-active');
-      else item.classList.remove('is-active');
-
-      var count = tabCount(d, id);
-      var el = item.querySelector('.nav-count');
-      if (el && count >= 0) el.textContent = fmtInt(count);
-    }
-  }
-
-  function render() {
-    var d = state.data;
-    if (!d) return;
-
-    var meta = tabMeta(state.tab, d);
-
-    document.getElementById('pageTitle').textContent = meta.title;
-    document.getElementById('pageSub').textContent = meta.sub;
-    document.getElementById('updatedAt').textContent = 'Cập nhật ' + fmtMin(d.summary.generatedAt);
-    document.getElementById('sideFoot').innerHTML = 'Nguồn: Google Sheet<br>Cập nhật ' + esc(fmtMin(d.summary.generatedAt));
-    document.title = meta.title + ' · GoldMine';
-
-    syncNav(d);
-
-    var html = '';
-    if (state.tab === 'overview') html = viewOverview(d);
-    else if (state.tab === 'page') html = viewPage(d);
-    else if (state.tab === 'story') html = viewStory(d);
-    else if (state.tab === 'reel') html = viewReel(d);
-    else if (state.tab === 'stats') html = viewStats(d);
-    else if (state.tab === 'queue') html = viewQueue(d);
-    else if (state.tab === 'log') html = viewLog(d);
-    else if (state.tab === 'via') html = viewVia(d);
-    else html = viewConfig(d);
-
-    document.getElementById('view').innerHTML = html;
-
-    bindView();
-
-    if (state.tab === 'overview') mountViewChart(d);
-  }
-
-  function bindView() {
-    var host = document.getElementById('view');
-
-    var ths = host.querySelectorAll('[data-sort]');
-    for (var i = 0; i < ths.length; i++) {
-      ths[i].addEventListener('click', function () {
-        var key = this.getAttribute('data-sort');
-        var tab = state.tab;
-        var sort = tabSort(tab);
-
-        if (sort.key === key) {
-          sort.dir = sort.dir === 'desc' ? 'asc' : 'desc';
-        } else {
-          sort.key = key;
-          sort.dir = (key === 'view' || key === 'at' || key === 'id' || key === 'storyId' || key === 'reels' || key === 'time') ? 'desc' : 'asc';
-        }
-
-        render();
-      });
-    }
-
-    var chips = host.querySelectorAll('[data-filter]');
-    for (var j = 0; j < chips.length; j++) {
-      chips[j].addEventListener('click', function () {
-        var group = this.getAttribute('data-group');
-        state.filters[group] = this.getAttribute('data-filter');
-        state.limits[group] = DEFAULT_LIMIT;
-        render();
-      });
-    }
-
-    var more = host.querySelectorAll('[data-more]');
-    for (var k = 0; k < more.length; k++) {
-      more[k].addEventListener('click', function () {
-        var tab = this.getAttribute('data-more');
-        state.limits[tab] = limitFor(tab) + DEFAULT_LIMIT;
-        render();
-      });
-    }
   }
 
   function showLoading() {

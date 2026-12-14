@@ -42,7 +42,7 @@ function dashboardTimings() {
   getConfig();
   mark('getConfig');
 
-  ['Via', 'Page', 'Story', 'Reel', 'Stats', 'Queue', 'Log', 'Config', 'ENV'].forEach(function (name) {
+  ['Via', 'Page', 'Story', 'Reel', 'Stats', 'Queue', 'Log'].forEach(function (name) {
     const rows = dashRows(name);
     mark('rows:' + name + '=' + rows.length);
   });
@@ -94,8 +94,6 @@ function dashboardData() {
   const statsRows = dashRows('Stats');
   const queueRows = dashRows('Queue');
   const logRows = dashRows('Log');
-  const configRows = dashRows('Config');
-  const envRows = dashRows('ENV');
 
   const pageNameById = {};
 
@@ -247,29 +245,6 @@ function dashboardData() {
       };
     });
 
-  const configList = configRows
-    .filter(function (row) { return dashText(row.KEY) !== ''; })
-    .map(function (row) {
-      const key = dashText(row.KEY);
-      const raw = dashText(row.VALUE);
-      const secret = /KEY|TOKEN|SECRET|PASSWORD/i.test(key);
-
-      return {
-        key: key,
-        value: secret && raw !== '' ? '••••••••' : raw,
-        note: dashText(row.NOTE)
-      };
-    });
-
-  const env = envRows
-    .filter(function (row) { return dashText(row.KEY) !== ''; })
-    .map(function (row) {
-      return {
-        key: dashText(row.KEY),
-        set: dashText(row.VALUE) !== ''
-      };
-    });
-
   const series = dashSeries(stats);
   const lastPoint = series.length ? series[series.length - 1] : { at: '', view: 0, like: 0, comment: 0, share: 0 };
   const nowMs = Date.now();
@@ -321,8 +296,6 @@ function dashboardData() {
     queue: queue,
     log: log,
     via: vias,
-    config: configList,
-    env: env,
     quota: {
       usedMinutes: Math.round(todayRuntimeSeconds() / 60),
       totalMinutes: 90,
