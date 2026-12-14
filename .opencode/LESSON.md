@@ -219,6 +219,14 @@
     - Dọn dữ liệu: điền lại `VIEW` cho 10 reel (0/1/19/21/41…), **xoá 10 dòng `Stats` rỗng** (dòng 82–91). Đọc lại: `Stats 80 dòng · VIEW trống còn 0`.
     - Còn 2 dòng `Reel` mồ côi (chờ anh quyết xoá): ID 2 = reel `1842239443360398` đã bị Facebook xoá; ID 12 = reel `1695647435449252` của page 11 (page 11 đã xoá khỏi tab `Page`).
 
+## 17. Cờ khai báo AI khi đăng reel (14/12/2026)
+
+114. **Đã gửi `is_ai_generated: true` khi finish reel** (trước đó tool **không** gửi — đã kiểm bằng grep: 0 chỗ trong 33 file).
+    - `fbPublishReel` thêm `is_ai_generated: config.AI_LABEL_REELS !== false`; `Config.gs` thêm `AI_LABEL_REELS: true`; `Settings.gs` thêm NOTE; tab `Config` thêm dòng `AI_LABEL_REELS | true | ...`.
+115. ⚠️ **`is_ai_generated` là field CHỈ GHI, không đọc lại được**: `GET /{video}?fields=is_ai_generated` → `(#100) Tried accessing nonexisting field`. Muốn biết Meta có nhận cờ thì phải xem nhãn trên giao diện/insights, không có API để kiểm.
+    - Test chấp nhận cờ: đăng **DRAFT** (không công khai) 2 lần, cả `x-www-form-urlencoded` + `"true"` và **JSON + boolean `true`** (đúng payload `graphPost`) đều trả **200 success**. Draft xoá được bằng `DELETE /{video_id}` → **200**. Không để lại rác trên page.
+    - Cờ chỉ áp cho reel đăng **sau** khi sửa; reel cũ không cập nhật được qua đường này.
+
 
 
 
