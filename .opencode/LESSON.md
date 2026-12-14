@@ -227,6 +227,15 @@
     - Test chấp nhận cờ: đăng **DRAFT** (không công khai) 2 lần, cả `x-www-form-urlencoded` + `"true"` và **JSON + boolean `true`** (đúng payload `graphPost`) đều trả **200 success**. Draft xoá được bằng `DELETE /{video_id}` → **200**. Không để lại rác trên page.
     - Cờ chỉ áp cho reel đăng **sau** khi sửa; reel cũ không cập nhật được qua đường này.
 
+## 18. Chuẩn bị reup 10 page (14/12/2026)
+
+116. **Tool nhận file reup riêng**: `postPageList()` đọc thêm folder con **`video/reup/`**, ưu tiên tên **`<STORY_ID>-reup.mp4`**; không có thì mới dùng `video/<STORY_ID>.mp4`.
+    - Trả thêm `row.reup = true` và `note = 'bản reup'` để popup/Log phân biệt.
+117. **Caption reup khác bản gốc**: `captionForPost(raw, style)` — `style='reup'` thì **bỏ luôn dòng hook `PART 2 IS READY` + CTA `Still following along`**, chỉ còn nội dung truyện (tránh đăng y nguyên bản cũ).
+    - `publishQueuedReel` tự nhận diện reup bằng **tên file** `-reup.mp4` → chọn style tương ứng, log ghi `đăng reup`.
+    - Test: 4 ca biên + 74 caption thật, lỗi 0. (Lần đầu test bắt nhầm vì regex `/IS READY/i` dính câu thoại "Everything is ready" — phải siết thành `PART\s*2\s*IS\s*READY`.)
+118. **Quy trình reup 10 page** (đã ghi trong hội thoại): cắt `ffmpeg -ss 0.8 -t 28.04` từ `1..10.mp4` → `ffprobe` kiểm 27–29s, ≥540×960 → upload vào `video/reup/` → Job → Đăng bài chọn theo đợt 3-3-4, cách ~1 giờ → kiểm `length ≈ 28`, `publish_status = published` → so view sau 1h/24h/48h. Có phương án A/B 5 API + 5 đăng tay để trả lời "API có bị bóp".
+
 
 
 

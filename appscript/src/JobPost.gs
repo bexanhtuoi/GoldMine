@@ -17,12 +17,14 @@ function publishQueuedReel(row, config) {
   if (posted24h >= config.reelDailyLimit) throw new Error('Chạm trần ' + posted24h + '/' + config.reelDailyLimit + ' reel mỗi 24h');
 
   const story = storyByPage(page);
-  const caption = captionForPost(story && story.caption_facebook);
+  const file = DriveApp.getFileById(fileId);
+  const isReup = /-reup\.(mp4|mov|m4v)$/i.test(file.getName());
+  const caption = captionForPost(story && story.caption_facebook, isReup ? 'reup' : 'post');
 
   if (!caption) throw new Error('Story ' + page.story_id + ' không có CAPTION_FACEBOOK để đăng');
 
   const token = pageToken(page, config);
-  const blob = DriveApp.getFileById(fileId).getBlob();
+  const blob = file.getBlob();
   const result = fbPublishReel(config, page.page_id, token, blob, caption, 'PUBLISHED');
 
   const status = waitPublishStatus(config, result.videoId, token);
@@ -33,7 +35,7 @@ function publishQueuedReel(row, config) {
   // ghi mốc đăng vào tab Page để không phụ thuộc Queue (Queue bị dọn sau 3 ngày)
   if (page.__row) updateCell('Page', page.__row, 'POSTED_AT', postedAt);
 
-  writeLog('POST', page.id, 'đăng reel', 'OK', 'reel=' + result.videoId + ' publish=' + status.publishStatus + ' length=' + status.length);
+  writeLog('POST', page.id, isReup ? 'đăng reup' : 'đăng reel', 'OK', 'reel=' + result.videoId + ' publish=' + status.publishStatus + ' length=' + status.length + (isReup ? ' · caption=reup' : ''));
 
   return result.videoId;
 }
@@ -42,8 +44,10 @@ function publishQueuedReel(row, config) {
  * Caption để đăng: bỏ header "PART 1" ở đầu, GIỮ khối hook + CTA
  * ("🔥 PART 2 IS READY…" và "Still following along?…"),
  * chỉ cắt từ tiêu đề "PART 2:" trở xuống (toàn bộ nội dung phần 2).
+ * style = 'reup' -> bỏ luôn khối hook + CTA, chỉ còn nội dung truyện (tránh trùng bản gốc).
  */
-function captionForPost(raw) {
+function captionForPost(raw, style) {
+  const reup = String(style || '').toLowerCase() === 'reup';
   const lines = String(raw || '').split(/\r?\n/);
   const kept = [];
   let started = false;
@@ -59,6 +63,8 @@ function captionForPost(raw) {
 
     if (isPartTwoStart(value)) break;
 
+    if (reup && isCaptionHookLine(value)) break;
+
     if (!value && !started) continue;
 
     started = true;
@@ -68,6 +74,11 @@ function captionForPost(raw) {
   while (kept.length && !kept[kept.length - 1].trim()) kept.pop();
 
   return kept.join('\n');
+}
+
+/** Dòng hook kêu gọi phần 2: "🔥 PART 2 IS READY!…" (khác tiêu đề "PART 2:") */
+function isCaptionHookLine(value) {
+  return /\b(PART|CHAPTER)\s*(2|TWO)\s*(IS\s+)?(READY|HERE|OUT)\b/i.test(value);
 }
 
 /** Header phần 1 ở đầu caption: "PART 1", "PART 1:", "CHAPTER 1: Tên" */
@@ -103,13 +114,25 @@ function isPartTwoStart(value) {
  * Queue lưu PAGE_ID = ID nội bộ trong tab Page (1,2,3…) — KHÔNG phải id Facebook.
  */
 function postPageList() {
-  const videoFiles = listFiles(folderByName('video'));
+  const videoFolder = folderByName('video');
+  const reupFolder = findChildFolder(videoFolder, 'reup');
+
+  const originals = listFiles(videoFolder);
+  const reups = reupFolder ? listFiles(reupFolder) : [];
   const byStory = {};
 
-  videoFiles.forEach(function (file) {
+  // bản gốc: "<ID>.mp4"
+  originals.forEach(function (file) {
     const found = String(file.name).match(/^(\d+)\.mp4$/i);
 
-    if (found) byStory[String(Number(found[1]))] = file;
+    if (found) byStory[String(Number(found[1]))] = Object.assign({ reup: false }, file);
+  });
+
+  // bản reup ưu tiên: "<ID>-reup.mp4"
+  reups.forEach(function (file) {
+    const found = String(file.name).match(/^(\d+)-reup\.mp4$/i);
+
+    if (found) byStory[String(Number(found[1]))] = Object.assign({ reup: true }, file);
   });
 
   const config = getConfig();
@@ -160,6 +183,8 @@ function postPageList() {
     } else if (!file) {
       status = 'nofile';
       note = 'chưa có video ' + storyId + '.mp4';
+    } else if (file.reup) {
+      note = 'bản reup';
     }
 
     rows.push({
@@ -169,13 +194,14 @@ function postPageList() {
       file: file ? file.name : '',
       refId: file ? file.id : '',
       mb: file ? Math.round((Number(file.size) || 0) / 1048576) : 0,
+      reup: !!(file && file.reup),
       status: status,
       postedAt: shortTimeText(ownPost || postedAt[pageId]),
       note: note
     });
   });
 
-  return { rows: rows, videos: videoFiles.length };
+  return { rows: rows, videos: originals.length + reups.length };
 }
 
 /** Chờ Facebook xử lý xong (tối đa ~25s) rồi đọc lại trạng thái thật */
