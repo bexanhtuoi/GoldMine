@@ -43,6 +43,9 @@ const APP_CONFIG = {
   // Tự tạo truyện khi Story chưa có link (ảnh → truyện → ghi cột J)
   AUTO_CREATE_STORY: true,
 
+  // Khai báo nội dung AI: gửi is_ai_generated khi đăng reel (Meta yêu cầu tự khai)
+  AI_LABEL_REELS: true,
+
   // Chia lô (né giới hạn 6 phút/lần chạy) — job tự dừng theo ngân sách thời gian
   PAGE_BATCH: 30,
   TIME_BUDGET_SECONDS: 270,

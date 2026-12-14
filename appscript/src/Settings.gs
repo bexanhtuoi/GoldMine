@@ -19,6 +19,7 @@ const CONFIG_NOTES = {
   CMS_RELAY: 'URL Cloudflare Worker relay (để trống = gọi thẳng CMS)',
   CMS_RELAY_KEY: 'Khoá X-Relay-Key của Worker',
   AUTO_CREATE_STORY: 'true = tự tạo ảnh + truyện khi Story chưa có link',
+  AI_LABEL_REELS: 'true = gửi is_ai_generated khi đăng reel (khai báo nội dung AI)',
   PAGE_BATCH: 'Số việc tối đa mỗi lượt trigger',
   TIME_BUDGET_SECONDS: 'Dừng lượt chạy sau bao nhiêu giây',
   LINK_BATCH: 'Số comment tối đa mỗi lượt',

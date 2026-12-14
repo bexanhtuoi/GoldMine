@@ -44,7 +44,8 @@ function fbPublishReel(config, pageId, pageToken, blob, caption, state) {
     upload_phase: 'finish',
     video_id: videoId,
     video_state: state || 'PUBLISHED',
-    description: caption || ''
+    description: caption || '',
+    is_ai_generated: config.AI_LABEL_REELS !== false
   }, pageToken);
 
   return { videoId: videoId, postId: finished.post_id || '', raw: finished };
