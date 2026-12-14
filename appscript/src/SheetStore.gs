@@ -71,8 +71,9 @@ function appendObject(name, object) {
 
   const sheet = sheetByName(name);
 
-  // ghi vào dòng cuối CÓ DỮ LIỆU + 1 (appendRow trượt xuống dưới checkbox false)
-  writeBlock(name, lastDataRow(sheet, sheet.getMaxRows()) + 1, [row]);
+  // lastDataRow() trả SỐ DÒNG có dữ liệu (không phải số dòng cuối) -> dòng mới = số dòng + 2
+  // (dòng 1 là header). Cộng 1 như trước sẽ ghi đè đúng dòng cuối cùng.
+  writeBlock(name, lastDataRow(sheet, sheet.getMaxRows()) + 2, [row]);
 }
 
 function updateCell(name, rowNumber, columnName, value) {

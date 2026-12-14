@@ -246,6 +246,16 @@
     - ⚠️ **Job nền bị kill ở 60s** nếu đặt `timeout` nhỏ: shell nền vẫn áp timeout. Phải đặt timeout ≥ thời lượng dự kiến (10 page × gap 5 phút ≈ 50 phút → timeout 3.000.000ms).
     - Token đặt ở `data/fb-token.txt`, `git check-ignore` xác nhận đã bị ignore (không lọt Git).
 
+## 19. `appendObject` ghi đè dòng cuối (14/12/2026)
+
+122. ⚠️ **Thêm page bị ghi đè lên dòng cuối (Page ID 10)**: hôm trước em đổi `appendObject` từ `appendRow` sang `writeBlock(lastDataRow(...) + 1)` để né vùng checkbox `FALSE`. Nhưng **`lastDataRow()` trả SỐ DÒNG có dữ liệu**, không phải số dòng cuối:
+    - 10 dòng dữ liệu (dòng 2–11) → hàm trả `10` → `+1 = 11` → **ghi đè đúng dòng cuối**.
+    - Đúng phải là `+2` (dòng 1 là header).
+123. **Fix**: `writeBlock(name, lastDataRow(sheet, sheet.getMaxRows()) + 2, [row])`. Test harness `tempt/test-append.js` (3 ca: tab trống → dòng 2 · 10 dòng → dòng 12 · 1 dòng → dòng 3) — pass cả 3.
+    - Ảnh hưởng mọi chỗ dùng `appendObject`: thêm Page, thêm key ENV (`setToken`), thêm Via (seed), thêm key Config (`setConfigValue`).
+    - Kiểm dữ liệu sau lỗi: `Page` 10 dòng nguyên vẹn (Wanda Jae vẫn ở dòng 11), `Via` 2 dòng, `ENV` 7 key, `Config` 29 key → **không mất dữ liệu**.
+    - Cần anh thêm lại page đã định thêm (nếu trước đó bị đè) — lần này sẽ ghi đúng dòng 12.
+
 
 
 
