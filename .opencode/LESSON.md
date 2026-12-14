@@ -241,6 +241,10 @@
 119. ⚠️ **Lỗi cache khi đăng thật**: lần `--go` đầu tiên báo *"file cắt không đạt"* vì code so thời lượng file **cache hôm nay** với khung random **vừa bốc lại** (mỗi lần chạy random mới → lệch). Fix: kiểm theo **khoảng cho phép** `[gốc−3,2 ; gốc−0,8]` (và `≥15s`), chỉ so chính xác khi vừa cắt mới.
 120. ✅ **Page 1 (Eldridge Bradley) đăng thành công**: reel `1552887743345362`, `length 28.457`, `published: true`, `privacy: EVERYONE`, `from: Eldridge Bradley`, caption 5.269 ký tự (cache cắt đầu 0,59/đuôi 1,02 hôm nay). Kiểm bằng Graph độc lập, không dựa console.
     - Ghi chú vận hành: script chạy nền `--pages 2-10 --go --gap 5` (cách 5 phút) để tránh đăng dồn; log ở `data/reup-log.jsonl`.
+121. ✅ **Chạy thật 10/10 page (14/12/2026, 17:17–17:57)**: mỗi page có **2 reel** (bản gốc + bản reup). Kiểm bằng Graph: `published: true`, `privacy: EVERYONE`, `from` đúng page, `length` **27,708–28,457s** (random cắt khác nhau mỗi page), `publish_status: published`.
+    - View đo ngay sau đăng: **0** (riêng 1 page được 1) — insights trễ, phải đo lại sau 1–2 giờ mới có nghĩa.
+    - ⚠️ **Job nền bị kill ở 60s** nếu đặt `timeout` nhỏ: shell nền vẫn áp timeout. Phải đặt timeout ≥ thời lượng dự kiến (10 page × gap 5 phút ≈ 50 phút → timeout 3.000.000ms).
+    - Token đặt ở `data/fb-token.txt`, `git check-ignore` xác nhận đã bị ignore (không lọt Git).
 
 
 
