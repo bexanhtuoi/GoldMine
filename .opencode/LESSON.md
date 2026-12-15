@@ -349,6 +349,12 @@
     - ⚠️ `Input.insertText` lần đầu chỉ ra len=1 (chưa focus) → phải `el.focus()` (hoặc click) rồi `Input.insertText`, kiểm `innerText.length === COMMENT.length` (297) mới bấm gửi; nút gửi `aria-label="Đăng bình luận"`. Sau ~7s comment hiện dưới tên **Roxanne Solorio** + link (ảnh `tempt/reel8-after.png`).
     - Sheet: `Reel!E17 = TRUE` → đọc lại `G=✅`, `F=12:08:31` (Reel ID 16 nằm dòng 17: `row = ID + 1` nếu ID liền mạch).
 
+## 26. Queue lên đầu, skill tim-story, cơ chế notify (15/12/2026)
+
+156. ⚠️ **Queue phải xếp ID lớn (mới nhất) lên đầu**: `sortQueueSheet()` của GAS vốn sắp giảm dần, nhưng khi thêm Queue #4 bằng MCP `update-cells` em ghi vào dòng trống cuối → Queue thành `[3,1,4]` (mới nhất nằm cuối). Đã sắp lại `[4,3,1]` bằng script đọc/ghi RAW (giữ nguyên serial ngày). Quy tắc trong `rules/sheet-mcp.md`: thêm Queue bằng MCP phải **chèn lên đầu (dòng 2)** rồi ghi lại cả khối `Queue!A2:I{n}` (MCP không có insert row); dùng menu GAS thì `enqueueJob` tự sort.
+157. **Skill `tim-story` copy từ MMO** (15/12/2026): đã copy `.opencode/skills/tim-story/` (SKILL.md + 11 script JS của MMO v1) và chèn note ⚠️ — scripts còn trỏ sheet `FULL` / bridge / cổng MMO, **cần adapt sang HOANGSHEET (Story v3c) + Chrome Huy Hoàng 9333** trước khi chạy thật. Agent tương ứng: `.opencode/agents/tim-story.md`.
+158. **Notify hiện có — cơ chế**: (1) `JobStory` (trigger STORY) gọi `notifyReport('📚 Đã tạo truyện Story X', …)` khi job DONE; lỗi → `telegram('STORY lỗi…')`; (2) `DailyReport` 07:00 đọc trực tiếp 5 tab Page/Story/Reel/Stats/Queue → báo cáo tổng hợp + link Dashboard; (3) lỗi menu → telegram. **Không có notify nào dựa vào `Reel.LINKED`** (job LINK đã bỏ từ v3b) — gắn link xong chỉ ghi `Reel.LINKED=TRUE`, không tự bắn Telegram. Muốn báo khi gắn link: em gửi Telegram sau khi ghi LINKED, hoặc thêm mục vào báo cáo 07:00, hoặc trigger onEdit — chờ anh chọn.
+
 
 
 

@@ -132,7 +132,7 @@ Via hiện có (`Page.VIA_NAME`): **`Huy Hoàng`** (page 1–10) · **`Hoàn Vi 
 | Tạo truyện | CMS OnePublish qua relay Worker (trigger STORY) |
 | Thông báo | Telegram bot (token trong ENV) |
 | UI Facebook | **via Huy Hoàng**: Chrome profile `Work` MMO `data/chrome-auto`, CDP **9333** (anh mở/đăng nhập) — dùng cho thống kê + page 1–10 · **via clone**: `matelogin-mcp` (project MCP: `list_profiles`, `launch_profile`, `navigate`, `snapshot`, `click_element`, `type_text`, `get_page_text`, `screenshot`…) hoặc Local API `http://127.0.0.1:51888` (`~/.matelogin/local-api.json`, token **không in ra**) — chỉ dùng để gắn link |
-| Skills / subagent | skills: `thong-ke-ui`, `gan-link-ui`, `reup-video` (đã bỏ `tao-truyen`); subagent prompt: `.opencode/agents/thong-ke.md`, `.opencode/agents/gan-link.md`, `.opencode/agents/reup.md`, `.opencode/agents/tim-story.md` |
+| Skills / subagent | skills: `thong-ke-ui`, `gan-link-ui`, `reup-video`, `tim-story` (copy MMO v1 — script cần adapt); subagent prompt: `.opencode/agents/thong-ke.md`, `.opencode/agents/gan-link.md`, `.opencode/agents/reup.md`, `.opencode/agents/tim-story.md` |
 | Đo view reel (thống kê) | `node scripts/measure-reels.js --port 9333 --pages 1-10 [--out tempt/measure-1-10.json]` — mở tab mới `facebook.com/profile.php?id=<PAGE_ID>&sk=reels_tab`, đọc tối đa 5 reel + view (~3s/page); **chỉ dùng Chrome via Huy Hoàng cổng 9333** |
 
 ### 4b. Repo Git và quy trình

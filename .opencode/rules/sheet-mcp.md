@@ -38,8 +38,8 @@ Công thức `Reel` (mỗi dòng 2..n — script `tempt/v3-set-reel-formulas.js`
 ### 2a. Đẩy việc tạo truyện (STORY) vào Queue
 1. `read-values` `Story!A2:K400` + `Queue!A2:I400`.
 2. Chọn Story có `E FULL_STORY_LINK` + `I IMAGE_PROMPT` (và nếu là doc thì link có `&tab=`) mà `J LINK` trống, **chưa** có job STORY PENDING/RUNNING/ERROR (≥3 lần).
-3. `append-rows`/`update-cells` vào cuối `Queue`: `[ID mới, 'STORY', StoryID, 'PENDING', 0, now, '', '', '']` (`now` = giờ VN `yyyy-MM-dd HH:mm:ss`).
-4. Đọc lại dòng vừa ghi.
+3. **Chèn lên ĐẦU `Queue` (dòng 2)** — Queue luôn xếp **ID lớn (mới nhất) ở trên** (`sortQueueSheet` của GAS sắp giảm dần; khi thêm bằng MCP phải làm giống vậy): đọc toàn bộ `Queue!A2:I…`, chèn dòng mới `[ID max+1, 'STORY', StoryID, 'PENDING', 0, now, '', '', '']` vào **đầu mảng**, rồi `update-cells` ghi lại cả khối `Queue!A2:I{n}` (MCP không có lệnh insert row). `now` = giờ VN `yyyy-MM-dd HH:mm:ss`.
+4. Đọc lại dòng đầu (dòng 2) thấy đúng job vừa thêm.
 
 ### 2b. Ghi thống kê (Stats) + thêm reel mới
 1. `read-values` `Reel!A2:G…` (biết reel nào đã có — cột C LINK chứa `/reel/<id>`) + `Stats!A2:E…` (ID max).
