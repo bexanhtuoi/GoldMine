@@ -41,6 +41,11 @@
 - Chạy **dry page 1** (Chrome 9333 Huy Hoàng, asset 1586145891240280): lần 1 fail `NO_OPTION_LONG` (dropdown gợi ý không mở — chạy lại thì qua như MMO từng gặp); lần 2 qua bước chọn video (29s, >22s → chọn gợi ý 28.2s, cắt 2.72s) → bước "Tiếp → Layout" báo **`NO_NEXT`**, labels chỉ còn `Đóng · Bỏ qua · Bắt đầu` → dừng ở dry, **chưa đăng gì**.
 - Nguyên nhân: UI Meta Business Suite hiện tại bước Layout khác so với script MMO v1 (label nút khác / dialog reset), cần soi lại bước 4–5 trong `via-reup.js` (mở dialog, chụp ảnh bước Layout) rồi sửa — chưa thể nhân rộng 20 page. 20 job REUP vẫn PENDING.
 
+### Reup hằng ngày — chốt rule (15/12/2026)
+- **Mỗi page ACTIVE 1 video reup/ngày, tối đa 1 lần/ngày** (anh chốt). Hôm 15/12 đã chạy **19/20 page** (verify đủ; page 13 đăng lại 14:41 mới lên; page 18 Osuna Gregg không có video → PENDING + ghi chú).
+- Trigger tự xếp job `REUP` mỗi ngày cho page chưa reup hôm nay (`dailyReupMissingPages`/`syncDailyReupJobs`); `run-reup-batch.js` bỏ qua page đã có `done-<Page.ID>.json` hôm nay (trừ `--force`).
+- Notify Telegram mới: HTML có icon, đọc `NOTE` JSON `{sec, src, link, note}` (cột J Queue); LINK cũng đổi sang format đẹp.
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần (2 bộ chương) — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: 0 reel khi đo — cần xem lại (page ẩn reel/bị chặn?).

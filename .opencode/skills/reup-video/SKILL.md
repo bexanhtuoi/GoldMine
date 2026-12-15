@@ -3,7 +3,9 @@ name: reup-video
 description: Reup (đăng lại) video có sẵn của fanpage lên đúng page bằng UI Meta Business Suite (qua MateLogin/Chrome CDP), chia lô cho subagent + nhiều browser chạy song song. Lấy Page ACTIVE + via trong Sheet HOANGSHEET, chọn video nguồn theo quy tắc (mới nhất ≥ gốc−4s, sàn 15s), cắt đầu 0,5–1s + đuôi 1–2s bằng "Tạo thước phim", bỏ tick Stories, dán caption Story.CAPTION_FACEBOOK đã lược PART 1/PART 2, đăng 1 lần rồi kiểm chứng. Dùng khi người dùng nói "reup", "đăng lại video", "reup cho page X", "reup hàng loạt".
 ---
 
-# Reup video lên fanpage (v3c — UI + subagent theo lô)
+# Reup video lên fanpage (v3d — UI + subagent theo lô)
+
+> ⚠️ **HẰNG NGÀY — mỗi page ACTIVE 1 video/ngày, tối đa 1 lần/ngày.** Trigger tự xếp job `REUP` hằng ngày cho page chưa reup hôm nay; `run-reup-batch.js` tự bỏ qua page đã có `done-<Page.ID>.json` hôm nay (trừ `--force`). Chạy xong page nào → đánh `Queue REUP = DONE` + `FINISHED_AT` + `NOTE` JSON `{sec, src, link, note}` → trigger gửi Telegram đẹp.
 
 > Quy tắc nghiệp vụ: `.opencode/rules/reup.md` · kiểm chứng: `.opencode/rules/giam-sat.md` · UI/CDP: `.opencode/rules/ui-trinh-duyet.md` · ghi Sheet: `.opencode/rules/sheet-mcp.md`.
 > ⚠️ v3 đã **bỏ Graph API** → reup làm bằng **UI** (không dùng `scripts/reup.js` bản ffmpeg+API nữa). Thao tác UI chi tiết từng bước: tham khảo `..\MMO\.opencode\skills\reup-video\SKILL.md` (bước 2–9).

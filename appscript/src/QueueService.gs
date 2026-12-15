@@ -245,9 +245,42 @@ function queueBrief() {
         refId: String(row[2] || '').trim(),
         status: String(row[3] || '').trim().toUpperCase(),
         attempts: Number(row[4]) || 0,
+        finishedAt: row[7] ? timeText(row[7]) : '',
         note: String(row[9] === undefined || row[9] === null ? '' : row[9]).trim()
       };
     });
+}
+
+/** Ngày hôm nay theo giờ VN (yyyy-MM-dd) */
+function todayVnText() {
+  return Utilities.formatDate(new Date(), 'Asia/Saigon', 'yyyy-MM-dd');
+}
+
+/**
+ * Reup hằng ngày: mỗi page ACTIVE 1 video/ngày.
+ * Trả về danh sách Page.ID chưa có job REUP (PENDING/RUNNING, hoặc DONE hôm nay).
+ */
+function dailyReupMissingPages() {
+  const pages = pageBriefMap();
+  const today = todayVnText();
+  const covered = {};
+
+  queueBrief().forEach(function (row) {
+    if (row.job !== 'REUP') return;
+    if (row.status === 'PENDING' || row.status === 'RUNNING') { covered[row.refId] = true; return; }
+    if (row.status === 'DONE' && String(row.finishedAt || '').slice(0, 10) === today) covered[row.refId] = true;
+  });
+
+  return Object.keys(pages).filter(function (id) {
+    return pages[id].status === 'ACTIVE' && !covered[id];
+  });
+}
+
+/** Xếp job REUP PENDING cho page ACTIVE chưa reup hôm nay */
+function syncDailyReupJobs() {
+  const missing = dailyReupMissingPages();
+  if (!missing.length) return 0;
+  return enqueueJob('REUP', missing.map(function (id) { return { refId: id }; }));
 }
 
 /** NOTE lưu JSON gọn: {sec, src, link, note} (hoặc text thường) */
@@ -489,6 +522,7 @@ function jobProcessQueue(ctx) {
   recoverStaleQueue(QUEUE_STALE_MINUTES);
 
   const synced = syncReelJobs();
+  syncDailyReupJobs();
   const pending = queueRows('PENDING').sort(queueSortById);
   const storyJobs = pending.filter(function (row) {
     return String(row.job || '').toUpperCase() === 'STORY';

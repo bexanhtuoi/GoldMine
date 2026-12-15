@@ -88,6 +88,8 @@ function runQueueTrigger() {
       const candidates = collectReelJobCandidates();
       need = candidates.storyIds.length > 0 || candidates.linkIds.length > 0;
     }
+
+    if (!need) need = dailyReupMissingPages().length > 0;
   } catch (error) {
     need = true;
   }

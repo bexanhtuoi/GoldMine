@@ -22,6 +22,7 @@ function arg(name, fallback) {
   return i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : fallback;
 }
 const PUBLISH = process.argv.includes("--publish");
+const FORCE = process.argv.includes("--force");
 const GAP = Number(arg("gap", "20"));
 
 function parseIds(spec) {
@@ -68,6 +69,18 @@ function vnNow() {
     const p = byId[String(id)];
     if (!p) { console.log("BỎ #" + id + " — không có trong Page"); results.push({ id, ok: false, error: "no page" }); continue; }
     if (p.status !== "ACTIVE") { console.log("BỎ #" + id + " — page " + p.status); results.push({ id, name: p.name, ok: false, error: "not ACTIVE" }); continue; }
+
+    // Reup hằng ngày: mỗi page tối đa 1 video/ngày → bỏ qua nếu done-<id>.json đã có của hôm nay (trừ --force)
+    try {
+      const dj = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "via", "done-" + p.id + ".json"), "utf8"));
+      const day = new Date(Date.parse(dj.at || 0) + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      if (day === today && !FORCE) {
+        console.log("BỎ #" + id + " — đã reup hôm nay (" + dj.at + ")");
+        results.push({ id: id, name: p.name, ok: true, skipped: true, reason: "đã reup hôm nay" });
+        continue;
+      }
+    } catch (e) {}
 
     const port = Number(arg("port", p.via === "Hoàn Vi Đái" ? "49331" : "9333"));
     console.log("\n===== REUP #" + id + " " + p.name + " (via " + p.via + " · cổng " + port + ") =====");
