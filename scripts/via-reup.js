@@ -544,6 +544,14 @@ function focusByPort(port) {
 
     console.log('\n2) chon video: ' + target.dur + 's | ' + target.head + ' (' + why + ')');
 
+    // Nếu lấy VIDEO GỐC (thường nằm cuối danh sách khi page có nhiều video) → cuộn xuống đáy cho chắc
+    if (target === orig) {
+      for (let k = 0; k < 3; k++) {
+        await conn.evaluate(`(() => { const rows = [...document.querySelectorAll('[role="row"]')]; if (rows.length) rows[rows.length - 1].scrollIntoView({ block: 'end' }); return rows.length; })()`).catch(() => null);
+        await G.sleep(800);
+      }
+    }
+
     const open = await conn.evalJson(OPEN_CREATE(target.dur));
     console.log('   ' + JSON.stringify(open));
 

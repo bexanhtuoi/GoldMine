@@ -27,12 +27,15 @@ paths:
 ## 2. Chọn video nguồn (chốt — không diễn giải lại)
 
 ```
-Video gốc 20s: bản mới nhất ≥ 17s (gốc − 3/4s) → reup chính nó
-                bản mới nhất ≤ 16s → dùng VIDEO GỐC 0:20
-Video gốc 30s: bản mới nhất ≥ 27s → reup chính nó
-                bản mới nhất ≤ 26s → dùng VIDEO GỐC 0:30
-Gốc > 22s: vẫn làm, không bỏ page (chọn gợi ý LỚN NHẤT trong dropdown "Thời lượng gợi ý tự động")
-SÀN 15s: clip tính ra < 15s → quay về VIDEO GỐC; gốc cũng < 15s → bỏ page, báo anh.
+LUÔN lấy VIDEO MỚI NHẤT trước; kiểm tra có dưới sàn không → chỉ khi dưới sàn mới lấy VIDEO GỐC:
+Video gốc 20s (sàn 17s): bản mới nhất ≥ 17s → reup chính nó; ≤ 16s → dùng VIDEO GỐC 0:20
+Video gốc 30s (sàn 27s): bản mới nhất ≥ 27s → reup chính nó; ≤ 26s → dùng VIDEO GỐC 0:30
+Tổng quát: ngưỡng = gốc − 4s (bản mới nhất > ngưỡng → dùng bản mới nhất; ngược lại → video gốc).
+Gốc > 22s: vẫn làm, không bỏ page (chọn gợi ý LỚN NHẤT trong dropdown "Thời lượng gợi ý tự động",
+           nhưng gợi ý lớn nhất phải nằm trong [gốc−3,2 ; gốc−0,8] — không thì DỪNG, không đăng bản ngắn).
+Khi lấy VIDEO GỐC: page nhiều video đẩy video gốc xuống ĐÁY danh sách → PHẢI scroll xuống dưới cùng
+           (script cuộn đáy nhiều vòng lúc nạp danh sách + cuộn đáy lần nữa trước khi chọn gốc).
+SÀN thấp nhất 15s chỉ cho video gốc ngắn; gốc cũng < 15s → bỏ page, báo anh.
 ```
 
 - Thời lượng phải lấy từ **UI** (hoặc API GET chỉ để đọc nếu còn token) — bảng hiển thị làm tròn lên → trừ hao ~0,7s khi tính sàn.
