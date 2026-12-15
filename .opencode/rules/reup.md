@@ -56,6 +56,8 @@ Lấy `Story.CAPTION_FACEBOOK` (cột F) → lược:
 - Chia page theo **via** (mỗi subagent 1 profile/browser cổng riêng: MateLogin `cdp_port` hoặc Chrome `--remote-debugging-port=934x --user-data-dir=<riêng>`).
 - Mỗi subagent nhận: danh sách page (ID, NAME, PAGE_ID, STORY_ID, via), cổng CDP, **được publish hay chạy khô**; trả báo cáo **đọc lại dữ liệu thật** sau mỗi mốc.
 - Chia vòng dừng báo cáo (rule `giam-sat.md`): (a) chuẩn bị xong — dừng trước khi đăng; (b) **page đầu tiên** đăng xong — kèm bằng chứng đọc lại dòng đầu danh sách bài (thời lượng + giờ đăng); (c) mỗi **3–4 page** một lần; (d) cuối lượt kiểm chứng tất cả.
+- **Luôn spawn subagent `reup`** theo lô; subagent vừa làm vừa kiểm chứng (verify từng page, thấy "bài mới đã lên" mới đánh DONE); subagent xong → **main agent kiểm chứng lại** (đọc Queue/Reel hoặc verify độc lập) trước khi báo anh.
+- ⚠️ Video gốc >22s: Meta chỉ cho cắt theo **mốc "Thời lượng gợi ý tự động"** (vài mốc tùy video: 28.2s / 23.4s / 20s / 7.4s…) → script chọn gợi ý lớn nhất; vì vậy có page gốc 28–30s nhưng bản reup chỉ còn 20–21.5s (vd page 6, 7, 10 hôm 15/12). Vẫn ≥ sàn 15s. Nếu muốn dài hơn → phải test kéo tay không dùng gợi ý (chưa chứng minh UI cho phép).
 - Không 2 subagent dùng chung 1 cổng; không 2 subagent ghi cùng vùng sheet.
 
 ## 5. Đăng và kiểm chứng

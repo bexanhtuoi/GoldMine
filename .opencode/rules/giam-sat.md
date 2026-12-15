@@ -60,6 +60,12 @@ Bản UI sai vì **giao diện đổi**. Bản API sẽ sai vì **hợp đồng 
 - Lỗi 401/403 hàng loạt = token/quyền, không phải code.
 - Đối tượng bị tạo 2 lần (nghi retry) → dừng, kiểm tra idempotency.
 
+## 4b. Luôn spawn subagent + kiểm chứng 2 lớp (anh chốt 15/12/2026)
+
+- Việc UI/lô (thống kê, gắn link, reup, săn story) → **luôn spawn subagent** đúng chuyên môn; không tự làm cả lô ở main.
+- **Subagent vừa làm vừa giám sát & kiểm chứng**: tự kiểm từng mốc (sau mỗi page/nhóm, đọc lại dữ liệu thật), báo cáo kèm bằng chứng; không giao kiểu "làm hết rồi báo".
+- **Subagent xong → main agent kiểm chứng thêm 1 lần nữa** bằng nguồn độc lập (đọc lại Sheet `Queue`/`Reel`/`Stats` hoặc UI) trước khi báo anh/chốt DONE.
+
 ## 5. Câu phải tự hỏi trước khi báo cáo
 
 1. Em đã **đọc lại** kết quả bằng một lời gọi khác chưa, hay chỉ tin response?
