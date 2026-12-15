@@ -50,7 +50,12 @@ const HELPERS = `
   };
   const allBtns = (root) => [...(root || document).querySelectorAll('[role="button"], button, [role="menuitem"]')]
     .map((e) => ({ e, t: norm(e.innerText) || norm(e.getAttribute('aria-label')) }));
-  const DLG = () => [...document.querySelectorAll('[role="dialog"]')].filter((d) => norm(d.innerText).length > 200).sort((a, b) => norm(b.innerText).length - norm(a.innerText).length)[0];
+  const DLG = () => {
+    const ds = [...document.querySelectorAll('[role="dialog"]')].filter((d) => norm(d.innerText).length > 120);
+    const share = ds.filter((d) => d.querySelector('textarea, [role="checkbox"], input[type="checkbox"]'));
+    const pool = share.length ? share : ds;
+    return pool.sort((a, b) => norm(b.innerText).length - norm(a.innerText).length)[0];
+  };
   const rowByDur = (dur) => [...document.querySelectorAll('[role="row"]')].find((r) => {
     const m = norm(r.innerText).match(/(\\d+):(\\d{2})/);
     return m && Number(m[1]) * 60 + Number(m[2]) === dur;
@@ -338,18 +343,24 @@ const TRIM = (skipDrop) => `(async () => {
 
 const NEXT = `(async () => {
   ${HELPERS}
-  const d = DLG();
-  if (!d) return JSON.stringify({ err: 'NO_DIALOG' });
+  const dialogs = [...document.querySelectorAll('[role="dialog"]')].filter((d) => norm(d.innerText).length > 80);
+  let target = null;
+  for (const d of dialogs) {
+    const btns = allBtns(d).filter((o) => /^(tiếp|suivant|next)/i.test(o.t) && o.e.getBoundingClientRect().width > 0);
+    if (btns.length) {
+      const withY = btns.map((o) => ({ ...o, y: o.e.getBoundingClientRect().top })).sort((a, b) => b.y - a.y)[0];
+      target = { d, btn: withY };
+      break;
+    }
+  }
+  if (!target) {
+    return JSON.stringify({ err: 'NO_NEXT', dialogs: dialogs.map((d) => ({ len: norm(d.innerText).length, labels: allBtns(d).map((o) => o.t).slice(0, 8) })).slice(0, 5) });
+  }
 
-  const btns = allBtns(d).filter((o) => /^(tiếp|suivant|next)/i.test(o.t));
-  if (!btns.length) return JSON.stringify({ err: 'NO_NEXT', labels: allBtns(d).map((o) => o.t).slice(0, 15) });
+  clickEl(target.btn.e);
+  await sleep(900);
 
-  const withY = btns.map((o) => ({ ...o, y: o.e.getBoundingClientRect().top })).sort((a, b) => b.y - a.y)[0];
-
-  clickEl(withY.e);
-  await sleep(700);
-
-  return JSON.stringify({ ok: true, clicked: withY.t });
+  return JSON.stringify({ ok: true, clicked: target.btn.t });
 })()`;
 
 const SHARE = `(() => {

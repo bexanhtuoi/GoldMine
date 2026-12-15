@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+/**
+ * run-reup-batch.js — Chạy reup UI cho nhiều page (gọi via-reup.js + via-verify.js) và cập nhật Queue REUP.
+ * Dùng: node scripts/run-reup-batch.js --pages 3-6 --publish
+ *       node scripts/run-reup-batch.js --pages 3,4,5 --gap 25
+ * Tự chọn cổng theo Page.VIA_NAME: Huy Hoàng -> 9333, Hoàn Vi Đái -> 49351/49331...
+ * Cập nhật Queue (JOB=REUP, REF_ID=Page.ID): STATUS=DONE, FINISHED_AT=now (trigger báo Telegram); lỗi giữ PENDING + ERROR.
+ */
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const { spawnSync } = require("child_process");
+
+const ROOT = path.join(__dirname, "..");
+const SHEET_ID = "1kzmjMfG8X4hHpPOyRUAJbzt1xzdq3mKYyYsmI8Ikg-U";
+const SA = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gcp-sa.json"), "utf8"));
+const b64 = (i) => Buffer.from(i).toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function arg(name, fallback) {
+  const i = process.argv.indexOf("--" + name);
+  return i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : fallback;
+}
+const PUBLISH = process.argv.includes("--publish");
+const GAP = Number(arg("gap", "20"));
+
+function parseIds(spec) {
+  const ids = [];
+  String(spec || "").split(",").forEach((part) => {
+    const m = part.trim().match(/^(\d+)\s*-\s*(\d+)$/);
+    if (m) { for (let i = Number(m[1]); i <= Number(m[2]); i++) ids.push(i); return; }
+    const n = Number(part.trim());
+    if (n) ids.push(n);
+  });
+  return ids;
+}
+
+async function token() {
+  const now = Math.floor(Date.now() / 1000);
+  const h = b64(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const c = b64(JSON.stringify({ iss: SA.client_email, scope: "https://www.googleapis.com/auth/spreadsheets", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
+  const s = crypto.createSign("RSA-SHA256").update(h + "." + c).sign(SA.private_key);
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: h + "." + c + "." + b64(s) }) });
+  return (await r.json()).access_token;
+}
+
+function vnNow() {
+  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
+}
+
+(async () => {
+  const tok = await token();
+  const base = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}`;
+  const auth = { authorization: "Bearer " + tok, "content-type": "application/json" };
+  const getVals = async (r) => (await (await fetch(`${base}/values/${encodeURIComponent(r)}?valueRenderOption=UNFORMATTED_VALUE`, { headers: auth })).json()).values || [];
+
+  const pages = (await getVals("Page!A2:G100")).filter((r) => String(r[0] || "").trim());
+  const byId = {};
+  pages.forEach((r) => { byId[String(r[0]).trim()] = { id: String(r[0]).trim(), name: String(r[2] || ""), asset: String(r[3] || ""), via: String(r[6] || "").trim(), status: String(r[5] || "").toUpperCase() }; });
+
+  const ids = parseIds(arg("pages", ""));
+  const queue = (await getVals("Queue!A2:I300")).filter((r) => String(r[0] || "").trim() !== "");
+  const qByPage = {};
+  queue.forEach((r, i) => { if (String(r[1]).toUpperCase() === "REUP") qByPage[String(r[2]).trim()] = { rowNum: i + 2, id: r[0] }; });
+
+  const results = [];
+  for (const id of ids) {
+    const p = byId[String(id)];
+    if (!p) { console.log("BỎ #" + id + " — không có trong Page"); results.push({ id, ok: false, error: "no page" }); continue; }
+    if (p.status !== "ACTIVE") { console.log("BỎ #" + id + " — page " + p.status); results.push({ id, name: p.name, ok: false, error: "not ACTIVE" }); continue; }
+
+    const port = Number(arg("port", p.via === "Hoàn Vi Đái" ? "49331" : "9333"));
+    console.log("\n===== REUP #" + id + " " + p.name + " (via " + p.via + " · cổng " + port + ") =====");
+    const started = Date.now();
+    const args = ["scripts/via-reup.js", "--stt", p.id, "--asset", p.asset, "--port", String(port)];
+    if (PUBLISH) args.push("--publish");
+    const res = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", timeout: 180000, env: Object.assign({}, process.env, { NODE_NO_WARNINGS: "1" }) });
+    const out = ((res.stdout || "") + "\n" + (res.stderr || "")).trim();
+    console.log(out.split("\n").slice(-8).join("\n"));
+
+    let ok = res.status === 0 && /DA DANG STT|CHUA DANG/.test(out);
+    let err = "";
+    if (!ok) {
+      const m = out.match(/"err":"([A-Z_]+)"/) || out.match(/DUNG: ([^\n]+)/);
+      err = m ? m[0].slice(0, 160) : ("exit " + res.status);
+    }
+
+    if (ok && PUBLISH) {
+      const v = spawnSync(process.execPath, ["scripts/via-verify.js", "--stt", p.id, "--asset", p.asset, "--port", String(port)], { cwd: ROOT, encoding: "utf8", timeout: 180000, env: Object.assign({}, process.env, { NODE_NO_WARNINGS: "1" }) });
+      const vout = ((v.stdout || "") + "\n" + (v.stderr || "")).trim();
+      console.log(vout.split("\n").slice(-5).join("\n"));
+      ok = v.status === 0 && /BAI MOI DA LEN/.test(vout);
+      if (!ok) err = "verify: " + (vout.split("\n").slice(-3).join(" ")).slice(0, 140);
+    }
+
+    // cập nhật Queue
+    const q = qByPage[p.id];
+    if (q) {
+      if (ok && PUBLISH) {
+        await fetch(`${base}/values/${encodeURIComponent("Queue!D" + q.rowNum + ":I" + q.rowNum)}?valueInputOption=RAW`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [["DONE", 0, "", "", vnNow(), ""]] }) });
+      } else if (!ok) {
+        await fetch(`${base}/values/${encodeURIComponent("Queue!I" + q.rowNum)}?valueInputOption=RAW`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [[err.slice(0, 200)]] }) });
+      }
+    }
+
+    results.push({ id: id, name: p.name, ok: ok, publish: PUBLISH, sec: Math.round((Date.now() - started) / 1000), error: err });
+    if (GAP && id !== ids[ids.length - 1]) await wait(GAP * 1000);
+  }
+
+  console.log("\nBATCH_RESULT " + JSON.stringify(results));
+})().catch((e) => { console.error("LOI:", e.message); process.exitCode = 1; });
