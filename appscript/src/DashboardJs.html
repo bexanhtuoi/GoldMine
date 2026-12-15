@@ -5,12 +5,12 @@
   var DEFAULT_LIMIT = 50;
 
   var TABS = [
-    { id: 'overview', label: 'Tổng quan' },
-    { id: 'page', label: 'Page' },
-    { id: 'story', label: 'Story' },
-    { id: 'reel', label: 'Reel' },
-    { id: 'stats', label: 'Stats' },
-    { id: 'queue', label: 'Queue' }
+    { id: 'overview', label: 'Tổng quan', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9.5V20h13V9.5"></path></svg>' },
+    { id: 'page', label: 'Page', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a14.5 14.5 0 0 1 0 18a14.5 14.5 0 0 1 0-18"></path></svg>' },
+    { id: 'story', label: 'Story', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 0-2 2z"></path><path d="M5 19a2 2 0 0 1 2-2h12"></path></svg>' },
+    { id: 'reel', label: 'Reel', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"></rect><path d="m10 9 5 3-5 3z"></path></svg>' },
+    { id: 'stats', label: 'Stats', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 15 3.5-4 3 2.5L20 7"></path></svg>' },
+    { id: 'queue', label: 'Queue', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 6h11.5M8.5 12h11.5M8.5 18h11.5"></path><circle cx="4.5" cy="6" r="1"></circle><circle cx="4.5" cy="12" r="1"></circle><circle cx="4.5" cy="18" r="1"></circle></svg>' }
   ];
 
   var DEFAULT_SORTS = {
@@ -192,8 +192,9 @@
   }
 
   function chipsHtml(group, items, active) {
-    return '<div class="chips">' + items.map(function (item) {
-      return '<button type="button" class="chip' + (active === item.value ? ' is-active' : '') + '" data-group="' + esc(group) + '" data-filter="' + esc(item.value) + '">' +
+    return '<div class="segments" role="group" aria-label="Lọc">' + items.map(function (item) {
+      var on = active === item.value;
+      return '<button type="button" class="segment' + (on ? ' is-active' : '') + '" data-group="' + esc(group) + '" data-filter="' + esc(item.value) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
         esc(item.label) + '<span>' + fmtInt(item.count) + '</span></button>';
     }).join('') + '</div>';
   }
@@ -203,7 +204,9 @@
     var q = state.search[tab] || '';
 
     var options = cols.filter(function (col) { return col.sortable; }).map(function (col) {
-      return '<option value="' + esc(col.key) + '"' + (col.key === sort.key ? ' selected' : '') + '>' + esc(col.label || col.key) + '</option>';
+      var label = col.label || col.key;
+      return '<option value="' + esc(col.key + '|asc') + '"' + (col.key === sort.key && sort.dir === 'asc' ? ' selected' : '') + '>' + esc(label) + ' · tăng dần</option>' +
+        '<option value="' + esc(col.key + '|desc') + '"' + (col.key === sort.key && sort.dir === 'desc' ? ' selected' : '') + '>' + esc(label) + ' · giảm dần</option>';
     }).join('');
 
     return '<div class="tools">' +
@@ -211,9 +214,7 @@
         '<input type="search" data-search="' + esc(tab) + '" placeholder="' + esc(placeholder) + '" value="' + esc(q) + '" autocomplete="off" spellcheck="false" aria-label="Tìm kiếm">' +
       '</div>' +
       '<div class="sortbox">' +
-        '<span class="sort-label">Sắp xếp</span>' +
-        '<select data-sortkey="' + esc(tab) + '" aria-label="Sắp xếp theo">' + options + '</select>' +
-        '<button type="button" class="btn dir-btn" data-sortdir="' + esc(tab) + '" title="Đổi chiều sắp xếp" aria-label="Đổi chiều sắp xếp">' + (sort.dir === 'desc' ? '↓' : '↑') + '</button>' +
+        '<select data-sortkey="' + esc(tab) + '" aria-label="Sắp xếp">' + options + '</select>' +
       '</div>' +
     '</div>';
   }
@@ -710,7 +711,8 @@
     nav.innerHTML = TABS.map(function (tab) {
       var count = tabCount(d, tab.id);
       return '<button class="nav-item" type="button" data-tab="' + esc(tab.id) + '">' +
-        '<span>' + esc(tab.label) + '</span>' +
+        '<span class="nav-ico" aria-hidden="true">' + (tab.icon || '') + '</span>' +
+        '<span class="nav-lbl">' + esc(tab.label) + '</span>' +
         (count >= 0 ? '<span class="nav-count">' + fmtInt(count) + '</span>' : '') +
       '</button>';
     }).join('');
@@ -805,18 +807,10 @@
     var select = host.querySelector('[data-sortkey]');
     if (select) {
       select.addEventListener('change', function () {
+        var parts = String(select.value || '').split('|');
         var sort = tabSort(state.tab);
-        sort.key = select.value;
-        sort.dir = DESC_KEYS.indexOf(sort.key) >= 0 ? 'desc' : 'asc';
-        render();
-      });
-    }
-
-    var dirBtn = host.querySelector('[data-sortdir]');
-    if (dirBtn) {
-      dirBtn.addEventListener('click', function () {
-        var sort = tabSort(state.tab);
-        sort.dir = sort.dir === 'desc' ? 'asc' : 'desc';
+        sort.key = parts[0];
+        sort.dir = parts[1] === 'desc' ? 'desc' : 'asc';
         render();
       });
     }

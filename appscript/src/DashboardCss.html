@@ -37,6 +37,10 @@
   --glass-border: rgba(255, 255, 255, 0.6);
   --glass-highlight: rgba(255, 255, 255, 0.7);
 
+  /* Segmented control */
+  --segment-track: rgba(118, 118, 128, 0.12);
+  --segment-selected: #ffffff;
+
   /* Bo góc, khoảng cách */
   --radius: 22px;
   --radius-md: 14px;
@@ -80,6 +84,8 @@
     --glass-bg: rgba(28, 28, 30, 0.76);
     --glass-border: rgba(255, 255, 255, 0.12);
     --glass-highlight: rgba(255, 255, 255, 0.12);
+    --segment-track: rgba(118, 118, 128, 0.24);
+    --segment-selected: #636366;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   }
 }
@@ -139,9 +145,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   width: 100%;
   min-height: 44px;
@@ -157,6 +163,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .nav-item:hover { background: var(--fill-2); }
 .nav-item.is-active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.nav-ico { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; color: var(--ink-2); }
+.nav-ico svg { width: 19px; height: 19px; display: block; }
+.nav-item.is-active .nav-ico { color: var(--accent); }
+.nav-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-count { font-family: var(--mono); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .nav-item.is-active .nav-count { color: var(--accent-text); }
 
@@ -313,27 +323,48 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mcard-step { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
 .m-sub { font-weight: 400; color: var(--ink-2); }
 
-/* ===== Bộ lọc (chip lọc) ===== */
+/* ===== Bộ lọc: segmented control kiểu iOS ===== */
 
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-.chip {
+.segments {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  margin: 0 0 12px;
+  max-width: 100%;
+  border-radius: 12px;
+  background: var(--segment-track);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.segments::-webkit-scrollbar { display: none; }
+.segment {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex: none;
   min-height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 0.5px solid var(--line);
-  background: var(--surface);
+  padding: 0 13px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
   color: var(--ink);
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
-.chip span { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
-.chip.is-active { border-color: transparent; background: var(--accent-fill); color: #ffffff; }
-.chip.is-active span { color: #ffffff; }
+.segment::before { content: ""; position: absolute; inset: -4px 0; }
+.segment span { font-family: var(--mono); font-size: 12px; opacity: 0.72; }
+.segment.is-active {
+  background: var(--segment-selected);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 3px 8px rgba(0, 0, 0, 0.06);
+}
+.segment:hover:not(.is-active) { color: var(--accent-text); }
 
 .more-wrap { display: flex; justify-content: center; margin-top: 14px; }
 .empty { padding: 26px 16px; text-align: center; font-size: 14px; color: var(--ink-2); }
@@ -377,10 +408,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .via-name { font-size: 17px; font-weight: 600; }
 .via-card .kv:last-of-type { border-bottom: 0; }
 
-/* ===== Thanh công cụ: tìm kiếm + sắp xếp ===== */
+/* ===== Thanh công cụ: tìm kiếm + sắp xếp (một select duy nhất, chiều nằm trong lựa chọn) ===== */
 
 .tools { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-.search { position: relative; flex: 1 1 220px; min-width: 0; }
+.search { position: relative; flex: 1 1 240px; min-width: 0; }
 .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--ink-2); pointer-events: none; }
 .search input {
   width: 100%;
@@ -397,20 +428,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .search input::placeholder { color: var(--ink-2); }
 .search input:focus { outline: 2px solid var(--accent); outline-offset: 0; background: var(--surface); }
-.sortbox { display: flex; align-items: center; gap: 6px; flex: none; }
-.sort-label { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.sortbox { display: flex; align-items: center; flex: 0 0 auto; }
 .sortbox select {
   min-height: 44px;
-  padding: 0 12px;
+  max-width: 100%;
+  padding: 0 34px 0 14px;
   border: 0;
   border-radius: 12px;
-  background: var(--surface);
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
   color: var(--ink);
   font: inherit;
   font-size: 15px;
+  font-weight: 500;
   box-shadow: var(--shadow-sm);
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
 }
-.dir-btn { min-height: 44px; min-width: 44px; padding: 0; font-size: 15px; background: var(--surface); box-shadow: var(--shadow-sm); }
 
 /* ===== Trạng thái tải / lỗi ===== */
 
@@ -456,19 +494,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     flex: 1 1 0;
     min-width: 0;
     width: auto;
-    min-height: 50px;
+    min-height: 52px;
+    display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 1px;
-    padding: 4px 2px;
+    padding: 4px 0;
     border-radius: 20px;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 500;
-    letter-spacing: 0.01em;
+    letter-spacing: 0;
     text-align: center;
   }
-  .nav-item span:first-child { white-space: nowrap; }
-  .nav-count { font-size: 10px; }
+  .nav-ico { width: 22px; height: 22px; }
+  .nav-ico svg { width: 20px; height: 20px; }
+  .nav-lbl { max-width: 100%; overflow: visible; text-overflow: clip; }
+  .nav-count { display: none; }
 
   .main { padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 96px); }
   .page-head { margin-bottom: 16px; align-items: flex-start; }
@@ -494,20 +535,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .for-desktop { display: none; }
   .for-mobile { display: block; }
 
-  .chips { margin-bottom: 10px; }
-  .chip { min-height: 38px; }
+  .segments { display: flex; width: 100%; margin-bottom: 10px; }
+  .segment { min-height: 38px; }
 
   .via-grid { grid-template-columns: 1fr; }
 
-  .tools { gap: 8px; margin-bottom: 8px; }
+  .tools { gap: 8px; margin-bottom: 10px; }
   .search { flex: 1 1 100%; }
   .sortbox { width: 100%; }
-  .sortbox select { flex: 1; min-width: 0; }
-  .sort-label { display: none; }
-
-  .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip { flex: none; }
+  .sortbox select { width: 100%; flex: 1; min-width: 0; }
 }
 
 /* ===== Giảm chuyển động / giảm trong suốt / tăng tương phản ===== */

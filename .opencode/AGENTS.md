@@ -8,7 +8,8 @@
 - **Phân công (anh chốt 15/12/2026)**: **anh** chỉ thêm/sửa `Page` + `VIA_NAME` (và Story mới khi có); **em** lo thống kê (Stats/Reel), gắn link (`Reel.LINKED`), reup, đăng bài sau này.
 - Sheet giữ: `ENV` (bí mật), `Config` (cấu hình), `Page`, `Story`, `Reel`, `Stats`, `Queue` (**đã bỏ `Via`, `Log`**). `Story` giữ **đủ 11 cột**; các tab khác gọn cột (xem 2b).
 
-**Vai trò Agent**: bảo trì Apps Script + dashboard, và **vận hành UI** (skills `gan-link-ui`, `thong-ke-ui`, `tao-truyen`, `reup-video`; subagent `agents/thong-ke.md`, `agents/reup.md`). Luôn **kiểm chứng bằng dữ liệu đọc lại** (sheet / trang công khai / comment thật). Không suy đoán, không báo "xong" khi chưa thấy bằng chứng.
+**Vai trò Agent**: bảo trì Apps Script + dashboard, và **vận hành UI** (skills `gan-link-ui`, `thong-ke-ui`, `reup-video`; subagent `agents/thong-ke.md`, `agents/reup.md`). Luôn **kiểm chứng bằng dữ liệu đọc lại** (sheet / trang công khai / comment thật). Không suy đoán, không báo "xong" khi chưa thấy bằng chứng.
+(Tạo truyện là auto bằng trigger STORY — xếp Queue bằng MCP sheets theo `rules/sheet-mcp.md`, không có skill riêng.)
 
 **Ngôn ngữ**: tiếng Việt, xưng "em", gọi người dùng "anh".
 
@@ -131,7 +132,7 @@ Via hiện có (`Page.VIA_NAME`): **`Huy Hoàng`** (page 1–10) · **`Hoàn Vi 
 | Tạo truyện | CMS OnePublish qua relay Worker (trigger STORY) |
 | Thông báo | Telegram bot (token trong ENV) |
 | UI Facebook | **via Huy Hoàng**: Chrome profile `Work` MMO `data/chrome-auto`, CDP **9333** (anh mở/đăng nhập) — dùng cho thống kê + page 1–10 · **via clone**: `matelogin-mcp` (project MCP: `list_profiles`, `launch_profile`, `navigate`, `snapshot`, `click_element`, `type_text`, `get_page_text`, `screenshot`…) hoặc Local API `http://127.0.0.1:51888` (`~/.matelogin/local-api.json`, token **không in ra**) — chỉ dùng để gắn link |
-| Skills / subagent | skills: `tao-truyen`, `thong-ke-ui`, `gan-link-ui`, `reup-video`; subagent prompt: `.opencode/agents/thong-ke.md`, `.opencode/agents/reup.md` |
+| Skills / subagent | skills: `thong-ke-ui`, `gan-link-ui`, `reup-video` (đã bỏ `tao-truyen`); subagent prompt: `.opencode/agents/thong-ke.md`, `.opencode/agents/reup.md` |
 
 ### 4b. Repo Git và quy trình
 
