@@ -24,13 +24,13 @@ const TAB_VALIDATION = {
   Page: { STATUS: ['ACTIVE', 'PAUSED', 'STOPPED'] },
   Story: { STORY_VERIFIED: 'CHECKBOX' },
   Reel: { LINKED: 'CHECKBOX' },
-  Queue: { JOB: ['STORY'], STATUS: ['PENDING', 'RUNNING', 'DONE', 'ERROR'] }
+  Queue: { JOB: ['STORY', 'LINK'], STATUS: ['PENDING', 'RUNNING', 'DONE', 'ERROR'] }
 };
 
 const TAB_COLORS = {
   Page: { STATUS: { ACTIVE: '#D9EAD3', PAUSED: '#FFF2CC', STOPPED: '#F4CCCC' } },
   Reel: { STATUS: { '🟡': '#FFF2CC', '✅': '#D9EAD3' } },
-  Queue: { STATUS: { PENDING: '#FFF2CC', RUNNING: '#CFE2F3', DONE: '#D9EAD3', ERROR: '#F4CCCC' }, JOB: { STORY: '#CFE2F3' } }
+  Queue: { STATUS: { PENDING: '#FFF2CC', RUNNING: '#CFE2F3', DONE: '#D9EAD3', ERROR: '#F4CCCC' }, JOB: { STORY: '#CFE2F3', LINK: '#EAD1DC' } }
 };
 
 const COLUMN_WIDTHS = {

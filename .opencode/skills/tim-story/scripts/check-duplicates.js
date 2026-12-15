@@ -5,7 +5,7 @@ const { evalOn, listPages, findTab, dataDir } = require('../../../../scripts/bri
 const DATA = dataDir('tim-story');
 
 const FN = `async () => {
-  const r = await fetch('https://docs.google.com/spreadsheets/d/1YH93xasyldpXK_ZDTUkPxkrkC2ah71pQPvyFh2myrMc/gviz/tq?tqx=out:json&sheet=FULL', { credentials: 'include' });
+  const r = await fetch('https://docs.google.com/spreadsheets/d/1kzmjMfG8X4hHpPOyRUAJbzt1xzdq3mKYyYsmI8Ikg-U/gviz/tq?tqx=out:json&sheet=Story', { credentials: 'include' });
   const x = await r.text();
   const j = JSON.parse(x.slice(x.indexOf('{'), x.lastIndexOf('}') + 1));
   const out = [];

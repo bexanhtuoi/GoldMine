@@ -1,11 +1,13 @@
 /**
- * QueueService — hàng đợi việc trên tab Queue.
- * v3b: chỉ còn 1 loại việc — JOB=STORY (REF_ID = Story ID): trigger 5 phút tự tạo ảnh bìa + truyện CMS,
- * ghi Story!LINK. Việc đo view / comment link do agent làm bằng UI, không cần job trong Queue.
+ * QueueService — hàng đợi việc trên tab Queue (2 loại, ID lớn/mới nhất luôn ở trên):
+ *  - JOB=STORY (REF_ID = Story ID): trigger 5 phút tự tạo ảnh bìa + truyện CMS, ghi Story.LINK.
+ *  - JOB=LINK  (REF_ID = Reel.ID): trigger tự xếp khi reel đã đủ view (> ngưỡng) mà chưa gắn link và Story đã có link;
+ *    agent gắn link bằng UI xong → đặt STATUS=DONE (+FINISHED_AT) → trigger báo Telegram "đã gắn link".
  */
 
 const QUEUE_MAX_ATTEMPTS = 3;
 const QUEUE_STALE_MINUTES = 15;
+const LINK_NOTIFIED_KEY = 'LINK_NOTIFIED';
 
 /** Header Queue đã đúng schema mới chưa (lần đầu sẽ do ensureAllTabs sửa) */
 function queueColumnsReady() {
@@ -227,7 +229,202 @@ function markQueueRows(rows, status, startedAt) {
   saveQueueRows(rows);
 }
 
-/** Trigger + nút "Chạy Queue": chỉ xử lý JOB=STORY (Queue chỉ còn loại này) */
+/** Đọc gọn tab Queue (A..E) — dùng cho trigger 5 phút để khỏi đọc cả tab */
+function queueBrief() {
+  const sheet = sheetByName('Queue');
+  const last = sheet.getLastRow();
+
+  if (last < 2) return [];
+
+  return sheet.getRange(2, 1, last - 1, 5).getValues()
+    .filter(function (row) { return String(row[0] || '').trim() !== ''; })
+    .map(function (row) {
+      return {
+        id: String(row[0]).trim(),
+        job: String(row[1] || '').trim().toUpperCase(),
+        refId: String(row[2] || '').trim(),
+        status: String(row[3] || '').trim().toUpperCase(),
+        attempts: Number(row[4]) || 0
+      };
+    });
+}
+
+function notifiedLinkIds() {
+  try {
+    const raw = PropertiesService.getScriptProperties().getProperty(LINK_NOTIFIED_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+/** Trạng thái gọn để trigger quyết định có cần chạy tiếp hay không (không đọc cả bảng) */
+function queueWorkState() {
+  const notified = notifiedLinkIds();
+  const state = { storyPending: 0, linkPending: 0, unnotified: 0 };
+
+  queueBrief().forEach(function (row) {
+    if (row.status === 'PENDING' && row.job === 'STORY') state.storyPending++;
+    if (row.status === 'PENDING' && row.job === 'LINK') state.linkPending++;
+    if (row.job === 'LINK' && row.status === 'DONE' && notified.indexOf(row.id) < 0) state.unnotified++;
+  });
+
+  return state;
+}
+
+function countUnnotifiedLinkDone() {
+  return queueWorkState().unnotified;
+}
+
+/** Map page theo Page.ID nội bộ: { storyId, name, status } */
+function pageBriefMap() {
+  const sheet = sheetByName('Page');
+  const last = Math.min(sheet.getLastRow(), 500);
+  const map = {};
+
+  if (last < 2) return map;
+
+  sheet.getRange(2, 1, last - 1, 7).getValues().forEach(function (row) {
+    const id = String(row[0] || '').trim();
+    if (!id) return;
+    map[id] = { storyId: String(row[1] || '').trim(), name: String(row[2] || '').trim(), status: String(row[5] || '').trim().toUpperCase() };
+  });
+
+  return map;
+}
+
+/** Map Story ID → link (chỉ đọc cột A & J, không đọc cả cột prompt nặng) */
+function storyLinkMap() {
+  const sheet = sheetByName('Story');
+  const last = Math.min(sheet.getLastRow(), 3000);
+  const map = {};
+
+  if (last < 2) return map;
+
+  const ids = sheet.getRange(2, 1, last - 1, 1).getValues();
+  const links = sheet.getRange(2, 10, last - 1, 1).getValues();
+
+  ids.forEach(function (row, index) {
+    const id = String(row[0] || '').trim();
+    if (id) map[id] = String(links[index][0] || '').trim();
+  });
+
+  return map;
+}
+
+/** Reel gọn: [{ id, pageId, link, view, linked }] */
+function reelBriefRows() {
+  const sheet = sheetByName('Reel');
+  const last = Math.min(sheet.getLastRow(), 3000);
+  const rows = [];
+
+  if (last < 2) return rows;
+
+  sheet.getRange(2, 1, last - 1, 5).getValues().forEach(function (row) {
+    const id = String(row[0] || '').trim();
+    if (!id) return;
+    rows.push({
+      id: id,
+      pageId: String(row[1] || '').trim(),
+      link: String(row[2] || '').trim(),
+      view: Number(row[3]) || 0,
+      linked: row[4] === true || String(row[4]).toLowerCase() === 'true'
+    });
+  });
+
+  return rows;
+}
+
+/**
+ * Tìm reel đủ view (vàng) mà chưa gắn link cần xếp việc:
+ *  - Story của page chưa có LINK  → cần job STORY (tạo ảnh + truyện)
+ *  - Story đã có LINK            → cần job LINK (chờ agent gắn link bằng UI, REF_ID = Reel.ID)
+ */
+function collectReelJobCandidates() {
+  const threshold = Number(getConfig().thresholdYellow || 5000);
+  const pages = pageBriefMap();
+  const stories = storyLinkMap();
+  const busy = {};
+
+  queueBrief().forEach(function (row) {
+    if (row.status === 'PENDING' || row.status === 'RUNNING' || row.status === 'DONE' || (row.status === 'ERROR' && row.attempts >= QUEUE_MAX_ATTEMPTS)) {
+      busy[row.job + '|' + row.refId] = true;
+    }
+  });
+
+  const storyIds = {};
+  const linkIds = {};
+
+  reelBriefRows().forEach(function (reel) {
+    if (!reel.link || reel.linked) return;
+    if (!(reel.view > threshold)) return;
+
+    const page = pages[reel.pageId];
+    if (!page || page.status !== 'ACTIVE') return;
+
+    const storyId = page.storyId || reel.pageId;
+    if (stories[storyId] === undefined) return;
+
+    if (!stories[storyId]) {
+      if (!busy['STORY|' + storyId]) storyIds[storyId] = true;
+      return;
+    }
+
+    if (!busy['LINK|' + reel.id]) linkIds[reel.id] = true;
+  });
+
+  return { storyIds: Object.keys(storyIds), linkIds: Object.keys(linkIds) };
+}
+
+/** Quét reel vàng → xếp job STORY/LINK còn thiếu vào Queue (mới nhất lên đầu nhờ sortQueueSheet) */
+function syncReelJobs() {
+  const candidates = collectReelJobCandidates();
+  let added = 0;
+
+  if (candidates.storyIds.length) {
+    added += enqueueJob('STORY', candidates.storyIds.map(function (id) { return { refId: id }; }));
+  }
+
+  if (candidates.linkIds.length) {
+    added += enqueueJob('LINK', candidates.linkIds.map(function (id) { return { refId: id }; }));
+  }
+
+  return { stories: candidates.storyIds.length, links: candidates.linkIds.length, added: added };
+}
+
+/** Job LINK vừa được đánh DONE → báo Telegram 1 lần cho từng job (lưu id đã báo ở Script Properties) */
+function notifyDoneLinkJobs() {
+  const done = queueBrief().filter(function (row) { return row.job === 'LINK' && row.status === 'DONE'; });
+  if (!done.length) return 0;
+
+  const notified = notifiedLinkIds();
+  const fresh = done.filter(function (row) { return notified.indexOf(row.id) < 0; });
+  if (!fresh.length) return 0;
+
+  const pages = pageBriefMap();
+  const stories = storyLinkMap();
+  const reelById = {};
+  reelBriefRows().forEach(function (reel) { reelById[reel.id] = reel; });
+
+  const lines = fresh.map(function (row) {
+    const reel = reelById[row.refId];
+    const page = reel ? pages[reel.pageId] : null;
+    const storyId = page ? (page.storyId || reel.pageId) : '';
+    const storyLink = storyId ? stories[storyId] : '';
+
+    return '• ' + (page ? page.name : 'Page ?') + ' — ' + (reel && reel.link ? reel.link : ('Reel #' + row.refId)) + (storyLink ? '\n' + storyLink : '');
+  });
+
+  notifyReport('✅ Đã gắn link ' + fresh.length + ' reel', lines);
+
+  const next = notified.concat(fresh.map(function (row) { return row.id; })).slice(-500);
+  PropertiesService.getScriptProperties().setProperty(LINK_NOTIFIED_KEY, JSON.stringify(next));
+
+  return fresh.length;
+}
+
+/** Trigger + nút "Chạy Queue": quét reel vàng xếp job STORY/LINK, xử lý STORY, báo Telegram cho LINK vừa DONE */
 function jobProcessQueue(ctx) {
   const config = (ctx && ctx.config) || getConfig();
   const startedAt = Date.now();
@@ -235,33 +432,31 @@ function jobProcessQueue(ctx) {
 
   recoverStaleQueue(QUEUE_STALE_MINUTES);
 
+  const synced = syncReelJobs();
   const pending = queueRows('PENDING').sort(queueSortById);
-
-  if (!pending.length) return { processed: 0, errors: 0, remaining: 0, note: 'Queue rỗng' };
-
   const storyJobs = pending.filter(function (row) {
     return String(row.job || '').toUpperCase() === 'STORY';
   }).slice(0, Number(config.STORY_BATCH_PER_RUN || 2));
 
-  if (!storyJobs.length) {
-    return {
-      processed: 0,
-      errors: 0,
-      remaining: pending.length,
-      note: 'Không có việc STORY trong Queue'
-    };
-  }
-
   const counts = { processed: 0, errors: 0 };
 
-  runStoryJobs(storyJobs, config, deadline, counts);
+  if (storyJobs.length) {
+    runStoryJobs(storyJobs, config, deadline, counts);
+    syncReelJobs();
+  }
 
+  const notified = notifyDoneLinkJobs();
+  const linkJobs = queueRows('PENDING').filter(function (row) { return String(row.job || '').toUpperCase() === 'LINK'; }).length;
   const remaining = queueRows('PENDING').length;
 
   return {
     processed: counts.processed,
     errors: counts.errors,
+    notified: notified,
+    queuedStory: synced.stories,
+    queuedLink: synced.links,
+    linkPending: linkJobs,
     remaining: remaining,
-    note: 'Còn ' + remaining + ' việc chờ'
+    note: 'Còn ' + remaining + ' việc chờ' + (linkJobs ? ' (' + linkJobs + ' LINK chờ gắn)' : '')
   };
 }

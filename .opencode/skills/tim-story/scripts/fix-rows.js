@@ -28,7 +28,7 @@ async function selectRange(tab, a1) {
 
 async function readRows(tab, from, to) {
   return evalOn(tab, `async () => {
-    const r = await fetch('https://docs.google.com/spreadsheets/d/1YH93xasyldpXK_ZDTUkPxkrkC2ah71pQPvyFh2myrMc/gviz/tq?tqx=out:json&sheet=FULL', { credentials: 'include' });
+    const r = await fetch('https://docs.google.com/spreadsheets/d/1kzmjMfG8X4hHpPOyRUAJbzt1xzdq3mKYyYsmI8Ikg-U/gviz/tq?tqx=out:json&sheet=Story', { credentials: 'include' });
     const x = await r.text();
     const j = JSON.parse(x.slice(x.indexOf('{'), x.lastIndexOf('}') + 1));
     const out = [];
@@ -44,7 +44,7 @@ async function readRows(tab, from, to) {
   const pages = await listPages();
   const tab = findTab(pages, 'docs.google.com/spreadsheets');
 
-  execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ACT, 'StoryifyHoang'], { stdio: 'ignore' });
+  execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ACT, 'HOANGSHEET'], { stdio: 'ignore' });
   await sleep(1200);
 
   console.log('truoc khi xoa:');

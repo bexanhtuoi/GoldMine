@@ -3,8 +3,8 @@
 ## 1. Mô tả dự án và vai trò Agent
 
 **MMO-v2 v3c (15/12/2026)**: sau khi Facebook hạn chế Business/app vì automation API, tool **bỏ toàn bộ Graph API**. Từ nay:
-- **Apps Script (trigger 5 phút)** chỉ làm việc **không cần Facebook**: tạo ảnh bìa (ArgoLink) + tạo truyện 5 phần (CMS qua relay) → ghi `Story.LINK` (cột J) → Telegram. Queue **chỉ còn 1 loại việc `STORY`** (đã bỏ `LINK`/`MEASURE`).
-- **Agent (Hương) làm Facebook bằng UI** (trình duyệt thật, **MateLogin** / Chrome CDP): thống kê view ⭐ (batch nhiều browser + subagent), gắn link reel bằng comment dưới tên page, reup video, đăng bài sau này → ghi lại Sheet bằng MCP `sheets`.
+- **Apps Script (trigger 5 phút)** làm việc **không cần Facebook**: tạo ảnh bìa (ArgoLink) + tạo truyện 5 phần (CMS qua relay) → ghi `Story.LINK` (cột J) → Telegram. Trigger cũng **quét `Reel` vàng** (view > ngưỡng, chưa LINKED): Story chưa có LINK → xếp job `STORY`; Story đã có LINK → xếp job **`LINK`** PENDING (REF_ID = Reel.ID) chờ agent. Khi job `LINK` được đánh `DONE` → trigger gửi Telegram "✅ Đã gắn link".
+- **Agent (Hương) làm Facebook bằng UI** (trình duyệt thật, **MateLogin** / Chrome CDP): thống kê view ⭐ (batch + subagent), gắn link reel theo job `LINK` PENDING (comment dưới tên page → `Reel.LINKED=TRUE` + Queue DONE), reup video, đăng bài sau này → ghi lại Sheet bằng MCP `sheets`.
 - **Phân công (anh chốt 15/12/2026)**: **anh** chỉ thêm/sửa `Page` + `VIA_NAME` (và Story mới khi có); **em** lo thống kê (Stats/Reel), gắn link (`Reel.LINKED`), reup, đăng bài sau này.
 - Sheet giữ: `ENV` (bí mật), `Config` (cấu hình), `Page`, `Story`, `Reel`, `Stats`, `Queue` (**đã bỏ `Via`, `Log`**). `Story` giữ **đủ 11 cột**; các tab khác gọn cột (xem 2b).
 
@@ -71,7 +71,7 @@ ID: `1kzmjMfG8X4hHpPOyRUAJbzt1xzdq3mKYyYsmI8Ikg-U`
 | `Story` | ID · STORY_SOURCE · STORY_SAMPLE · **STORY_VERIFIED (D)** · FULL_STORY_LINK (E) · CAPTION_FACEBOOK (F) · VIDEO_PROMPT_20S (G) · VIDEO_PROMPT_30S (H) · IMAGE_PROMPT (I) · **LINK (J)** · **COMMENT (K)** | **đủ 11 cột**; tool chỉ ghi `J LINK`; `K COMMENT` là công thức từng dòng (`=…&J{r}&…`) |
 | `Reel` | ID · PAGE_ID · LINK · **VIEW (D, công thức)** · LINKED (E, checkbox) · **LAST_STATIS_AT (F, công thức)** · **STATUS (G, công thức)** | VIEW = view mới nhất trong `Stats`; STATUS: `✅` nếu LINKED, `🟡` nếu > 5.000 |
 | `Stats` | ID · PAGE_ID · REEL_ID · VIEW · STATIS_AT | `REEL_ID` = id reel FB (TEXT); agent ghi mỗi lần đo |
-| `Queue` | ID · JOB · REF_ID · STATUS · ATTEMPTS · REQUESTED_AT · STARTED_AT · FINISHED_AT · ERROR | chỉ JOB=**STORY** (REF_ID = Story ID) |
+| `Queue` | ID · JOB · REF_ID · STATUS · ATTEMPTS · REQUESTED_AT · STARTED_AT · FINISHED_AT · ERROR | **JOB**: `STORY` (REF_ID = Story ID, trigger tạo ảnh+truyện) · `LINK` (REF_ID = Reel.ID, trigger xếp khi reel vàng; agent gắn link → `DONE` → trigger báo Telegram) · ID lớn (mới nhất) luôn ở trên |
 
 Công thức trong `Reel` (đã cài sẵn, `tempt/v3-set-reel-formulas.js` đặt lại):
 - `D2` (VIEW): `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$10000=REGEXEXTRACT($C2;"/reel/([0-9]+)"));Stats!$D$2:$D$10000));"")`
@@ -85,16 +85,17 @@ Công thức trong `Reel` (đã cài sẵn, `tempt/v3-set-reel-formulas.js` đ�
 ## 2c. Luồng chạy v3c
 
 ```
-1) Tạo truyện (AUTO): Queue (JOB=STORY, REF_ID=StoryID)  ← menu "Tạo truyện cho Story thiếu link" / em thêm bằng MCP sheets
-      ↓ trigger 5 phút (runQueueTrigger, chỉ khi còn STORY PENDING)
+1) Tạo truyện (AUTO): Queue (JOB=STORY, REF_ID=StoryID)  ← menu "Tạo truyện cho Story thiếu link" / trigger tự xếp khi reel vàng thiếu link
+      ↓ trigger 5 phút (runQueueTrigger)
    ảnh bìa (ArgoLink ~45s) → truyện 5 phần CMS (verify parts=5, published) → Story.LINK (J) → Telegram
-2) Thống kê (UI, batch): em chia lô page ACTIVE → spawn subagent, mỗi subagent 1 browser/cổng riêng
-      → mở trang Reels công khai, đọc 5 reel mới nhất (id + view) → trả JSON
-      → main agent ghi Reel (reel mới + công thức) + Stats → Reel tự cập nhật VIEW/STATUS
-3) Gắn link (UI): reel 🟡 chưa LINKED + page ACTIVE + Story.LINK đã có
-      → mở đúng profile via (MateLogin) → chuyển page → mở reel → comment Story.COMMENT (K)
-      → đọc lại kiểm chứng → Reel.LINKED = TRUE
-4) Reup / Đăng bài (UI, sau này): skill reup-video + subagent theo lô, đúng via, đăng 1 lần, kiểm chứng đọc lại
+2) Thống kê (UI, batch): em chia lô page ACTIVE → spawn subagent `thong-ke` (browser/cổng riêng)
+      → đọc reel + view → main ghi Reel (reel mới + công thức) + Stats → Reel tự cập nhật VIEW/STATUS
+3) Trigger quét Reel vàng (view > ngưỡng, chưa LINKED) một cách tự động:
+      Story chưa có LINK → xếp job STORY ; Story đã có LINK → xếp job LINK PENDING (REF_ID = Reel.ID)
+4) Gắn link (UI): thấy Queue có LINK PENDING → mở đúng profile via → chuyển page → mở reel
+      → comment Story.COMMENT (K) → đọc lại kiểm chứng → Reel.LINKED = TRUE + Queue LINK DONE (FINISHED_AT)
+      → trigger báo Telegram "✅ Đã gắn link …"
+5) Reup / Đăng bài (UI, sau này): skill reup-video + subagent theo lô, đúng via, đăng 1 lần, kiểm chứng đọc lại
 ```
 
 Trigger mỗi lượt: tối đa `STORY_BATCH_PER_RUN` (2) truyện, dừng ở `TIME_BUDGET_SECONDS` (240s); lỗi thì tăng ATTEMPTS, ≥3 → ERROR + Telegram.

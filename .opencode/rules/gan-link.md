@@ -11,15 +11,15 @@ paths:
 
 # Rule: Gắn link truyện cho Reel bằng UI (v3)
 
-> v3b (15/12/2026): Queue chỉ còn việc `STORY`. Việc gắn link là việc UI của agent — **không có job `LINK`** trong Queue; agent tự đọc Sheet để biết page nào cần, reel nào cần.
+> v3d (15/12/2026): Queue có 2 loại việc — `STORY` (trigger tạo ảnh + truyện) và **`LINK`** (trigger tự xếp khi reel đủ view + Story đã có link; agent gắn link bằng UI rồi đánh `DONE` → trigger báo Telegram).
 
-## 0. Điều kiện vào việc
+## 0. Điều kiện vào việc (v3d — job LINK quay lại)
 
+- **Nguồn việc**: `Queue` có job **`JOB = LINK`**, `STATUS = PENDING`, `REF_ID = Reel.ID` (id nội bộ trong tab `Reel`) — do trigger 5 phút tự xếp khi thống kê xong thấy reel đủ view (> ngưỡng) mà chưa gắn link & `Story.LINK` đã có. (Nếu chưa có job mà anh chỉ định trực tiếp → làm theo chỉ định.)
 - Page `STATUS = ACTIVE` (tab `Page`), biết `VIA_NAME` (cột G) để mở đúng profile via.
-- `Story.LINK` (cột **J**) đã có link truyện (trigger ghi xong).
-- Reel mục tiêu: reel của page đang 🟡 (> 5.000 view, cột `G STATUS`) hoặc reel anh chỉ định; **chưa** `LINKED = TRUE` (cột **E**).
-- Nếu anh yêu cầu trực tiếp (chưa cần 🟡) → làm theo chỉ định của anh.
-- **Chỉ làm phần UI** (chuyển page → mở reel → comment). Không tạo ảnh/truyện ở đây — link đã có sẵn trên Sheet (trigger tự lo).
+- `Story.LINK` (cột **J**) đã có link truyện (trigger STORY ghi xong).
+- Reel mục tiêu: dòng `Reel` có `ID = Queue.REF_ID`, **chưa** `LINKED = TRUE` (cột **E**).
+- **Chỉ làm phần UI** (chuyển page → mở reel → comment). Không tạo ảnh/truyện ở đây — trigger lo (nếu thiếu link, trigger đã xếp job STORY trước).
 
 ## 0b. Via → profile (15/12/2026)
 
@@ -47,7 +47,8 @@ Chưa rõ map → **hỏi anh**, không tự đoán/mở profile khác. **Via cl
 4. Ghi Sheet (đọc lại chốt):
    - `Reel.LINKED = TRUE` (ô checkbox dòng reel tương ứng — cột E),
    - `Reel.VIEW` giữ nguyên (công thức).
-5. Báo cáo anh: page, reel link, nội dung comment, giờ, ảnh chụp.
+   - `Queue` dòng job LINK tương ứng: `STATUS = DONE`, `FINISHED_AT = now` (giờ VN) — **đánh DONE là trigger 5 phút sẽ gửi Telegram "✅ Đã gắn link …" 1 lần** (id job lưu ở Script Property `LINK_NOTIFIED`). Không sửa cột khác.
+5. Báo cáo anh: page, reel link, nội dung comment, giờ, ảnh chụp, Queue ID đã DONE.
 
 ## 3. Không được làm
 
@@ -60,5 +61,5 @@ Chưa rõ map → **hỏi anh**, không tự đoán/mở profile khác. **Via cl
 
 ## 4. Lỗi
 
-- Lỗi UI → ghi chú rõ ràng, báo anh (không có job Queue để đánh ERROR).
+- Lỗi UI → giữ job LINK `PENDING`, ghi `ERROR` ngắn vào cột I (để trigger không xếp trùng), báo anh.
 - Reel đã bị xoá / không tìm thấy → ghi chú; không tạo comment thay thế.

@@ -25,7 +25,7 @@ paths:
 | `Story` | A ID · B STORY_SOURCE · C STORY_SAMPLE · D STORY_VERIFIED · E FULL_STORY_LINK · F CAPTION_FACEBOOK · G VIDEO_PROMPT_20S · H VIDEO_PROMPT_30S · I IMAGE_PROMPT · **J LINK** · **K COMMENT** |
 | `Reel` | A ID · B PAGE_ID (Page.ID nội bộ) · C LINK · D VIEW *(công thức)* · E LINKED *(checkbox)* · F LAST_STATIS_AT *(công thức)* · G STATUS *(công thức)* |
 | `Stats` | A ID · B PAGE_ID (nội bộ) · C REEL_ID (id reel FB, text) · D VIEW · E STATIS_AT |
-| `Queue` | A ID · B JOB (`STORY`) · C REF_ID (Story ID) · D STATUS · E ATTEMPTS · F REQUESTED_AT · G STARTED_AT · H FINISHED_AT · I ERROR |
+| `Queue` | A ID · B JOB (`STORY` · `LINK`) · C REF_ID (`STORY` → Story ID · `LINK` → Reel.ID) · D STATUS · E ATTEMPTS · F REQUESTED_AT · G STARTED_AT · H FINISHED_AT · I ERROR |
 | `ENV` / `Config` | chỉ đọc — không ghi bằng MCP |
 
 Công thức `Reel` (mỗi dòng 2..n — script `tempt/v3-set-reel-formulas.js` đặt lại toàn bộ):
@@ -47,8 +47,10 @@ Công thức `Reel` (mỗi dòng 2..n — script `tempt/v3-set-reel-formulas.js`
 3. Ghi **1 dòng / reel vào cuối `Stats`** (`append-rows` với cả khối, một lần): `[ID, PageID nội bộ, '<reel_id>' (chuỗi), view, '<yyyy-MM-dd HH:mm:ss>']`.
 4. Đọc lại `Stats` (các dòng cuối) + `Reel` (VIEW/STATUS đã tự đổi) để chốt.
 
-### 2c. Gắn link xong → đánh dấu Reel.LINKED
-- `update-cells` đúng ô cột `E` của dòng reel: `TRUE` (boolean), rồi đọc lại xác nhận `true`. Không sửa cột khác của `Reel`.
+### 2c. Gắn link xong → đánh dấu Reel.LINKED + Queue DONE
+- `update-cells` đúng ô cột `E` của dòng reel: `TRUE` (boolean), rồi đọc lại xác nhận `true`.
+- Nếu có job `LINK` trong Queue (REF_ID = Reel.ID): đặt `STATUS = DONE`, `FINISHED_AT = now` (giờ VN `yyyy-MM-dd HH:mm:ss`) → **trigger 5 phút sẽ gửi Telegram "✅ Đã gắn link …"** (báo 1 lần/job; id đã báo lưu Script Property `LINK_NOTIFIED`).
+- Không sửa cột khác của `Reel`; không sửa job LINK khác.
 
 ### 2d. Thêm Page / Story mới (khi anh gửi)
 - `Page`: thêm dòng `[ID, STORY_ID, NAME, PAGE_ID, LINK, STATUS, VIA_NAME]` — `PAGE_ID` là chuỗi text 15–16 số, `STATUS = ACTIVE`, `VIA_NAME` đúng tên via anh đưa.

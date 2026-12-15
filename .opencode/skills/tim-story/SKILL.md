@@ -1,14 +1,14 @@
 ---
 name: tim-story
-description: Đi săn story drama Mỹ mới trên Facebook Reels cho dự án MMO — tự lướt feed Reels (mỗi 5 reel reset về reel mẫu để giữ đề xuất bám drama), lọc reel 15–30s, trên 8.000 like, trên 100 comment, caption từ 3.000 ký tự và 450 từ tiếng Anh, comment của tác giả có link truyện trong vòng 7 ngày, và KHÔNG trùng caption đã có trong cột B của sheet FULL; sau đó duyệt lại và trả danh sách reel kèm caption sạch để ghi vào cột B (caption) + L (link reel) + M (duyệt) của sheet FULL. Dùng skill này khi người dùng nói "kiếm thêm cho anh N story", "tìm story", "tìm reels drama", "săn story", "lấy thêm truyện", hoặc "chạy tìm story tới tối".
+description: Đi săn story drama Mỹ mới trên Facebook Reels cho dự án MMO — tự lướt feed Reels (mỗi 5 reel reset về reel mẫu để giữ đề xuất bám drama), lọc reel 15–30s, trên 8.000 like, trên 100 comment, caption từ 3.000 ký tự và 450 từ tiếng Anh, comment của tác giả có link truyện trong vòng 7 ngày, và KHÔNG trùng caption đã có trong cột B của sheet HOANGSHEET (tab Story); sau đó duyệt lại và trả danh sách reel kèm caption sạch để ghi vào cột B (caption) + L (link reel) + M (duyệt) của sheet HOANGSHEET (tab Story). Dùng skill này khi người dùng nói "kiếm thêm cho anh N story", "tìm story", "tìm reels drama", "săn story", "lấy thêm truyện", hoặc "chạy tìm story tới tối".
 ---
 
-> ⚠️ **MMO-v2 (15/12/2026)**: skill copy từ MMO v1. Scripts còn trỏ sheet FULL / bridge / cổng MMO — **cần adapt sang HOANGSHEET (Story schema v3c) + Chrome via Huy Hoàng cổng 9333** trước khi chạy thật. Xem .opencode/rules/tim-story.md + .opencode/agents/tim-story.md.
+> ⚠️ **MMO-v2 (15/12/2026)**: skill copy từ MMO v1. Scripts còn trỏ sheet HOANGSHEET (tab Story) / bridge / cổng MMO — **cần adapt sang HOANGSHEET (Story schema v3c) + Chrome via Huy Hoàng cổng 9333** trước khi chạy thật. Xem .opencode/rules/tim-story.md + .opencode/agents/tim-story.md.
 
 
 # Tìm story drama Mỹ từ Reels (tim-story)
 
-Mục tiêu: mỗi ngày gom đủ **N story** mới (caption truyện) để đưa vào sheet `FULL` cột **B**, kèm link reel ở cột **L** và cờ duyệt ở cột **M**.
+Mục tiêu: mỗi ngày gom đủ **N story** mới (caption truyện) để đưa vào sheet `Story` (HOANGSHEET) cột **B**, kèm link reel ở cột **L** và cờ duyệt ở cột **M**.
 
 ## Quy tắc bất di bất dịch
 
@@ -19,7 +19,7 @@ Mục tiêu: mỗi ngày gom đủ **N story** mới (caption truyện) để đ
    - **> 100 comment**
    - Caption **≥ 3.000 ký tự** và **≥ 450 từ** (phải đủ chất liệu để viết full story)
    - Comment của **tác giả** (nhãn "Tác giả") có **link truyện, gửi trong vòng 7 ngày**
-3. **Không trùng caption đã có** — so bằng shingle 10 từ trên **toàn bộ cột B + E** của tab `FULL` (hiện **162** dòng, luôn đọc lại từ sheet chứ đừng dùng số cứng). Trùng là bỏ.
+3. **Không trùng caption đã có** — so bằng shingle 10 từ trên **toàn bộ cột B + E** của tab `Story` (HOANGSHEET) (hiện **162** dòng, luôn đọc lại từ sheet chứ đừng dùng số cứng). Trùng là bỏ.
 4. **Không cần kiểm tra link truyện còn sống** — chỉ cần comment tác giả ≤7 ngày (link hiển thị thường bị Facebook rút gọn `...`).
 5. **Mỗi 5 reel phải quay lại reel mẫu** để reset đề xuất; lướt liền sẽ lệch sang nội dung khác.
 6. **Panel bình luận là toggle**: phải đóng + kiểm chứng trước khi sang reel kế, nếu không nút "Thẻ tiếp theo" không ăn.

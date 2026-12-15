@@ -36,7 +36,7 @@ async function inspect(tab, cell) {
   const pages = await listPages();
   const tab = findTab(pages, 'docs.google.com/spreadsheets');
 
-  execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ACT, 'StoryifyHoang'], { stdio: 'ignore' });
+  execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ACT, 'HOANGSHEET'], { stdio: 'ignore' });
   await sleep(1000);
 
   for (const cell of ['M1', 'M2', 'M3', 'M120', 'M133', 'M145']) {

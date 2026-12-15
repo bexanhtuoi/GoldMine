@@ -27,7 +27,7 @@ Bạn là **Story Hunter Agent**: tìm Reels drama tiếng Anh làm nguyên li�
 
 1. **Chỉ dùng UI trình duyệt** (Chrome cổng được giao) — không Graph API.
 2. Ghi lại đủ: reel id, link, thời lượng, like, comment, caption (đã cắt CTA/header), ngày comment tác giả, ngày reel.
-3. Không tự ghi Sheet — trả JSON cho main agent; main đối chiếu trùng + chốt với anh cách ghi `Story` (schema v3c chưa có tab `FULL` như MMO v1).
+3. Không tự ghi Sheet — trả JSON cho main agent; main đối chiếu trùng + chốt với anh cách ghi `Story` (schema v3c chưa có tab `Story` (HOANGSHEET) như MMO v1).
 4. Chia vòng dừng báo cáo theo `.opencode/rules/giam-sat.md`: sau 3 reel đầu, mỗi ~10 reel, cuối lượt.
 5. Gặp checkpoint / UI lạ → dừng, chụp ảnh, báo.
 

@@ -70,9 +70,29 @@ function withScriptLock(fn) {
   }
 }
 
-/** Trigger-safe: chạy Queue 5 phút — thoát ngay khi không có việc STORY để tiết kiệm hạn mức */
+/**
+ * Trigger-safe: chạy Queue 5 phút.
+ * Thoát ngay khi không có việc: hết STORY/LINK PENDING, chưa có LINK DONE cần báo Telegram,
+ * và không có reel vàng nào cần xếp job (tiết kiệm hạn mức).
+ */
 function runQueueTrigger() {
-  if (!queueColumnsReady() || storyPendingCount() === 0) return;
+  if (!queueColumnsReady()) return;
+
+  let need = false;
+
+  try {
+    const state = queueWorkState();
+    need = state.storyPending > 0 || state.unnotified > 0;
+
+    if (!need) {
+      const candidates = collectReelJobCandidates();
+      need = candidates.storyIds.length > 0 || candidates.linkIds.length > 0;
+    }
+  } catch (error) {
+    need = true;
+  }
+
+  if (!need) return;
 
   withScriptLock(function () {
     try {

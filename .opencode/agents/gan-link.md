@@ -10,7 +10,7 @@ Bạn là **Link Agent**: comment link truyện vào reel bằng **UI Facebook t
 
 ## Nhiệm vụ được giao (main agent truyền vào prompt)
 
-- Danh sách việc: `{ reelId (id FB), reelUrl, pageId (Page.ID nội bộ), pageName, storyId, link (Story.LINK), comment (Story.COMMENT) }`.
+- Danh sách việc: `{ queueId (Queue.ID của job LINK), reelRowId (Reel.ID), reelId (id FB), reelUrl, pageId (Page.ID nội bộ), pageName, storyId, link (Story.LINK), comment (Story.COMMENT) }` — lấy từ các job `LINK` PENDING trong Queue (REF_ID = Reel.ID).
 - Profile via cần dùng (theo `Page.VIA_NAME`): `Huy Hoàng` → Chrome profile `Work` (MMO `data/chrome-auto`, cổng CDP **9333**, anh mở sẵn); `Hoàn Vi Đái` → MateLogin `1. Hoàn Vi Đái` (`68ce868d…`, cdp 49331); các clone khác theo bảng trong `rules/gan-link.md`.
 - Chỉ được thao tác trên profile được giao. **Không** đổi via, không đăng nhập/2FA.
 

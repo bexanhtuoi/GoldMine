@@ -241,6 +241,7 @@ function dashboardData() {
       return q.status === 'ERROR' && dashTimeMs(q.finishedAt || q.requestedAt) >= dayAgoMs;
     }).length,
     queueStoryPending: queuePending.filter(function (q) { return q.job === 'STORY'; }).length,
+    queueLinkPending: queuePending.filter(function (q) { return q.job === 'LINK'; }).length,
     statsRounds: series.length,
     latestStatsAt: lastPoint.at
   };

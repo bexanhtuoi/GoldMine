@@ -1,16 +1,17 @@
 ---
 name: gan-link-ui
-description: Gắn link truyện vào reel bằng UI — CHỈ phần Facebook (chuyển page → mở reel → comment dưới tên page → đọc lại kiểm chứng → đánh dấu Reel.LINKED=TRUE). Link truyện đã có sẵn trên Sheet (Story.LINK cột J, comment mẫu cột K) nên KHÔNG tạo ảnh/truyện ở đây. Dùng khi người dùng nói "gắn link", "comment link", hoặc rà thấy reel 🟡 chưa gắn.
+description: Gắn link truyện vào reel bằng UI theo job LINK PENDING trong Queue (REF_ID = Reel.ID) — CHỈ phần Facebook (chuyển page → mở reel → comment dưới tên page → đọc lại kiểm chứng → Reel.LINKED=TRUE + Queue DONE để trigger báo Telegram). Không tạo ảnh/truyện ở đây.
 ---
 
-# Gắn link truyện bằng UI (v3c — chỉ phần Facebook)
+# Gắn link truyện bằng UI (v3d — theo job LINK trong Queue)
 
 > Quy tắc: `.opencode/rules/gan-link.md` · UI/MateLogin: `.opencode/rules/ui-trinh-duyet.md` · ghi Sheet: `.opencode/rules/sheet-mcp.md` · kiểm chứng: `.opencode/rules/giam-sat.md`.
 
-## Phạm vi (anh chốt 15/12/2026)
+## Phạm vi
 
-- **Chỉ làm UI**: mở đúng profile via → chuyển page → mở reel → comment → kiểm chứng → ghi `Reel.LINKED = TRUE` (cột E).
-- **Không** tạo ảnh, **không** tạo truyện, **không** đẩy job — link đã có trên Sheet (trigger tự tạo truyện + ghi `Story.LINK` cột J; `Story.COMMENT` cột K là công thức ghép sẵn nội dung comment).
+- **Nguồn việc**: `Queue` có job `JOB = LINK`, `STATUS = PENDING`, `REF_ID = Reel.ID` — trigger 5 phút tự xếp khi reel đủ view (> ngưỡng) và `Story.LINK` đã có (nếu Story chưa có link, trigger xếp job `STORY` trước).
+- **Chỉ làm UI**: mở đúng profile via → chuyển page → mở reel → comment → kiểm chứng → ghi `Reel.LINKED = TRUE` (cột E) + cập nhật job LINK `STATUS = DONE`, `FINISHED_AT = now` → trigger báo Telegram "✅ Đã gắn link".
+- **Không** tạo ảnh/truyện — link đã có ở `Story.LINK` (cột J); `Story.COMMENT` (cột K) là công thức sẵn nội dung comment.
 
 ## Cần có trước khi làm
 
@@ -53,7 +54,8 @@ matelogin-mcp.launch_profile({ id }) → cdp_port / wsUrl
 
 ### 5. Ghi Sheet (MCP sheets)
 - `update-cells` ô `E<dòng>` của reel: `TRUE` → đọc lại xác nhận `true`.
-- Báo cáo: page, reel link, nội dung comment, giờ, ảnh chụp.
+- `update-cells` job LINK trong `Queue`: `STATUS = DONE`, `FINISHED_AT = now` (giờ VN) → đọc lại. Trigger 5 phút sẽ gửi Telegram "✅ Đã gắn link …" (1 lần/job).
+- Báo cáo: page, reel link, nội dung comment, giờ, ảnh chụp, Queue ID đã DONE.
 
 ## Lỗi
 

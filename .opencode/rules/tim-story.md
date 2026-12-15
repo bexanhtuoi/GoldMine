@@ -1,6 +1,6 @@
 ---
 name: Rule — Săn story từ Reels
-description: Điều kiện lọc reel drama, cách chấm điểm, cách ghi sheet FULL. Kèm ghi chú phần nào API chưa làm được.
+description: Điều kiện lọc reel drama, cách chấm điểm, cách ghi sheet HOANGSHEET (tab Story). Kèm ghi chú phần nào API chưa làm được.
 tags:
   - mmo
   - tim-story
@@ -21,7 +21,7 @@ paths:
 | Bình luận | **> 100** |
 | Caption | **≥ 3.000 ký tự** và **≥ 450 từ** tiếng Anh (càng dài càng tốt) |
 | Comment tác giả có link truyện | gửi trong **≤ 7 ngày** |
-| Trùng lặp | **không trùng** caption đã có ở cột B tab `FULL` (đối chiếu **toàn bộ** cột — đếm lại, đừng dùng số cứng) |
+| Trùng lặp | **không trùng** caption đã có ở cột `C STORY_SAMPLE` tab `Story` (HOANGSHEET) (đối chiếu **toàn bộ** cột — đếm lại, đừng dùng số cứng) |
 
 - Caption < 3.000 ký tự → **bỏ**.
 - **Không cần** kiểm tra link truyện của tác giả còn sống (FB rút gọn link → fetch không đáng tin). Chỉ cần comment ≤ 7 ngày.
@@ -35,7 +35,7 @@ thời lượng → like → comment → caption + check trùng → CUỐI CÙNG
 ```
 Bước cuối tốn thời gian/quota nhất nên chỉ làm cho reel đã qua các bước trên.
 
-## 3. Ghi vào sheet FULL
+## 3. Ghi vào sheet HOANGSHEET (tab Story)
 
 - Cột **B** = caption sạch · **L** = `https://www.facebook.com/reel/<id>` · **M** = `FALSE`
 - Ghi từ **dòng trống đầu tiên của cột B**, không đụng cột A, C–K.

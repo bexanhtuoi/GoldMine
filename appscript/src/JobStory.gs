@@ -1,7 +1,7 @@
 /**
  * JobStory — JOB=STORY: tạo ảnh bìa + truyện 5 phần trên CMS cho 1 Story,
- * ghi link vào Story!LINK (cột G) và báo Telegram. Không gọi Facebook.
- * (Việc đo view / comment link do agent làm bằng UI — không tạo job LINK nữa.)
+ * ghi link vào Story!LINK (cột J) và báo Telegram. Không gọi Facebook.
+ * (Job LINK do trigger quét reel vàng tạo, agent gắn link bằng UI rồi đánh DONE.)
  */
 
 function runStoryJobs(jobs, config, deadline, counts) {

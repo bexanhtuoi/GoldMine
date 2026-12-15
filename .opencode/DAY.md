@@ -1,0 +1,39 @@
+# DAY.md — Nhật ký lỗi & lưu ý theo ngày
+
+> Mục đích: mỗi ngày ghi lại **việc đã làm, lỗi gặp phải, cách xử lý, việc còn treo** để hôm sau đọc 2 phút là nắm, không tái phát.
+> Quy tắc: chỉ ghi cái **mới** hoặc **tái phát**; nếu tái phát ghi rõ "TÁI PHÁT" + nguyên nhân gốc.
+> Dọn dẹp: giữ **30 ngày gần nhất**; mục cũ hơn chuyển thành bài học trong `LESSON.md`.
+
+---
+
+## 15/12/2026 (Thứ Ba)
+
+### Kết quả
+- **Chuyển v3 → v3d**: bỏ hẳn Graph API; Apps Script trigger 5' làm STORY (ảnh ArgoLink + truyện CMS 5 phần → `Story.LINK` cột J) + **thêm lại job LINK**: trigger tự quét `Reel` vàng (view > ngưỡng, chưa LINKED) → Story chưa có LINK thì xếp `STORY`, có LINK rồi thì xếp `LINK` PENDING (`REF_ID = Reel.ID`); em gắn link xong đánh Queue `DONE` (+FINISHED_AT) → trigger gửi Telegram "✅ Đã gắn link".
+- **Sheet HOANGSHEET**: `Story` đủ 11 cột (STORY_VERIFIED + VIDEO_PROMPT_20S/30S khôi phục từ backup); `Page` 7 cột, `Reel` 7 cột (VIEW/LAST_STATIS_AT/STATUS là công thức), `Stats` 5 cột, `Queue` 9 cột (`STORY`·`LINK`). Đã xoá cột dư + format lại bằng `resetLayoutAll()`; Queue sắp ID giảm dần (mới nhất trên đầu).
+- **Dashboard v21 (Apple HIG)**: tokens sáng/tối, tab bar nổi mobile có icon, segmented filter, sort = header cột (`aria-sort`) + popover "Sắp xếp" (chiều theo loại cột: Thấp→Cao/Cao→Thấp · Cũ→Mới/Mới→Cũ · A→Z/Z→A), live region. Deploy web app **v23**, GitHub Pages `docs/dashboard.html` cập nhật.
+- **Thống kê thật** (Chrome Huy Hoàng 9333, 2 subagent `thong-ke` chạy `scripts/measure-reels.js`): 20 page → 29 reel, ghi `Stats` ID 324–352 (mốc 12:08:31), `Reel` VIEW khớp 29/29 (Reel 1: 50→63). Page 18 Osuna Gregg 0 reel (cần kiểm lại).
+- **Gắn link thật (UI)**: reel 1 page 1 Eldridge Bradley (Story 1) và reel 16 page 8 Roxanne Solorio (Story 8 — Story 8 được trigger tạo tự động lúc 12:29:15→12:29:52 sau khi xếp Queue #4 lúc 12:26:42). Comment hiện dưới tên page + link; `Reel!E2=TRUE`, `Reel!E17=TRUE`, `G=✅`.
+- **Agents/skills**: MMO-v2 có agents `thong-ke`, `gan-link`, `reup`, `tim-story`; skills `thong-ke-ui`, `gan-link-ui`, `reup-video`, `tim-story` (copy MMO v1); **đã xoá skill `tao-truyen`** (tạo truyện auto). Rule mới `rules/sheet-mcp.md`. Viết lại `LESSON.md` gọn + tạo `DAY.md`.
+- **MCP**: bỏ `gpmlogin` khỏi global; project `.opencode/opencode.jsonc` có `sheets` + `matelogin-mcp`; via: thống kê = Huy Hoàng (Chrome profile "Work" = `Profile 1`, `MMO\data\chrome-auto`, CDP 9333), via clone MateLogin chỉ gắn link.
+
+### Lỗi gặp & xử lý
+| # | Lỗi | Nguyên nhân | Xử lý |
+|---|---|---|---|
+| 1 | Migrate Sheet bằng `POST values/{range}` → HTTP 400, 5 tab trắng | `POST` không phải lệnh ghi | Khôi phục từ `tempt/backup-v3/`, ghi lại bằng `PUT`; backup trước khi clear |
+| 2 | Bỏ cột xong format vỡ (width/CF/validation lệch cột), còn cột dư | Chỉ ghi header mới, không chạy lại layout; cột cũ còn width/border | Sửa `SheetSchema` + gọi `resetLayoutAll()` (tạm mở action admin trong `Dashboard.gs` rồi gỡ) + `deleteDimension COLUMNS` cột dư |
+| 3 | Mở Chrome `--profile-directory=Profile 1` ra profile trống ("Your Chrome") | PowerShell `Start-Process -ArgumentList` dạng mảng tách tham số có dấu cách | Truyền 1 chuỗi có quote `'--profile-directory="Profile 1"'`; kiểm tra `Network\Cookies` bị khoá |
+| 4 | Dùng MateLogin navigate/visit để thử đo view → **die via** | Đụng FB trên profile via clone khi chưa được phép | Không bao giờ tự navigate/test profile via; thống kê chỉ dùng Chrome Huy Hoàng 9333 |
+| 5 | URL `facebook.com/<PAGE_ID>/reels/` báo "Trang này không hiển thị" | `Page.PAGE_ID` sheet là id cũ (Business), FB redirect sang id mới | Dùng `facebook.com/profile.php?id=<PAGE_ID>&sk=reels_tab` |
+| 6 | `Input.insertText` vào ô comment chỉ ra 1 ký tự | Chưa focus contenteditable | `el.focus()` trước rồi `Input.insertText`, kiểm `innerText.length === comment.length` |
+| 7 | Đổi danh tính page xong FB nhảy sang reel feed khác | Hành vi FB | `Page.navigate` lại URL reel; dialog "Trang & trang cá nhân của bạn" phải bấm `div[role=button]` chứa tên page |
+| 8 | Queue #4 nằm cuối (3,1,4) | Thêm bằng MCP `update-cells` ghi dòng trống cuối | Sắp lại 4,3,1; rule: chèn dòng 2 + ghi lại cả khối |
+| 9 | Trigger chạy chậm/lỗi nếu đọc cả tab Story (prompt nặng) | `readObjects('Story')` đọc 11 cột dài | Job LINK dùng `storyLinkMap()` chỉ đọc cột A + J; `queueBrief()` đọc A–E |
+| 10 | Dashboard "nhìn lỏ", nút ↑↓ tách rời bị anh chê | UX sort cũ | Sort v21: header sortable + popover + segmented chiều gọi tên theo loại cột |
+
+### Việc còn treo
+- **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần (2 bộ chương) — chờ anh sửa doc.
+- **Page 18 Osuna Gregg**: 0 reel khi đo — cần xem lại (page ẩn reel/bị chặn?).
+- **Reup**: mới có rule/skill/agent, **chưa chạy thật**; cần test dry 1 page.
+- **Skill `tim-story`**: scripts còn phụ thuộc bridge/sheet-bg của MMO — cần adapt sang HOANGSHEET + CDP 9333.
+- Chưa test luồng trigger tạo job LINK thật (hiện chưa có reel nào > 5.000 view).

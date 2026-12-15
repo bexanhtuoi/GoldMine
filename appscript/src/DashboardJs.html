@@ -25,6 +25,7 @@
 
   var JOB_LABEL = {
     STORY: 'Tạo truyện',
+    LINK: 'Gắn link',
     SETUP: 'Khởi tạo'
   };
 
@@ -363,7 +364,8 @@
       ['Story có link', s.storyLinked + ' / ' + s.storyCount, ''],
       ['Reel đã gắn link', s.reelLinked + ' / ' + s.reelCount, ''],
       ['Reel có view', s.reelWithViews + ' / ' + s.reelCount, ''],
-      ['Queue chờ', s.queueStoryPending, ''],
+      ['Queue STORY chờ', s.queueStoryPending, ''],
+      ['Queue LINK chờ', s.queueLinkPending || 0, ''],
       ['Lỗi 24h', s.queueError24h ? (s.queueError24h + ' việc') : '0', s.queueError24h > 0 ? 'is-err' : ''],
       ['Hạn mức hôm nay', d.quota.usedMinutes + ' / ' + d.quota.totalMinutes + ' phút', '']
     ];
