@@ -336,6 +336,19 @@
     - Không comment lại reel đã `LINKED=TRUE` (reel 2 của page 1 đã gắn từ trước).
 153. **Agents mang từ MMO về** (adapt v3c): `.opencode/agents/thong-ke.md` (có sẵn) · `gan-link.md` (mới — comment 1 lần, đọc lại, trả JSON) · `reup.md` (có sẵn) · `tim-story.md` (mới — săn story UI; schema ghi Story chờ anh chốt). MMO gốc còn `thong-ke-gan-link.md` (gộp) nhưng tách riêng như trên cho gọn.
 
+## 25. Sort UI v21 + test gắn link page 8 (15/12/2026)
+
+154. **Dashboard v21 — sort hiện đại** (tham khảo: Chrome Modern Web Guidance `sortable-table`, SaaS UI filtering/sorting 2026, Keystone UI, Carbon data table, Envydesign sort control):
+    - **Header cột**: `role="button"` + `tabindex="0"` + `aria-label="Sắp xếp theo X"` + nhãn `aria-sort` khi đang sort; mũi tên `↕` mờ hiện khi hover, `↑/↓` accent khi cột đang sort, cột đang sort tô `accent-text`. Bấm header toggle chiều; Enter/Space cũng chạy.
+    - **Bỏ hẳn nút ↑/↓ và select cũ**: thay bằng nút **"Sắp xếp · <field> · <hướng>"** mở **popover menu**: tiêu đề "SẮP XẾP THEO", danh sách field (`role="menuitemradio"` + dấu ✓), kẻ phân cách, **segmented 2 chiều đặt tên theo loại cột** (số: Thấp→Cao/Cao→Thấp · ngày: Cũ→Mới/Mới→Cũ · chữ: A→Z/Z→A). Đổi field → chiều mặc định theo `DESC_KEYS`; đổi chiều → áp ngay. Đóng khi click ngoài / Escape; khi mở tự focus option đang chọn.
+    - Thêm live region `#sortStatus` (`aria-live="polite"`) báo "Đã sắp xếp theo …". Deploy v21, `docs/dashboard.html` 77 KB; đã soi ảnh menu mở ở desktop + mobile (ổn).
+155. ✅ **Gắn link page 8 (reel 1671205261373450, view 3) — Story 8 tạo tự động**:
+    - Story 8 chưa có LINK → thêm Queue #4 `STORY 8 PENDING` lúc 12:26:42 → trigger chạy 12:29:15–12:29:52 (DONE ~37s) → `Story!J` có link `.../my-ex-husband-didnt-recognize-his-own-twin-sons-then-the-championship-recording-played`. (Trigger chạy trong ~3 phút sau khi xếp queue.)
+    - **Đổi danh tính page**: menu tài khoản → "Xem tất cả trang cá nhân" → dialog "Trang & trang cá nhân của bạn" → **phải bấm đúng `div[role="button"]` chứa tên page** (width>300) — bấm text/span bên trong không ăn. Chọn xong FB về `/reel/` trống → `Page.navigate` lại URL reel.
+    - Panel bình luận page 8 mặc định **đóng** → phải bấm icon `[aria-label="Bình luận"]` trên thanh action (x≈1201, y≈776). Composer aria `Bình luận dưới tên Roxanne Solorio`.
+    - ⚠️ `Input.insertText` lần đầu chỉ ra len=1 (chưa focus) → phải `el.focus()` (hoặc click) rồi `Input.insertText`, kiểm `innerText.length === COMMENT.length` (297) mới bấm gửi; nút gửi `aria-label="Đăng bình luận"`. Sau ~7s comment hiện dưới tên **Roxanne Solorio** + link (ảnh `tempt/reel8-after.png`).
+    - Sheet: `Reel!E17 = TRUE` → đọc lại `G=✅`, `F=12:08:31` (Reel ID 16 nằm dòng 17: `row = ID + 1` nếu ID liền mạch).
+
 
 
 

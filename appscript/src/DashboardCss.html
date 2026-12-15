@@ -275,11 +275,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-bottom: 0.5px solid var(--line);
   white-space: nowrap;
 }
-.th { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.th.sortable { cursor: pointer; }
+.th { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
+.th.right { justify-content: flex-end; }
+.th.sortable { cursor: pointer; border-radius: 6px; }
 .th.sortable:hover { color: var(--ink); }
-.th.right { text-align: right; }
-.arrow { margin-left: 3px; font-size: 10px; }
+.th.sortable:hover .arrow { opacity: 0.55; }
+.th.sortable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.th.is-sorted { color: var(--accent-text); }
+.th.is-sorted .arrow { opacity: 1; color: var(--accent); font-weight: 700; }
+.arrow { margin-left: 1px; font-size: 10.5px; opacity: 0; transition: opacity 0.12s ease; }
+.th.is-sorted .arrow { opacity: 1; }
 .tr { min-height: 48px; padding-top: 8px; padding-bottom: 8px; border-bottom: 0.5px solid var(--line); }
 .tr:last-child { border-bottom: 0; }
 .tr:hover { background: var(--fill-2); }
@@ -428,27 +433,85 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .search input::placeholder { color: var(--ink-2); }
 .search input:focus { outline: 2px solid var(--accent); outline-offset: 0; background: var(--surface); }
-.sortbox { display: flex; align-items: center; flex: 0 0 auto; }
-.sortbox select {
+.sortwrap { position: relative; flex: 0 0 auto; }
+.sortbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   min-height: 44px;
-  max-width: 100%;
-  padding: 0 34px 0 14px;
+  padding: 0 12px 0 14px;
   border: 0;
   border-radius: 12px;
-  background-color: var(--surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 12px;
+  background: var(--surface);
   color: var(--ink);
-  font: inherit;
   font-size: 15px;
   font-weight: 500;
   box-shadow: var(--shadow-sm);
-  -webkit-appearance: none;
-  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.sortbtn:hover { background: var(--fill-2); }
+.sortbtn > svg { width: 17px; height: 17px; flex: none; color: var(--ink-2); }
+.sortbtn > svg:last-child { width: 13px; height: 13px; }
+.sortbtn-lbl { color: var(--ink-2); font-weight: 400; }
+.sortbtn-val { font-weight: 600; white-space: nowrap; }
+
+.sortmenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  width: 248px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 0 0 0.5px var(--line);
+  -webkit-backdrop-filter: saturate(180%);
+  backdrop-filter: saturate(180%);
+}
+.sortmenu-title {
+  padding: 6px 10px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.sortfields { display: flex; flex-direction: column; gap: 1px; max-height: 280px; overflow-y: auto; }
+.sortoption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
   cursor: pointer;
 }
+.sortoption:hover { background: var(--fill-2); }
+.sortoption.is-active { color: var(--accent-text); font-weight: 600; }
+.sortoption svg { width: 17px; height: 17px; flex: none; color: var(--accent); }
+.sortmenu-sep { height: 0.5px; margin: 6px 6px; background: var(--line); }
+.sortdir { display: flex; gap: 2px; margin: 0 2px 2px; padding: 2px; border-radius: 10px; background: var(--segment-track); }
+.sortdir-btn {
+  flex: 1 1 0;
+  min-height: 34px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sortdir-btn.is-active { background: var(--segment-selected); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 
 /* ===== Trạng thái tải / lỗi ===== */
 
@@ -542,8 +605,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
   .tools { gap: 8px; margin-bottom: 10px; }
   .search { flex: 1 1 100%; }
-  .sortbox { width: 100%; }
-  .sortbox select { width: 100%; flex: 1; min-width: 0; }
+  .sortwrap { width: 100%; }
+  .sortbtn { width: 100%; }
+  .sortbtn-val { margin-left: auto; }
+  .sortmenu { left: 0; right: 0; width: auto; }
+}
+
+/* ===== Tiện ích ===== */
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ===== Giảm chuyển động / giảm trong suốt / tăng tương phản ===== */

@@ -30,6 +30,9 @@
 
   var EXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M9 7h8v8"></path></svg>';
   var SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>';
+  var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>';
+  var SORT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14"></path><path d="m4.5 8.5 3.5-3.5 3.5 3.5"></path><path d="M16 19V5"></path><path d="m12.5 15.5 3.5 3.5 3.5-3.5"></path></svg>';
+  var CHEVRON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>';
 
   var state = {
     data: null,
@@ -37,6 +40,7 @@
     loading: false,
     loadedAt: 0,
     sorts: {},
+    sortLabels: {},
     filters: {},
     limits: {},
     search: {}
@@ -170,12 +174,13 @@
     if (!rows.length) return '<div class="empty">' + esc(config.empty || 'Không có dữ liệu') + '</div>';
 
     var head = cols.map(function (col) {
-      var cls = 'th' + (col.align === 'right' ? ' right' : '') + (col.sortable ? ' sortable' : '');
-      var arrow = '';
-      if (col.sortable && config.sort && config.sort.key === col.key) {
-        arrow = '<span class="arrow">' + (config.sort.dir === 'desc' ? '↓' : '↑') + '</span>';
-      }
-      return '<div class="' + cls + '"' + (col.sortable ? ' data-sort="' + esc(col.key) + '"' : '') + '>' + esc(col.label) + arrow + '</div>';
+      var isSorted = col.sortable && config.sort && config.sort.key === col.key;
+      var cls = 'th' + (col.align === 'right' ? ' right' : '') + (col.sortable ? ' sortable' : '') + (isSorted ? ' is-sorted' : '');
+      var arrow = col.sortable ? '<span class="arrow" aria-hidden="true">' + (isSorted ? (config.sort.dir === 'desc' ? '↓' : '↑') : '↕') + '</span>' : '';
+      var attrs = col.sortable
+        ? ' data-sort="' + esc(col.key) + '" role="button" tabindex="0" aria-label="Sắp xếp theo ' + esc(col.label || col.key) + '"' + (isSorted ? ' aria-sort="' + (config.sort.dir === 'desc' ? 'descending' : 'ascending') + '"' : '')
+        : '';
+      return '<div class="' + cls + '"' + attrs + '>' + esc(col.label) + arrow + '</div>';
     }).join('');
 
     var body = rows.map(function (row) {
@@ -199,22 +204,69 @@
     }).join('') + '</div>';
   }
 
+  /** Loại dữ liệu của cột để đặt tên chiều sắp xếp theo ngôn ngữ người dùng */
+  function sortKind(key) {
+    if (['id', 'storyId', 'reels', 'view', 'attempts'].indexOf(key) >= 0) return 'num';
+    if (['at', 'time', 'lastStatsAt'].indexOf(key) >= 0) return 'date';
+    return 'text';
+  }
+
+  function dirWord(kind, dir) {
+    if (kind === 'num') return dir === 'desc' ? 'Cao → Thấp' : 'Thấp → Cao';
+    if (kind === 'date') return dir === 'desc' ? 'Mới → Cũ' : 'Cũ → Mới';
+    return dir === 'desc' ? 'Z → A' : 'A → Z';
+  }
+
+  function sortLabelOf(tab, key) {
+    var labels = state.sortLabels[tab] || {};
+    return labels[key] || key;
+  }
+
+  function announceSort() {
+    var el = document.getElementById('sortStatus');
+    if (!el) return;
+    var sort = tabSort(state.tab);
+    el.textContent = 'Đã sắp xếp theo ' + sortLabelOf(state.tab, sort.key) + ', ' + dirWord(sortKind(sort.key), sort.dir);
+  }
+
   function toolsHtml(tab, cols, placeholder) {
     var sort = tabSort(tab);
     var q = state.search[tab] || '';
+    var sortables = cols.filter(function (col) { return col.sortable; });
 
-    var options = cols.filter(function (col) { return col.sortable; }).map(function (col) {
-      var label = col.label || col.key;
-      return '<option value="' + esc(col.key + '|asc') + '"' + (col.key === sort.key && sort.dir === 'asc' ? ' selected' : '') + '>' + esc(label) + ' · tăng dần</option>' +
-        '<option value="' + esc(col.key + '|desc') + '"' + (col.key === sort.key && sort.dir === 'desc' ? ' selected' : '') + '>' + esc(label) + ' · giảm dần</option>';
+    var labels = {};
+    sortables.forEach(function (col) { labels[col.key] = col.label || col.key; });
+    state.sortLabels[tab] = labels;
+
+    var curLabel = sortLabelOf(tab, sort.key);
+    var kind = sortKind(sort.key);
+    var btnVal = curLabel + ' · ' + dirWord(kind, sort.dir);
+
+    var fields = sortables.map(function (col) {
+      var on = col.key === sort.key;
+      return '<button type="button" class="sortoption' + (on ? ' is-active' : '') + '" role="menuitemradio" aria-checked="' + (on ? 'true' : 'false') + '" data-sortfield="' + esc(col.key) + '">' +
+        '<span>' + esc(col.label || col.key) + '</span>' + (on ? CHECK_SVG : '') + '</button>';
+    }).join('');
+
+    var dirs = ['asc', 'desc'].map(function (dir) {
+      var on = sort.dir === dir;
+      return '<button type="button" class="sortdir-btn' + (on ? ' is-active' : '') + '" data-setdir="' + dir + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(dirWord(kind, dir)) + '</button>';
     }).join('');
 
     return '<div class="tools">' +
       '<div class="search">' + SEARCH_SVG +
         '<input type="search" data-search="' + esc(tab) + '" placeholder="' + esc(placeholder) + '" value="' + esc(q) + '" autocomplete="off" spellcheck="false" aria-label="Tìm kiếm">' +
       '</div>' +
-      '<div class="sortbox">' +
-        '<select data-sortkey="' + esc(tab) + '" aria-label="Sắp xếp">' + options + '</select>' +
+      '<div class="sortwrap">' +
+        '<button type="button" class="sortbtn" data-sortbtn="' + esc(tab) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Sắp xếp: ' + esc(curLabel) + ', ' + esc(dirWord(kind, sort.dir)) + '">' +
+          SORT_SVG + '<span class="sortbtn-lbl">Sắp xếp</span><span class="sortbtn-val">' + esc(btnVal) + '</span>' + CHEVRON_SVG +
+        '</button>' +
+        '<div class="sortmenu" role="menu" aria-label="Sắp xếp" data-sortmenu="' + esc(tab) + '" hidden>' +
+          '<div class="sortmenu-title">Sắp xếp theo</div>' +
+          '<div class="sortfields">' + fields + '</div>' +
+          '<div class="sortmenu-sep"></div>' +
+          '<div class="sortdir" role="group" aria-label="Chiều sắp xếp">' + dirs + '</div>' +
+        '</div>' +
       '</div>' +
     '</div>';
   }
@@ -804,15 +856,54 @@
       });
     }
 
-    var select = host.querySelector('[data-sortkey]');
-    if (select) {
-      select.addEventListener('change', function () {
-        var parts = String(select.value || '').split('|');
-        var sort = tabSort(state.tab);
-        sort.key = parts[0];
-        sort.dir = parts[1] === 'desc' ? 'desc' : 'asc';
-        render();
+    var sortBtn = host.querySelector('[data-sortbtn]');
+    var sortMenu = host.querySelector('[data-sortmenu]');
+    if (sortBtn && sortMenu) {
+      sortBtn.addEventListener('click', function (evt) {
+        evt.stopPropagation();
+        var open = !sortMenu.hidden;
+        sortMenu.hidden = open;
+        sortBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        if (!open) {
+          var first = sortMenu.querySelector('.sortoption.is-active') || sortMenu.querySelector('[data-sortfield]');
+          if (first) first.focus();
+        }
       });
+
+      var fieldBtns = sortMenu.querySelectorAll('[data-sortfield]');
+      for (var f = 0; f < fieldBtns.length; f++) {
+        fieldBtns[f].addEventListener('click', function () {
+          var key = this.getAttribute('data-sortfield');
+          var sort = tabSort(state.tab);
+          if (sort.key !== key) {
+            sort.key = key;
+            sort.dir = DESC_KEYS.indexOf(key) >= 0 ? 'desc' : 'asc';
+          }
+          announceSort();
+          render();
+        });
+      }
+
+      var dirBtns = sortMenu.querySelectorAll('[data-setdir]');
+      for (var d = 0; d < dirBtns.length; d++) {
+        dirBtns[d].addEventListener('click', function () {
+          tabSort(state.tab).dir = this.getAttribute('data-setdir');
+          announceSort();
+          render();
+        });
+      }
+    }
+  }
+
+  function closeSortMenus(exceptWrap) {
+    var menus = document.querySelectorAll('.sortmenu');
+    for (var i = 0; i < menus.length; i++) {
+      var menu = menus[i];
+      if (menu.hidden) continue;
+      if (exceptWrap && menu.parentElement === exceptWrap) continue;
+      menu.hidden = true;
+      var btn = menu.parentElement.querySelector('[data-sortbtn]');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     }
   }
 
@@ -832,7 +923,13 @@
           sort.dir = DESC_KEYS.indexOf(key) >= 0 ? 'desc' : 'asc';
         }
 
+        announceSort();
         render();
+      });
+      ths[i].addEventListener('keydown', function (evt) {
+        if (evt.key !== 'Enter' && evt.key !== ' ') return;
+        evt.preventDefault();
+        this.click();
       });
     }
 
@@ -1045,6 +1142,20 @@
     state.tab = hashTab();
 
     document.getElementById('refreshBtn').addEventListener('click', load);
+
+    document.addEventListener('click', function (evt) {
+      var wrap = evt.target && evt.target.closest ? evt.target.closest('.sortwrap') : null;
+      closeSortMenus(wrap);
+    });
+
+    document.addEventListener('keydown', function (evt) {
+      if (evt.key !== 'Escape') return;
+      var openMenu = document.querySelector('.sortmenu:not([hidden])');
+      if (!openMenu) return;
+      var btn = openMenu.parentElement.querySelector('[data-sortbtn]');
+      closeSortMenus(null);
+      if (btn) btn.focus();
+    });
 
     document.getElementById('nav').addEventListener('click', function (event) {
       var btn = event.target.closest('.nav-item');

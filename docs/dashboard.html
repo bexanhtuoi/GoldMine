@@ -289,11 +289,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-bottom: 0.5px solid var(--line);
   white-space: nowrap;
 }
-.th { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.th.sortable { cursor: pointer; }
+.th { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
+.th.right { justify-content: flex-end; }
+.th.sortable { cursor: pointer; border-radius: 6px; }
 .th.sortable:hover { color: var(--ink); }
-.th.right { text-align: right; }
-.arrow { margin-left: 3px; font-size: 10px; }
+.th.sortable:hover .arrow { opacity: 0.55; }
+.th.sortable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.th.is-sorted { color: var(--accent-text); }
+.th.is-sorted .arrow { opacity: 1; color: var(--accent); font-weight: 700; }
+.arrow { margin-left: 1px; font-size: 10.5px; opacity: 0; transition: opacity 0.12s ease; }
+.th.is-sorted .arrow { opacity: 1; }
 .tr { min-height: 48px; padding-top: 8px; padding-bottom: 8px; border-bottom: 0.5px solid var(--line); }
 .tr:last-child { border-bottom: 0; }
 .tr:hover { background: var(--fill-2); }
@@ -442,27 +447,85 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .search input::placeholder { color: var(--ink-2); }
 .search input:focus { outline: 2px solid var(--accent); outline-offset: 0; background: var(--surface); }
-.sortbox { display: flex; align-items: center; flex: 0 0 auto; }
-.sortbox select {
+.sortwrap { position: relative; flex: 0 0 auto; }
+.sortbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   min-height: 44px;
-  max-width: 100%;
-  padding: 0 34px 0 14px;
+  padding: 0 12px 0 14px;
   border: 0;
   border-radius: 12px;
-  background-color: var(--surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 12px;
+  background: var(--surface);
   color: var(--ink);
-  font: inherit;
   font-size: 15px;
   font-weight: 500;
   box-shadow: var(--shadow-sm);
-  -webkit-appearance: none;
-  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.sortbtn:hover { background: var(--fill-2); }
+.sortbtn > svg { width: 17px; height: 17px; flex: none; color: var(--ink-2); }
+.sortbtn > svg:last-child { width: 13px; height: 13px; }
+.sortbtn-lbl { color: var(--ink-2); font-weight: 400; }
+.sortbtn-val { font-weight: 600; white-space: nowrap; }
+
+.sortmenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  width: 248px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 0 0 0.5px var(--line);
+  -webkit-backdrop-filter: saturate(180%);
+  backdrop-filter: saturate(180%);
+}
+.sortmenu-title {
+  padding: 6px 10px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.sortfields { display: flex; flex-direction: column; gap: 1px; max-height: 280px; overflow-y: auto; }
+.sortoption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
   cursor: pointer;
 }
+.sortoption:hover { background: var(--fill-2); }
+.sortoption.is-active { color: var(--accent-text); font-weight: 600; }
+.sortoption svg { width: 17px; height: 17px; flex: none; color: var(--accent); }
+.sortmenu-sep { height: 0.5px; margin: 6px 6px; background: var(--line); }
+.sortdir { display: flex; gap: 2px; margin: 0 2px 2px; padding: 2px; border-radius: 10px; background: var(--segment-track); }
+.sortdir-btn {
+  flex: 1 1 0;
+  min-height: 34px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sortdir-btn.is-active { background: var(--segment-selected); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 
 /* ===== Trạng thái tải / lỗi ===== */
 
@@ -556,8 +619,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
   .tools { gap: 8px; margin-bottom: 10px; }
   .search { flex: 1 1 100%; }
-  .sortbox { width: 100%; }
-  .sortbox select { width: 100%; flex: 1; min-width: 0; }
+  .sortwrap { width: 100%; }
+  .sortbtn { width: 100%; }
+  .sortbtn-val { margin-left: auto; }
+  .sortmenu { left: 0; right: 0; width: auto; }
+}
+
+/* ===== Tiện ích ===== */
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ===== Giảm chuyển động / giảm trong suốt / tăng tương phản ===== */
@@ -620,6 +699,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
       </div>
     </main>
   </div>
+  <div id="sortStatus" class="visually-hidden" role="status" aria-live="polite"></div>
   <script>
 /* Bản GitHub Pages: thay google.script.run bằng fetch tới web app Apps Script (CORS *). */
 window.__DASH_ENDPOINT__ = "https://script.google.com/macros/s/AKfycbyDdiiQFXG75pvUzoFxQzyhwbr3P0CDwcH4OWbBViPXJBnX-3BZhSyczVN3UH96BvTypw/exec";
@@ -678,6 +758,9 @@ window.google = { script: { run: (function () {
 
   var EXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M9 7h8v8"></path></svg>';
   var SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>';
+  var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>';
+  var SORT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14"></path><path d="m4.5 8.5 3.5-3.5 3.5 3.5"></path><path d="M16 19V5"></path><path d="m12.5 15.5 3.5 3.5 3.5-3.5"></path></svg>';
+  var CHEVRON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>';
 
   var state = {
     data: null,
@@ -685,6 +768,7 @@ window.google = { script: { run: (function () {
     loading: false,
     loadedAt: 0,
     sorts: {},
+    sortLabels: {},
     filters: {},
     limits: {},
     search: {}
@@ -818,12 +902,13 @@ window.google = { script: { run: (function () {
     if (!rows.length) return '<div class="empty">' + esc(config.empty || 'Không có dữ liệu') + '</div>';
 
     var head = cols.map(function (col) {
-      var cls = 'th' + (col.align === 'right' ? ' right' : '') + (col.sortable ? ' sortable' : '');
-      var arrow = '';
-      if (col.sortable && config.sort && config.sort.key === col.key) {
-        arrow = '<span class="arrow">' + (config.sort.dir === 'desc' ? '↓' : '↑') + '</span>';
-      }
-      return '<div class="' + cls + '"' + (col.sortable ? ' data-sort="' + esc(col.key) + '"' : '') + '>' + esc(col.label) + arrow + '</div>';
+      var isSorted = col.sortable && config.sort && config.sort.key === col.key;
+      var cls = 'th' + (col.align === 'right' ? ' right' : '') + (col.sortable ? ' sortable' : '') + (isSorted ? ' is-sorted' : '');
+      var arrow = col.sortable ? '<span class="arrow" aria-hidden="true">' + (isSorted ? (config.sort.dir === 'desc' ? '↓' : '↑') : '↕') + '</span>' : '';
+      var attrs = col.sortable
+        ? ' data-sort="' + esc(col.key) + '" role="button" tabindex="0" aria-label="Sắp xếp theo ' + esc(col.label || col.key) + '"' + (isSorted ? ' aria-sort="' + (config.sort.dir === 'desc' ? 'descending' : 'ascending') + '"' : '')
+        : '';
+      return '<div class="' + cls + '"' + attrs + '>' + esc(col.label) + arrow + '</div>';
     }).join('');
 
     var body = rows.map(function (row) {
@@ -847,22 +932,69 @@ window.google = { script: { run: (function () {
     }).join('') + '</div>';
   }
 
+  /** Loại dữ liệu của cột để đặt tên chiều sắp xếp theo ngôn ngữ người dùng */
+  function sortKind(key) {
+    if (['id', 'storyId', 'reels', 'view', 'attempts'].indexOf(key) >= 0) return 'num';
+    if (['at', 'time', 'lastStatsAt'].indexOf(key) >= 0) return 'date';
+    return 'text';
+  }
+
+  function dirWord(kind, dir) {
+    if (kind === 'num') return dir === 'desc' ? 'Cao → Thấp' : 'Thấp → Cao';
+    if (kind === 'date') return dir === 'desc' ? 'Mới → Cũ' : 'Cũ → Mới';
+    return dir === 'desc' ? 'Z → A' : 'A → Z';
+  }
+
+  function sortLabelOf(tab, key) {
+    var labels = state.sortLabels[tab] || {};
+    return labels[key] || key;
+  }
+
+  function announceSort() {
+    var el = document.getElementById('sortStatus');
+    if (!el) return;
+    var sort = tabSort(state.tab);
+    el.textContent = 'Đã sắp xếp theo ' + sortLabelOf(state.tab, sort.key) + ', ' + dirWord(sortKind(sort.key), sort.dir);
+  }
+
   function toolsHtml(tab, cols, placeholder) {
     var sort = tabSort(tab);
     var q = state.search[tab] || '';
+    var sortables = cols.filter(function (col) { return col.sortable; });
 
-    var options = cols.filter(function (col) { return col.sortable; }).map(function (col) {
-      var label = col.label || col.key;
-      return '<option value="' + esc(col.key + '|asc') + '"' + (col.key === sort.key && sort.dir === 'asc' ? ' selected' : '') + '>' + esc(label) + ' · tăng dần</option>' +
-        '<option value="' + esc(col.key + '|desc') + '"' + (col.key === sort.key && sort.dir === 'desc' ? ' selected' : '') + '>' + esc(label) + ' · giảm dần</option>';
+    var labels = {};
+    sortables.forEach(function (col) { labels[col.key] = col.label || col.key; });
+    state.sortLabels[tab] = labels;
+
+    var curLabel = sortLabelOf(tab, sort.key);
+    var kind = sortKind(sort.key);
+    var btnVal = curLabel + ' · ' + dirWord(kind, sort.dir);
+
+    var fields = sortables.map(function (col) {
+      var on = col.key === sort.key;
+      return '<button type="button" class="sortoption' + (on ? ' is-active' : '') + '" role="menuitemradio" aria-checked="' + (on ? 'true' : 'false') + '" data-sortfield="' + esc(col.key) + '">' +
+        '<span>' + esc(col.label || col.key) + '</span>' + (on ? CHECK_SVG : '') + '</button>';
+    }).join('');
+
+    var dirs = ['asc', 'desc'].map(function (dir) {
+      var on = sort.dir === dir;
+      return '<button type="button" class="sortdir-btn' + (on ? ' is-active' : '') + '" data-setdir="' + dir + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(dirWord(kind, dir)) + '</button>';
     }).join('');
 
     return '<div class="tools">' +
       '<div class="search">' + SEARCH_SVG +
         '<input type="search" data-search="' + esc(tab) + '" placeholder="' + esc(placeholder) + '" value="' + esc(q) + '" autocomplete="off" spellcheck="false" aria-label="Tìm kiếm">' +
       '</div>' +
-      '<div class="sortbox">' +
-        '<select data-sortkey="' + esc(tab) + '" aria-label="Sắp xếp">' + options + '</select>' +
+      '<div class="sortwrap">' +
+        '<button type="button" class="sortbtn" data-sortbtn="' + esc(tab) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Sắp xếp: ' + esc(curLabel) + ', ' + esc(dirWord(kind, sort.dir)) + '">' +
+          SORT_SVG + '<span class="sortbtn-lbl">Sắp xếp</span><span class="sortbtn-val">' + esc(btnVal) + '</span>' + CHEVRON_SVG +
+        '</button>' +
+        '<div class="sortmenu" role="menu" aria-label="Sắp xếp" data-sortmenu="' + esc(tab) + '" hidden>' +
+          '<div class="sortmenu-title">Sắp xếp theo</div>' +
+          '<div class="sortfields">' + fields + '</div>' +
+          '<div class="sortmenu-sep"></div>' +
+          '<div class="sortdir" role="group" aria-label="Chiều sắp xếp">' + dirs + '</div>' +
+        '</div>' +
       '</div>' +
     '</div>';
   }
@@ -1452,15 +1584,54 @@ window.google = { script: { run: (function () {
       });
     }
 
-    var select = host.querySelector('[data-sortkey]');
-    if (select) {
-      select.addEventListener('change', function () {
-        var parts = String(select.value || '').split('|');
-        var sort = tabSort(state.tab);
-        sort.key = parts[0];
-        sort.dir = parts[1] === 'desc' ? 'desc' : 'asc';
-        render();
+    var sortBtn = host.querySelector('[data-sortbtn]');
+    var sortMenu = host.querySelector('[data-sortmenu]');
+    if (sortBtn && sortMenu) {
+      sortBtn.addEventListener('click', function (evt) {
+        evt.stopPropagation();
+        var open = !sortMenu.hidden;
+        sortMenu.hidden = open;
+        sortBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        if (!open) {
+          var first = sortMenu.querySelector('.sortoption.is-active') || sortMenu.querySelector('[data-sortfield]');
+          if (first) first.focus();
+        }
       });
+
+      var fieldBtns = sortMenu.querySelectorAll('[data-sortfield]');
+      for (var f = 0; f < fieldBtns.length; f++) {
+        fieldBtns[f].addEventListener('click', function () {
+          var key = this.getAttribute('data-sortfield');
+          var sort = tabSort(state.tab);
+          if (sort.key !== key) {
+            sort.key = key;
+            sort.dir = DESC_KEYS.indexOf(key) >= 0 ? 'desc' : 'asc';
+          }
+          announceSort();
+          render();
+        });
+      }
+
+      var dirBtns = sortMenu.querySelectorAll('[data-setdir]');
+      for (var d = 0; d < dirBtns.length; d++) {
+        dirBtns[d].addEventListener('click', function () {
+          tabSort(state.tab).dir = this.getAttribute('data-setdir');
+          announceSort();
+          render();
+        });
+      }
+    }
+  }
+
+  function closeSortMenus(exceptWrap) {
+    var menus = document.querySelectorAll('.sortmenu');
+    for (var i = 0; i < menus.length; i++) {
+      var menu = menus[i];
+      if (menu.hidden) continue;
+      if (exceptWrap && menu.parentElement === exceptWrap) continue;
+      menu.hidden = true;
+      var btn = menu.parentElement.querySelector('[data-sortbtn]');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     }
   }
 
@@ -1480,7 +1651,13 @@ window.google = { script: { run: (function () {
           sort.dir = DESC_KEYS.indexOf(key) >= 0 ? 'desc' : 'asc';
         }
 
+        announceSort();
         render();
+      });
+      ths[i].addEventListener('keydown', function (evt) {
+        if (evt.key !== 'Enter' && evt.key !== ' ') return;
+        evt.preventDefault();
+        this.click();
       });
     }
 
@@ -1693,6 +1870,20 @@ window.google = { script: { run: (function () {
     state.tab = hashTab();
 
     document.getElementById('refreshBtn').addEventListener('click', load);
+
+    document.addEventListener('click', function (evt) {
+      var wrap = evt.target && evt.target.closest ? evt.target.closest('.sortwrap') : null;
+      closeSortMenus(wrap);
+    });
+
+    document.addEventListener('keydown', function (evt) {
+      if (evt.key !== 'Escape') return;
+      var openMenu = document.querySelector('.sortmenu:not([hidden])');
+      if (!openMenu) return;
+      var btn = openMenu.parentElement.querySelector('[data-sortbtn]');
+      closeSortMenus(null);
+      if (btn) btn.focus();
+    });
 
     document.getElementById('nav').addEventListener('click', function (event) {
       var btn = event.target.closest('.nav-item');
