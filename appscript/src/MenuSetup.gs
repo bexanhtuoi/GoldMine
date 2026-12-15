@@ -15,13 +15,14 @@ function menuSetup() {
   if (!result) return;
 
   showResult('Khởi tạo Sheet', [
-    'Đã tạo 9 tab + thư mục Drive + format chuẩn.',
-    'Tiếp theo: nhập Via (cột TOKEN = tên key trong ENV).',
-    'Rồi bấm Thêm Page.'
+    'Đã tạo 7 tab: ENV, Config, Page, Story, Reel, Stats, Queue + thư mục Drive + format chuẩn.',
+    'Bí mật (IMAGE_API_KEY, TELEGRAM_*, CMS_TOKEN) nhập ở tab ENV.',
+    'Cấu hình ảnh/truyện/threshold sửa ở tab Config.',
+    'Reel.VIEW / LAST_STATIS_AT là công thức lấy từ Stats — xem README.'
   ]);
 }
 
-/** Cập nhật: thêm tab thiếu, map lại cột theo tên, format lại toàn bộ (gộp cả Format cũ) */
+/** Cập nhật: thêm tab thiếu, map lại cột theo tên, format lại toàn bộ */
 function menuUpdate() {
   const result = runWithLock('SETUP', function () {
     const created = ensureAllTabs();
@@ -42,13 +43,11 @@ function menuUpdate() {
   if (!result) return;
 
   showResult('Cập nhật', [
-    'Đã đồng bộ 9 tab: thêm tab thiếu · map cột theo tên · format lại toàn bộ.',
+    'Đã đồng bộ ' + Object.keys(TAB_HEADERS).length + ' tab: thêm tab thiếu · map cột theo tên · format lại toàn bộ.',
     result.created.length ? 'Tab mới tạo: ' + result.created.join(', ') : 'Không có tab nào cần tạo mới.',
     result.info,
     'STORY_ID đã điền: ' + result.migrated + ' page',
-    result.cleaned.length ? 'Chuẩn hoá định dạng: ' + result.cleaned.join(' · ') : 'Định dạng số/text đã chuẩn.',
-    'Cột chữ của Story đã chuyển sang CLIP + dòng về 24px nên không dài nữa.',
-    'Nếu màn hình vẫn như cũ: đóng hẳn tab rồi mở lại (Ctrl + R nhiều khi không vẽ lại chiều cao dòng).'
+    result.cleaned.length ? 'Chuẩn hoá định dạng: ' + result.cleaned.join(' · ') : 'Định dạng số/text đã chuẩn.'
   ]);
 }
 

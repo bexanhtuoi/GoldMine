@@ -1,16 +1,12 @@
 /**
- * TriggerService — quản lý hẹn giờ theo nhóm (queue/stats/link/cleanup/health/report):
- * cài, gỡ, trạng thái, chủ sở hữu từng nhóm, và bộ đếm hạn mức theo tài khoản.
- * Chỉ làm việc với ScriptApp + Properties, không chứa logic job.
+ * TriggerService — quản lý hẹn giờ theo nhóm:
+ *   queue 5 phút (STORY) · report 07:00 · cleanup 03:00
+ * Cài, gỡ, trạng thái, chủ sở hữu từng nhóm, và bộ đếm hạn mức theo tài khoản.
  */
 
-/** Cấu hình từng nhóm hẹn giờ — mỗi tài khoản có thể bật 1 nhóm để chia tải */
 const TRIGGER_SPECS = {
   queue: { handlers: ['runQueueTrigger'], minutes: 5, label: 'Queue 5 phút' },
-  stats: { handlers: ['enqueueStatsBatch'], hours: 2, minute: 5, label: 'Thống kê 2 giờ (:05)' },
-  link: { handlers: ['enqueueLinkBatch'], hours: 2, minute: 35, label: 'Gắn link 2 giờ (:35)' },
   cleanup: { handlers: ['runCleanupTrigger'], hour: 3, minute: 0, label: 'Dọn dữ liệu 03:00' },
-  health: { handlers: ['runHealthTrigger'], hour: 6, minute: 50, label: 'Kiểm tra 06:50' },
   report: { handlers: ['runDailyReport'], hour: 7, minute: 0, label: 'Báo cáo 07:00' }
 };
 
@@ -93,15 +89,9 @@ function triggerStatus() {
 
 /** Bật tất cả nhóm hẹn giờ từ popup */
 function enableAllScopes() {
-  ['queue', 'cleanup', 'health', 'report'].forEach(function (scope) { installScope(scope); });
-
-  if (getConfig().ENABLE_ENQUEUE_TRIGGERS) {
-    installScope('stats');
-    installScope('link');
-  }
+  ['queue', 'cleanup', 'report'].forEach(function (scope) { installScope(scope); });
 
   setTriggersFlag(true);
-  writeLog('SETUP', '', 'bật hẹn giờ', 'OK', 'tất cả nhóm');
 
   return triggerStatus();
 }
@@ -111,7 +101,6 @@ function disableAllScopes() {
   ScriptApp.getProjectTriggers().forEach(function (trigger) { ScriptApp.deleteTrigger(trigger); });
 
   setTriggersFlag(false);
-  writeLog('SETUP', '', 'tắt hẹn giờ', 'OK', 'tất cả nhóm');
 
   return triggerStatus();
 }
@@ -129,18 +118,16 @@ function toggleScope(scope) {
   if (installed.length) {
     installed.forEach(function (trigger) { ScriptApp.deleteTrigger(trigger); });
     PropertiesService.getScriptProperties().deleteProperty('TRIGGER_' + scope);
-    writeLog('SETUP', '', 'tắt hẹn giờ', 'OK', scope);
 
     return triggerStatus();
   }
 
   installScope(scope);
-  writeLog('SETUP', '', 'bật hẹn giờ', 'OK', scope + ' · ' + spec.label);
 
   return triggerStatus();
 }
 
-/** Xoá toàn bộ bộ đếm thời gian chạy (RUNTIME_*, RUNTIME_LAST_*) — dùng khi muốn đo lại từ đầu */
+/** Xoá toàn bộ bộ đếm thời gian chạy (RUNTIME_*) — dùng khi muốn đo lại từ đầu */
 function resetRuntimeCounters() {
   const props = PropertiesService.getScriptProperties();
   let removed = 0;
@@ -153,8 +140,6 @@ function resetRuntimeCounters() {
     props.deleteProperty(text);
     removed++;
   });
-
-  writeLog('SETUP', '', 'đặt lại bộ đếm hạn mức', 'OK', 'xoa=' + removed);
 
   return triggerStatus();
 }
@@ -187,23 +172,13 @@ function installScope(scope) {
 function installScopeWithUi(scope) {
   const label = installScope(scope);
 
-  writeLog('SETUP', '', 'bật hẹn giờ', 'OK', scope + ' · ' + label);
   showResult('Đã bật hẹn giờ', [
     'Nhóm: ' + label,
-    'Đang chạy: ' + triggerHandlers().join(' · '),
-    'Tài khoản khác muốn chia tải: bật nhóm khác, đừng bật trùng nhóm này.'
+    'Đang chạy: ' + triggerHandlers().join(' · ')
   ]);
 }
 
-function menuTriggersAll() { installTriggers(); }
-
 function menuTriggerQueue() { installScopeWithUi('queue'); }
-
-function menuTriggerStats() { installScopeWithUi('stats'); }
-
-function menuTriggerLink() { installScopeWithUi('link'); }
-
-function menuTriggerHealth() { installScopeWithUi('health'); }
 
 function menuTriggerReport() { installScopeWithUi('report'); }
 
@@ -214,39 +189,41 @@ function stopTriggers() {
   const triggers = ScriptApp.getProjectTriggers();
   triggers.forEach(function (trigger) { ScriptApp.deleteTrigger(trigger); });
 
-  writeLog('SETUP', '', 'tắt hẹn giờ', 'OK', 'đã xoá ' + triggers.length + ' trigger');
   setTriggersFlag(false);
 
   showResult('Đã tắt hẹn giờ', [
     'Đã xoá ' + triggers.length + ' trigger. Không còn job tự chạy.',
-    'Mở lại menu Job (hoặc Ctrl+R) để thấy mục "Bật hẹn giờ".'
+    'Mở lại menu Job (hoặc Ctrl+R) để thấy mục "Hẹn giờ".'
   ], 'warn');
 }
 
-/**
- * Hẹn giờ (tạm thời): chỉ Queue 5 phút + Kiểm tra 06:50.
- * Thống kê / Gắn link đang để bấm tay (menu) cho tới khi Reels + Queue chạy ổn.
- */
+/** Cài lại toàn bộ trigger: xoá hết rồi bật 3 nhóm (queue · cleanup · report) */
 function installTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (trigger) {
     ScriptApp.deleteTrigger(trigger);
   });
 
   const installed = [];
-  const scopes = ['queue', 'cleanup', 'health', 'report'];
 
-  if (getConfig().ENABLE_ENQUEUE_TRIGGERS) scopes.push('stats', 'link');
-
-  scopes.forEach(function (scope) {
+  ['queue', 'cleanup', 'report'].forEach(function (scope) {
     installed.push(installScope(scope));
   });
 
-  writeLog('SETUP', '', 'bật hẹn giờ', 'OK', installed.join(' · '));
   setTriggersFlag(true);
+
+  return installed;
+}
+
+function menuTriggersAll() {
+  const installed = installTriggers();
 
   showResult('Bật tất cả hẹn giờ', [
     'Đã bật: ' + installed.join(' · '),
-    'Đang chạy: ' + triggerHandlers().join(' · '),
-    'Muốn chia tải: tài khoản khác chỉ bật 1 nhóm trong menu Hẹn giờ.'
+    'Đang chạy: ' + triggerHandlers().join(' · ')
   ]);
+}
+
+/** Bản không mở popup — dùng qua web tạm khi cần cài lại trigger từ server */
+function reinstallTriggersSilent() {
+  return installTriggers();
 }

@@ -7,7 +7,7 @@
 function cmsToken() {
   const token = getToken('CMS_TOKEN');
 
-  if (!token) throw new Error('Thiếu CMS_TOKEN trong tab ENV');
+  if (!token) throw new Error('Thiếu CMS_TOKEN trong Script Properties');
 
   return token;
 }
@@ -144,7 +144,7 @@ function cmsDeleteSeries(config, seriesId) {
     cmsDelete(config, '/series/' + seriesId);
     return true;
   } catch (error) {
-    writeLog('CMS', '', 'xoá truyện lỗi', 'ERROR', String(error.message).slice(0, 150));
+    console.warn('xoá truyện lỗi: ' + String(error.message).slice(0, 150));
     return false;
   }
 }
@@ -251,8 +251,6 @@ function ensureStoryReady(config, story) {
   const cover = ensureCoverImage(config, story.id, story.image_prompt);
   const built = buildStoryFromDoc(fetchDocText(docUrl));
 
-  writeLog('CMS', story.id, 'ảnh bìa', 'OK', cover.name + (cover.reused ? ' (dùng lại)' : ' (tạo mới)'));
-
   if (built.parts.length !== config.CMS_EXPECT_PARTS) {
     if (built.parts.length > config.CMS_EXPECT_PARTS) {
       throw new Error('Doc chứa ' + built.parts.length + ' tiêu đề phần (nhiều truyện) — chưa có quy ước chọn truyện nào cho page này');
@@ -288,8 +286,6 @@ function ensureStoryReady(config, story) {
   const url = found.url || (Array.isArray(found.parts) && found.parts[0] ? found.parts[0].url : '');
 
   if (!url) throw new Error('Không lấy được link truyện từ CMS');
-
-  writeLog('CMS', story.id, 'tạo truyện', 'OK', built.title.slice(0, 60) + ' → ' + url);
 
   return { url: url, title: built.title, cover: cover, parts: partCount };
 }

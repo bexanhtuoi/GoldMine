@@ -10,9 +10,11 @@ appscript/
 ├── .gitignore            # không commit .clasp.json / .clasprc.json
 └── src/                  # mọi file .gs và .html (clasp đẩy nguyên thư mục này lên)
     ├── appsscript.json   # manifest — phải nằm trong src/
-    ├── Config.gs ...     # xem bảng tầng trong ../README.md mục 9
-    └── *.html            # 3 popup: PagePicker · LinkPicker · TriggerManager
+    ├── Config.gs ...     # xem bảng tầng trong ../README.md mục 9 (v3: bỏ Graph API — xem .opencode/AGENTS.md)
+    └── *.html            # TriggerManager.html + DashboardPage/DashboardCss/DashboardJs.html
 ```
+
+> **v3 (15/12/2026)**: code chỉ còn luồng **STORY** (ảnh bìa + truyện CMS + ghi `Story.LINK`) và web app Dashboard đọc 5 tab dữ liệu. Đo view / comment link do agent làm bằng UI (skills trong `.opencode/skills/`).
 
 ## Đẩy code lên (mỗi lần sửa)
 
@@ -22,7 +24,7 @@ clasp push -f
 ```
 
 - `-f` = ghi đè, bỏ qua hỏi xác nhận (dùng khi chạy tự động / đẩy nhiều file).
-- Kết quả đúng: `Pushed 37 files`.
+- Kết quả đúng: `Pushed 29 files`.
 - File local bị xoá thì file trên Apps Script cũng bị xoá theo.
 
 ## Kéo code về (khi người khác sửa trên web)

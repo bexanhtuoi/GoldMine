@@ -283,12 +283,10 @@ function remapColumns(name, currentHeaders) {
 
   if (mapped.length) sheet.getRange(2, 1, mapped.length, expected.length).setValues(mapped);
 
-  writeLog('SETUP', name, 'đồng bộ cột', 'OK', 'cot cu=' + currentHeaders.length + ' · cot moi=' + expected.length);
-
   return true;
 }
 
-/** Đảm bảo mọi log đã ghi ra sheet (gọi ở cuối mỗi entry point) */
+/** Đảm bảo mọi tab cần thiết đã có (gọi ở cuối mỗi entry point) */
 function ensureAllTabs() {
   const created = [];
   Object.keys(TAB_HEADERS).forEach(function (name) {
@@ -303,12 +301,10 @@ function repairValidations() {
   Object.keys(TAB_HEADERS).forEach(function (name) {
     applyValidation(sheetByName(name), name);
   });
-  writeLog('SETUP', '', 'sửa validation', 'OK', 'checkbox + dropdown');
 }
 
 function resetLayoutAll() {
   const props = PropertiesService.getScriptProperties();
   Object.keys(TAB_HEADERS).forEach(function (name) { props.deleteProperty('LAYOUT_' + name); });
   ensureAllTabs();
-  writeLog('SETUP', '', 'format lại bảng', 'OK', 'header + viền + banding + dropdown + màu');
 }

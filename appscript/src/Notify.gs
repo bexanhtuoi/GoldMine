@@ -1,5 +1,5 @@
 /**
- * Gửi Telegram. Key trong ENV: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
+ * Gửi Telegram. Token/chat id ở Script Properties: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
  * Không log token. Tự lùi về text thuần nếu HTML bị Telegram từ chối (400).
  */
 
@@ -11,7 +11,7 @@ function telegram(text) {
   const botToken = getToken('TELEGRAM_BOT_TOKEN');
   const chatId = getToken('TELEGRAM_CHAT_ID');
 
-  if (!botToken || !chatId) return { skipped: 'missing ENV' };
+  if (!botToken || !chatId) return { skipped: 'missing Script Properties' };
 
   const safe = String(text === undefined || text === null ? '' : text).slice(0, TELEGRAM_MAX);
 
@@ -42,12 +42,12 @@ function sendTelegram(botToken, chatId, text, parseMode) {
     const code = response.getResponseCode();
 
     if (code !== 200) {
-      writeLog('SETUP', '', 'telegram', 'ERROR', 'HTTP ' + code + ' · ' + (response.getContentText() || '').replace(/\s+/g, ' ').slice(0, 120));
+      console.warn('telegram HTTP ' + code + ': ' + String(response.getContentText() || '').replace(/\s+/g, ' ').slice(0, 120));
     }
 
     return { status: code };
   } catch (error) {
-    writeLog('SETUP', '', 'telegram', 'ERROR', String(error.message).slice(0, 150));
+    console.warn('telegram lỗi: ' + error.message);
     return { error: error.message };
   }
 }
@@ -70,7 +70,7 @@ function notifyReport(title, lines) {
 
 /**
  * Báo cáo dài: tự chia thành nhiều tin (mỗi tin < 3.300 ký tự) để không bị cắt.
- * Lines là mảng dòng đã format sẵn (không tự thêm bullet).
+ * footerHtml (đã là HTML) chèn ở cuối tin cuối cùng — dùng cho link Dashboard.
  */
 function telegramLong(title, lines, footerHtml) {
   const chunks = [];
@@ -98,11 +98,15 @@ function telegramLong(title, lines, footerHtml) {
       ? 'Dạ em báo cáo anh:\n\n<b>' + escapeHtml(title) + '</b>\n\n'
       : '… <b>(tiếp theo)</b>\n\n';
 
-    // footerHtml (đã là HTML) chèn ở cuối tin cuối cùng — dùng cho link Dashboard
     const tail = footerHtml && index === chunks.length - 1 ? '\n\n' + footerHtml : '';
 
     telegram(head + escapeHtml(part.join('\n')) + tail);
   });
 
   return chunks.length;
+}
+
+/** Số kiểu Việt Nam: 1499 -> 1.499 */
+function numText(value) {
+  return String(Math.round(Number(value) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }

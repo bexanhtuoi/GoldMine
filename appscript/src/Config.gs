@@ -1,64 +1,37 @@
 /**
  * Config — cấu hình MẶC ĐỊNH nằm trong Git.
- * Giá trị đặc thù từng CTV/máy nằm ở tab `Config` (xem Settings.gs) và được ưu tiên hơn.
- * Bí mật (token/key) KHÔNG nằm đây — lưu ở tab ENV hoặc Script Properties.
+ * Giá trị riêng từng CTV/máy nằm ở tab `Config` (xem Settings.gs) và được ưu tiên hơn.
+ * Bí mật (token/key) nằm ở tab ENV; nếu trống thì lấy tiếp từ Script Properties.
  */
 
 const APP_CONFIG = {
-  SCHEMA_VERSION: 1,
+  TZ: 'Asia/Saigon',
 
   // Drive
   ROOT_FOLDER_ID: '1c6xY-D81_wFV_IIURxnDaOkTq648eAaH',
 
-  // Facebook
-  FB_API_VERSION: 'v27.0',
-  FB_GRAPH: 'https://graph.facebook.com',
-  FB_RUPLOAD: 'https://rupload.facebook.com',
-
-  // Chung
-  TZ: 'Asia/Saigon',
-  DRY_RUN: false,
-
-  // Link Dashboard (bản tĩnh GitHub Pages) — gửi kèm cuối báo cáo Telegram
-  DASHBOARD_URL: '',
-
-  // Nghiệp vụ đã chốt
-  THRESHOLD_YELLOW_VIEW: 5000,
-  REUP_MIN_SECONDS: 15,
-  REUP_HEAD_CUT: 1,
-  REUP_TAIL_CUT: 2,
-  REUP_MAX_TOTAL_CUT: 3.2,
-  REEL_DAILY_LIMIT: 30,
-  REEL_FETCH_LIMIT: 5,
-
-  // Ảnh
+  // Ảnh bìa (ArgoLink)
   IMAGE_API_BASE: 'https://argolink.io/v1',
   IMAGE_MODEL: 'seedream-5.5',
   IMAGE_ASPECT_RATIO: '16:9',
   IMAGE_RESOLUTION: '2k',
 
-  // CMS truyện
+  // CMS truyện (OnePublish qua relay Cloudflare)
   CMS_BASE: 'https://familyechoes.hadu.io.vn',
   CMS_EXPECT_PARTS: 5,
   CMS_RELAY: 'https://cms-relay.phamhuyhoangforjob.workers.dev',
   CMS_RELAY_KEY: 'dmbonhacker',
 
-  // Tự tạo truyện khi Story chưa có link (ảnh → truyện → ghi cột J)
-  AUTO_CREATE_STORY: true,
+  // Ngưỡng reel vàng
+  THRESHOLD_YELLOW_VIEW: 5000,
 
-  // Khai báo nội dung AI: gửi is_ai_generated khi đăng reel (Meta yêu cầu tự khai)
-  AI_LABEL_REELS: true,
+  // Queue: mỗi lượt trigger 5 phút tối đa mấy truyện + dừng sau bao nhiêu giây
+  STORY_BATCH_PER_RUN: 2,
+  TIME_BUDGET_SECONDS: 240,
 
-  // Chia lô (né giới hạn 6 phút/lần chạy) — job tự dừng theo ngân sách thời gian
-  PAGE_BATCH: 30,
-  TIME_BUDGET_SECONDS: 270,
-  LINK_BATCH: 20,
+  // Dashboard tĩnh (GitHub Pages) — gửi kèm báo cáo Telegram 07:00
+  DASHBOARD_URL: 'https://bexanhtuoi.github.io/GoldMine/dashboard.html',
 
-
-  // Bật/tắt việc tự nạp Thống kê + Gắn link vào queue (mỗi 2 giờ)
-  ENABLE_ENQUEUE_TRIGGERS: true,
-
-  // Thông tin chung
   TELEGRAM_ENABLED: true
 };
 
@@ -68,15 +41,11 @@ let CONFIG_CACHE = null;
 function getConfig(force) {
   if (CONFIG_CACHE && !force) return CONFIG_CACHE;
 
-  const config = {};
-
-  Object.keys(APP_CONFIG).forEach(function (key) { config[key] = APP_CONFIG[key]; });
+  const config = Object.assign({}, APP_CONFIG);
 
   applyConfigTab(config);
 
-  config.dryRun = config.DRY_RUN === true;
   config.thresholdYellow = Number(config.THRESHOLD_YELLOW_VIEW || 5000);
-  config.reelDailyLimit = Number(config.REEL_DAILY_LIMIT || 30);
 
   CONFIG_CACHE = config;
 
@@ -93,8 +62,8 @@ function reloadConfig() {
 const ENV_TAB = 'ENV';
 
 /**
- * Đọc bí mật: tab ENV (key/value) trước, thiếu thì lấy Script Properties.
- * ⚠️ Token trong sheet => KHÔNG share sheet này cho người ngoài.
+ * Đọc bí mật: tab ENV trước, thiếu thì lấy từ Script Properties.
+ * ⚠️ Token nằm trong sheet => KHÔNG share sheet này cho người ngoài.
  */
 function getToken(key) {
   try {
@@ -103,15 +72,18 @@ function getToken(key) {
 
     if (found) {
       const value = String(found.value === undefined || found.value === null ? '' : found.value).trim();
+
       if (value) return value;
     }
   } catch (error) {
     // ENV chưa có ở lần chạy đầu
   }
 
-  const prop = PropertiesService.getScriptProperties().getProperty(key);
-
-  return prop ? String(prop).trim() : '';
+  try {
+    return String(PropertiesService.getScriptProperties().getProperty(key) || '').trim();
+  } catch (error) {
+    return '';
+  }
 }
 
 function setToken(key, value) {
@@ -123,5 +95,5 @@ function setToken(key, value) {
     return;
   }
 
-  appendObject(ENV_TAB, { key: key, value: String(value || '').trim(), note: '' });
+  appendObject(ENV_TAB, { KEY: key, VALUE: String(value || '').trim() });
 }

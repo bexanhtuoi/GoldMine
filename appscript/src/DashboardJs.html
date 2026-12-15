@@ -10,9 +10,7 @@
     { id: 'story', label: 'Story' },
     { id: 'reel', label: 'Reel' },
     { id: 'stats', label: 'Stats' },
-    { id: 'queue', label: 'Queue' },
-    { id: 'log', label: 'Log' },
-    { id: 'via', label: 'Via' }
+    { id: 'queue', label: 'Queue' }
   ];
 
   var DEFAULT_SORTS = {
@@ -20,21 +18,16 @@
     story: { key: 'id', dir: 'asc' },
     reel: { key: 'id', dir: 'asc' },
     stats: { key: 'id', dir: 'asc' },
-    queue: { key: 'id', dir: 'desc' },
-    log: { key: 'at', dir: 'desc' }
+    queue: { key: 'id', dir: 'desc' }
   };
 
   var DESC_KEYS = ['id', 'storyId', 'reels', 'view', 'at', 'time', 'like', 'comment', 'share', 'attempts', 'postedAt', 'lastStatsAt'];
 
   var JOB_LABEL = {
-    ADD_REEL: 'Thêm reel',
-    STATS: 'Thống kê',
+    STORY: 'Tạo truyện',
     LINK: 'Gắn link',
-    POST: 'Đăng bài',
-    REUP: 'Reup',
-    HEALTH: 'Kiểm tra',
-    SETUP: 'Khởi tạo',
-    SEED: 'Seed'
+    MEASURE: 'Đo view',
+    SETUP: 'Khởi tạo'
   };
 
   var EXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M9 7h8v8"></path></svg>';
@@ -295,29 +288,34 @@
           (zeroPages ? '<div class="rank-note">' + esc(zeroPages) + ' page chưa có view</div>' : '') + '</div>' +
       '</div>';
 
-    var acts = d.log.slice(0, 6).map(function (row) {
+    var acts = d.queue.slice(0, 6).map(function (row) {
+      var who = [jobLabel(row.job), row.pageName || (row.refId ? '#' + row.refId : '')].filter(Boolean).join(' · ');
+      var note = row.error ? row.error : ((row.finishedAt ? fmtMin(row.finishedAt) : fmtMin(row.requestedAt)) + ' · ' + row.attempts + ' lần thử');
+
       return '<div class="act">' +
-        '<span class="act-time mono">' + esc(fmtMin(row.at)) + '</span>' +
-        '<span class="act-job">' + esc(jobLabel(row.job)) + '</span>' +
+        '<span class="act-time mono">#' + esc(row.id) + '</span>' +
+        '<span class="act-job">' + esc(who) + '</span>' +
         '<span class="act-status">' + statusDot(row.status) + '</span>' +
-        '<span class="act-step">' + esc(row.step || '—') + '</span>' +
+        '<span class="act-step">' + esc(note || '—') + '</span>' +
       '</div>';
     }).join('');
 
     var activityCard =
       '<div class="card">' +
-        '<div class="card-head"><div class="card-title">Hoạt động gần đây</div><div class="card-meta">' + esc(d.log.length + ' dòng Log') + '</div></div>' +
-        '<div class="card-body"><div class="acts">' + (acts || '<div class="empty">Chưa có log</div>') + '</div></div>' +
+        '<div class="card-head"><div class="card-title">Hàng đợi gần đây</div><div class="card-meta">' + esc(d.queue.length + ' việc') + '</div></div>' +
+        '<div class="card-body"><div class="acts">' + (acts || '<div class="empty">Chưa có việc nào</div>') + '</div></div>' +
       '</div>';
 
-    var err24 = (s.queueError24h || 0) + (s.logError24h || 0);
     var health = [
       ['Page ACTIVE', s.pageActive + ' / ' + s.pageCount, ''],
+      ['Story đủ dữ liệu', s.storyReady + ' / ' + s.storyCount, ''],
+      ['Story có link', s.storyLinked + ' / ' + s.storyCount, ''],
       ['Reel đã gắn link', s.reelLinked + ' / ' + s.reelCount, ''],
       ['Reel có view', s.reelWithViews + ' / ' + s.reelCount, ''],
-      ['Story đủ dữ liệu', s.storyReady + ' / ' + s.storyCount, ''],
-      ['Story đã có link', s.storyLinked + ' / ' + s.storyCount, ''],
-      ['Lỗi 24h', err24 ? (err24 + ' (' + s.queueError24h + ' queue · ' + s.logError24h + ' log)') : '0', err24 > 0 ? 'is-err' : ''],
+      ['Queue STORY chờ', s.queueStoryPending, ''],
+      ['Queue LINK chờ', s.queueLinkPending, ''],
+      ['Queue MEASURE chờ', s.queueMeasurePending, ''],
+      ['Lỗi 24h', s.queueError24h ? (s.queueError24h + ' việc') : '0', s.queueError24h > 0 ? 'is-err' : ''],
       ['Hạn mức hôm nay', d.quota.usedMinutes + ' / ' + d.quota.totalMinutes + ' phút', '']
     ];
 
@@ -701,81 +699,6 @@
     };
   }
 
-  /* ===== Tab: Log ===== */
-
-  function logCard(row) {
-    return '<div class="mcard">' +
-      '<div class="mcard-top">' +
-        '<div class="mcard-title"><span class="mono muted">' + esc(fmtMin(row.at)) + '</span> · ' + esc(jobLabel(row.job)) + '</div>' +
-        statusDot(row.status) +
-      '</div>' +
-      '<div class="mcard-step">' + esc(row.step || '—') + '</div>' +
-    '</div>';
-  }
-
-  function tabLog(d) {
-    var sort = tabSort('log');
-    var filter = state.filters.log || 'all';
-    var query = fold(state.search.log || '');
-
-    var cols = [
-      { key: 'at', label: 'Thời gian', w: '96px', sortable: true, sortVal: function (r) { return r.at; },
-        cell: function (r) { return '<span class="mono small">' + esc(fmtMin(r.at)) + '</span>'; } },
-      { key: 'status', label: 'Trạng thái', w: '72px', sortable: true, sortVal: function (r) { return r.status; },
-        cell: function (r) { return statusDot(r.status); } },
-      { key: 'job', label: 'Việc', w: '84px', sortable: true, sortVal: function (r) { return r.job; },
-        cell: function (r) { return esc(jobLabel(r.job)); } },
-      { key: 'step', label: 'Bước', w: 'minmax(0, 1fr)',
-        cell: function (r) { return '<span class="small">' + esc(r.step || '—') + '</span>'; } }
-    ];
-
-    var counts = {
-      all: d.log.length,
-      error: d.summary.logErrors
-    };
-
-    var rows = d.log.filter(function (row) {
-      return filter !== 'error' || row.status === 'ERROR';
-    });
-
-    rows = rows.filter(function (row) {
-      return matchQuery(row, [row.at, jobLabel(row.job), row.status, row.step], query);
-    });
-
-    var sorted = sortRows(rows, cols, sort);
-    var shown = query ? sorted : sorted.slice(0, limitFor('log'));
-
-    var list = '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Không có dòng phù hợp' }) + '</div></div>' +
-      '<div class="for-mobile"><div class="card"><div class="mlist">' + shown.map(logCard).join('') + '</div></div></div>' +
-      moreHtml(sorted.length, shown.length, 'log');
-
-    return {
-      tools: toolsHtml('log', cols, 'Tìm nội dung log…') + chipsHtml('log', [
-        { value: 'all', label: 'Tất cả', count: counts.all },
-        { value: 'error', label: 'Lỗi', count: counts.error }
-      ], filter),
-      list: list
-    };
-  }
-
-  /* ===== Tab: Via ===== */
-
-  function tabVia(d) {
-    var cards = d.via.map(function (via) {
-      var pages = d.pages.filter(function (page) { return page.viaName === via.name; }).length;
-
-      return '<div class="card card-pad via-card">' +
-        '<div class="via-head"><div class="via-name">' + esc(via.name) + '</div>' + entityDot(via.status) + '</div>' +
-        '<div class="kv"><span class="kv-k">Loại</span><span class="kv-v mono">' + esc(via.type || '—') + '</span></div>' +
-        '<div class="kv"><span class="kv-k">Page</span><span class="kv-v mono">' + esc(pages) + '</span></div>' +
-        '<div class="kv"><span class="kv-k">Khoá token (ENV)</span><span class="kv-v mono">' + esc(via.tokenKey || '—') + '</span></div>' +
-        '<div class="kv"><span class="kv-k">Proxy</span><span class="kv-v">' + (via.hasProxy ? 'Đã đặt' : 'Chưa đặt') + '</span></div>' +
-      '</div>';
-    }).join('');
-
-    return { tools: '', list: '<div class="via-grid">' + (cards || '<div class="empty">Chưa có via</div>') + '</div>' };
-  }
-
   /* ===== Điều phối tab ===== */
 
   function buildTab(tab, d) {
@@ -783,9 +706,7 @@
     if (tab === 'story') return tabStory(d);
     if (tab === 'reel') return tabReel(d);
     if (tab === 'stats') return tabStats(d);
-    if (tab === 'queue') return tabQueue(d);
-    if (tab === 'log') return tabLog(d);
-    return tabVia(d);
+    return tabQueue(d);
   }
 
   function tabCount(d, id) {
@@ -794,21 +715,17 @@
     if (id === 'reel') return d.reels.length;
     if (id === 'stats') return d.stats.length;
     if (id === 'queue') return d.queue.length;
-    if (id === 'log') return d.log.length;
-    if (id === 'via') return d.via.length;
     return -1;
   }
 
   function tabMeta(tab, d) {
     var s = d.summary;
-    if (tab === 'overview') return { title: 'Tổng quan', sub: 'Toàn cảnh page, reel, view và hàng đợi' };
     if (tab === 'page') return { title: 'Page', sub: s.pageCount + ' page · ' + s.pageActive + ' ACTIVE · ' + s.viaCount + ' via' };
     if (tab === 'story') return { title: 'Story', sub: s.storyCount + ' truyện · ' + s.storyReady + ' đủ dữ liệu · ' + s.storyLinked + ' đã gắn link' };
     if (tab === 'reel') return { title: 'Reel', sub: s.reelCount + ' reel · ' + fmtInt(s.viewTotal) + ' view · ' + s.reelLinked + ' đã gắn link' };
     if (tab === 'stats') return { title: 'Stats', sub: d.stats.length + ' dòng · ' + s.statsRounds + ' lần đo' };
     if (tab === 'queue') return { title: 'Queue', sub: s.queueTotal + ' việc · ' + s.queuePending + ' đang chờ · ' + s.queueError + ' lỗi' };
-    if (tab === 'log') return { title: 'Log', sub: s.logTotal + ' dòng · ' + s.logErrors + ' lỗi' };
-    return { title: 'Via', sub: s.viaCount + ' via · ' + s.viaActive + ' ACTIVE' };
+    return { title: 'Tổng quan', sub: 'Toàn cảnh page, reel, view và hàng đợi' };
   }
 
   function buildNav(d) {

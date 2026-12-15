@@ -1,4 +1,6 @@
-# GoldMine — Tool fanpage chạy hoàn toàn bằng API
+# GoldMine - Tool fanpage (v3: Apps Script + UI)
+
+> ⚠️ **Cập nhật 15/12/2026 — v3**: Facebook hạn chế Business/app vì automation API → **bỏ Graph API**. Apps Script (trigger 5') chỉ lo **tạo ảnh + truyện CMS + ghi `Story.LINK`**; các thao tác Facebook (**đo view reel, comment link**) do agent làm bằng **UI trình duyệt thật** (xem `.opencode/rules/ui-trinh-duyet.md`, `.opencode/skills/thong-ke-ui|gan-link-ui|tao-truyen`). Sheet còn: `ENV`, `Config`, `Page`, `Story`, `Reel`, `Stats`, `Queue` (bỏ `Via`, `Log`). Phần mô tả API bên dưới là **bản v2 lịch sử** — không còn dùng để ghi Facebook.
 
 Tool tự động hoá việc nuôi fanpage: **đo reel → tìm reel vàng → tạo truyện → gắn link → comment** trên Google Sheet. Toàn bộ chạy bằng API (Facebook Graph, CMS, tạo ảnh, Telegram), **không điều khiển trình duyệt**, nên không sợ giao diện Facebook đổi.
 

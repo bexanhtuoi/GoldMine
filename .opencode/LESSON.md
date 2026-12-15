@@ -279,6 +279,18 @@
     - Preview local để soi UI: `node tempt/build-preview.js` → `tempt/preview/dashboard.html` (chèn dữ liệu thật + stub `google.script.run`), mở bằng Chrome + DevTools MCP (cần `chrome --remote-debugging-port=9333 --headless=new`).
     - Web app mở bằng link là ai cũng xem được (ANYONE_ANONYMOUS, quyền chỉ đọc dữ liệu) — không chứa token nào trong payload.
 
+## 21. v3 — Bỏ Graph API, chuyển UI (15/12/2026)
+
+131. ⚠️ **Facebook hạn chế Business/app vì automation API** (anh báo 15/12/2026, business đối tác cấp page cũng bị) → chốt **bỏ hướng API**, làm UI bằng trình duyệt thật. Đã xoá khỏi `appscript/src`: GraphClient, PageTokenStore, JobMeasure/JobLink/JobPost/JobHealth/JobPageImport, ReelStore, ReelLedger, PageService, SheetLog, QueueNotify, PagePicker/LinkPicker/PostPicker, queue auto-enqueue; xoá rule `facebook-api.md`. Còn **29 file**.
+132. **Sheet v3** (anh chốt giữ ENV + Config): `ENV` còn `IMAGE_API_KEY`, `CMS_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (bỏ token FB); `Config` 15 key (bỏ FB/REUP/REEL_*, thêm `STORY_BATCH_PER_RUN`, `DASHBOARD_URL`); `Page`, `Story`, `Reel`, `Stats`, `Queue`; **xoá `Via`, `Log`** (Via chỉ còn cột `VIA_NAME` trên Page). Queue JOB mới: **STORY / LINK / MEASURE**.
+133. **Reel tự cập nhật từ Stats** (công thức): `VIEW` = view mới nhất, `LAST_STATIS_AT` = mốc đo mới nhất, `STATUS` giữ nguyên. ⚠️ `LOOKUP(2;1/(…=…);…)` **phải bọc `ARRAYFORMULA`** mới chạy trên Google Sheets — không bọc thì lỗi, `IFERROR` trả rỗng. Công thức chuẩn: `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$10000=REGEXEXTRACT($C2;"/reel/([0-9]+)"));Stats!$D$2:$D$10000));"")`; `G` thay `$D$2` bằng `$H$2`. Script: `tempt/v3-set-reel-formulas.js`.
+134. **Trigger v3**: chỉ 3 nhóm — `queue` 5' (`runQueueTrigger` thoát ngay nếu `storyPendingCount() === 0`), `cleanup` 03:00, `report` 07:00. Trigger cũ trỏ handler đã xoá (`enqueueStatsBatch`, `enqueueLinkBatch`, `runHealthTrigger`) → phải cài lại; clasp không sửa được trigger → dùng web tạm (action `reinstall-triggers` gọi `reinstallTriggersSilent()`). Đã xong, còn `runDailyReport/runQueueTrigger/runCleanupTrigger`.
+135. ⚠️ **Bug `sortQueueSheet()` + `__row`**: `enqueueJob` gọi `sortQueueSheet()` (xoá + ghi lại cả tab) làm `__row` của job đang chạy **lệch** → `saveQueueRows` ghi trạng thái nhầm sang dòng khác (STORY DONE ghi sang LINK vừa tạo). Fix: `saveQueueRows` tìm dòng theo **ID** (đọc cột A → map id→row), không dùng `__row`; đã sửa dữ liệu 2 dòng bị lẫn.
+136. ✅ **JobStory v3 chạy thật** (Story 2: 10:44:20→10:47:01, Story 3 chạy 10:49:17): `ensureStoryReady` (ảnh ~44s + CMS ~10s) → ghi `Story!LINK` → đọc lại đối chiếu → `enqueueLinkJobsForStory` (mỗi page ACTIVE dùng story → 1 job LINK PENDING) → Telegram `notifyReport`. Tổng ~56s/story.
+137. **Token**: tạm migrate sang Script Properties (doPost tạm) rồi anh chốt **giữ ENV** → `getToken` đọc tab ENV trước, Script Properties làm dự phòng; khôi phục `Settings.gs` (applyConfigTab/seedConfigTab) + tab `Config`.
+138. **Dashboard v3**: 6 tab (Tổng quan, Page, Story, Reel, Stats, Queue) — bỏ Log/Via/Cấu hình; "Hàng đợi gần đây" lấy từ Queue; health thêm Queue STORY/LINK/MEASURE chờ + Lỗi 24h; payload không còn config/env/log/via.
+139. **Skills/rules v3**: thêm `skills/thong-ke-ui`, `gan-link-ui`, `tao-truyen`; viết lại rules `thong-ke.md`, `gan-link.md`; thêm `ui-trinh-duyet.md` (đúc từ `..\MMO\.opencode\rules\chrome-tab-profile.md` + skills MMO cũ); xoá `facebook-api.md`. AGENTS.md viết lại cho v3.
+
 
 
 

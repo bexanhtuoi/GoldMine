@@ -1,7 +1,7 @@
 /**
- * Dashboard — web app 1 trang đọc dữ liệu từ các tab của Sheet (chỉ đọc, không ghi).
- * - doGet: trả trang Dashboard.html; thêm ?api=json để lấy dữ liệu dạng JSON.
- * - dashboardData: gom dữ liệu 9 tab và tính sẵn chỉ số cho trang tổng quan.
+ * Dashboard — web app 1 trang đọc dữ liệu từ 5 tab của Sheet (Page, Story, Reel, Stats, Queue).
+ * - doGet: trả trang DashboardPage.html; thêm ?api=json để lấy dữ liệu dạng JSON (CORS *).
+ * - Chỉ đọc, không ghi.
  */
 
 const DASH_ROUND_GAP_MS = 4 * 60000;
@@ -26,6 +26,26 @@ function doGet(event) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+/** Nhúng file HTML khác (CSS/JS) vào template Dashboard */
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+function dashboardPayload() {
+  try {
+    return dashboardData();
+  } catch (error) {
+    return {
+      error: String(error && error.message ? error.message : error)
+    };
+  }
+}
+
+/** Link Dashboard tĩnh (GitHub Pages) */
+function dashboardUrl() {
+  return String(getConfig().DASHBOARD_URL || '').trim();
+}
+
 /** Đo thời gian từng bước của dashboardData (chỉ dùng khi dò chậm: ?api=debug) */
 function dashboardTimings() {
   const out = {};
@@ -42,13 +62,10 @@ function dashboardTimings() {
   getConfig();
   mark('getConfig');
 
-  ['Via', 'Page', 'Story', 'Reel', 'Stats', 'Queue', 'Log'].forEach(function (name) {
+  ['Page', 'Story', 'Reel', 'Stats', 'Queue'].forEach(function (name) {
     const rows = dashRows(name);
     mark('rows:' + name + '=' + rows.length);
   });
-
-  dashboardUrl();
-  mark('dashboardUrl');
 
   todayRuntimeSeconds();
   quotaWindowText();
@@ -59,26 +76,6 @@ function dashboardTimings() {
   return out;
 }
 
-/** Nhúng file HTML khác (CSS/JS) vào template Dashboard */
-function include(filename) {
-  return HtmlService.createHtmlOutputFromFile(filename).getContent();
-}
-
-function dashboardPayload() {
-  try {
-    return dashboardData();
-  } catch (error) {
-    return {
-      error: String(error && error.message ? error.message : error)
-    };
-  }
-}
-
-/** Link Dashboard (bản tĩnh, mở được trên mọi máy) — lấy từ tab Config */
-function dashboardUrl() {
-  return String(getConfig().DASHBOARD_URL || '').trim();
-}
-
 /** Toàn bộ dữ liệu cho trang Dashboard */
 function dashboardData() {
   rememberBoundSheetId();
@@ -87,13 +84,11 @@ function dashboardData() {
   const tz = config.TZ || 'Asia/Saigon';
   const threshold = Number(config.thresholdYellow || 5000);
 
-  const viaRows = dashRows('Via');
   const pageRows = dashRows('Page');
   const storyRows = dashRows('Story');
   const reelRows = dashRows('Reel');
   const statsRows = dashRows('Stats');
   const queueRows = dashRows('Queue');
-  const logRows = dashRows('Log');
 
   const pageNameById = {};
 
@@ -219,36 +214,18 @@ function dashboardData() {
     })
     .sort(function (a, b) { return b.id - a.id; });
 
-  const log = logRows
-    .filter(function (row) { return dashTime(row.TIMESTAMPS, tz) !== ''; })
-    .map(function (row) {
-      return {
-        at: dashTime(row.TIMESTAMPS, tz),
-        status: dashText(row.STATUS).toUpperCase(),
-        job: dashText(row.JOB).toUpperCase(),
-        step: dashText(row.STEP).slice(0, 300)
-      };
-    })
-    .sort(function (a, b) { return a.at < b.at ? 1 : (a.at > b.at ? -1 : 0); });
-
-  const vias = viaRows
-    .filter(function (row) { return dashKey(row.ID) !== ''; })
-    .map(function (row) {
-      return {
-        id: dashNumber(row.ID),
-        name: dashText(row.NAME),
-        tokenKey: dashText(row.TOKEN),
-        hasProxy: dashText(row.PROXY) !== '',
-        type: dashText(row.TYPE).toUpperCase(),
-        status: dashText(row.STATUS).toUpperCase(),
-        pagesCount: dashNumber(row.PAGES_COUNT)
-      };
-    });
-
   const series = dashSeries(stats);
   const lastPoint = series.length ? series[series.length - 1] : { at: '', view: 0, like: 0, comment: 0, share: 0 };
-  const nowMs = Date.now();
-  const dayAgoMs = nowMs - 86400000;
+  const dayAgoMs = Date.now() - 86400000;
+
+  const vias = {};
+
+  pages.forEach(function (page) {
+    const name = page.viaName || '—';
+    vias[name] = 1;
+  });
+
+  const queuePending = queue.filter(function (q) { return q.status === 'PENDING'; });
 
   const summary = {
     generatedAt: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss'),
@@ -256,8 +233,7 @@ function dashboardData() {
     appUrl: dashboardUrl(),
     pageCount: pages.length,
     pageActive: pages.filter(function (p) { return p.status === 'ACTIVE'; }).length,
-    viaCount: vias.length,
-    viaActive: vias.filter(function (v) { return v.status === 'ACTIVE'; }).length,
+    viaCount: Object.keys(vias).length,
     reelCount: reels.length,
     reelLinked: reels.filter(function (r) { return r.linked; }).length,
     reelYellow: reels.filter(function (r) { return r.state === 'yellow'; }).length,
@@ -268,16 +244,16 @@ function dashboardData() {
     storyReady: stories.filter(function (s) { return s.hasDoc && s.hasCaption && s.hasPrompt; }).length,
     storyLinked: stories.filter(function (s) { return s.link !== ''; }).length,
     queueTotal: queue.length,
-    queuePending: dashCount(queue, 'status', 'PENDING'),
+    queuePending: queuePending.length,
     queueRunning: dashCount(queue, 'status', 'RUNNING'),
     queueDone: dashCount(queue, 'status', 'DONE'),
     queueError: dashCount(queue, 'status', 'ERROR'),
     queueError24h: queue.filter(function (q) {
       return q.status === 'ERROR' && dashTimeMs(q.finishedAt || q.requestedAt) >= dayAgoMs;
     }).length,
-    logTotal: log.length,
-    logErrors: dashCount(log, 'status', 'ERROR'),
-    logError24h: log.filter(function (l) { return l.status === 'ERROR' && dashTimeMs(l.at) >= dayAgoMs; }).length,
+    queueStoryPending: queuePending.filter(function (q) { return q.job === 'STORY'; }).length,
+    queueLinkPending: queuePending.filter(function (q) { return q.job === 'LINK'; }).length,
+    queueMeasurePending: queuePending.filter(function (q) { return q.job === 'MEASURE'; }).length,
     statsRounds: series.length,
     latestStatsAt: lastPoint.at,
     statView: lastPoint.view,
@@ -294,8 +270,6 @@ function dashboardData() {
     reels: reels,
     stats: stats,
     queue: queue,
-    log: log,
-    via: vias,
     quota: {
       usedMinutes: Math.round(todayRuntimeSeconds() / 60),
       totalMinutes: 90,

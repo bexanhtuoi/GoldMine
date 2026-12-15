@@ -1,19 +1,13 @@
 /**
- * Dọn dữ liệu cũ để sheet không phình: Log/Queue 3 ngày, Stats 30 ngày.
+ * Dọn dữ liệu cũ để sheet không phình: Queue 3 ngày (giữ PENDING/RUNNING), Stats 30 ngày.
  * Chạy bằng trigger 03:00 hằng ngày (runCleanupTrigger).
  */
 
-/** Xoá dòng cũ: Log 3 ngày · Queue 3 ngày (giữ PENDING/RUNNING) · Stats 30 ngày. Chạy 1 lần/ngày. */
 function pruneOldData() {
-  const removed = {
-    Log: pruneTab('Log', 'TIMESTAMPS', 3, []),
+  return {
     Queue: pruneTab('Queue', 'FINISHED_AT', 3, ['PENDING', 'RUNNING']),
     Stats: pruneTab('Stats', 'STATIS_AT', 30, [])
   };
-
-  writeLog('SETUP', '', 'dọn dữ liệu cũ', 'OK', 'log=' + removed.Log + ' · queue=' + removed.Queue + ' · stats=' + removed.Stats);
-
-  return removed;
 }
 
 /**

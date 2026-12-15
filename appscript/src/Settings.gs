@@ -1,16 +1,12 @@
 /**
- * Settings — tab `Config` (KEY / VALUE / NOTE): cấu hình RIÊNG cho từng CTV/máy.
- * Code trong Git chỉ chứa giá trị mặc định; CTV sửa tab này, không sửa code.
+ * Settings — tab `Config` (KEY / VALUE / NOTE): cấu hình riêng cho từng CTV/máy.
+ * Giá trị mặc định nằm trong Config.gs; sửa tab này, không sửa code.
  */
 
 const CONFIG_NOTES = {
   ROOT_FOLDER_ID: 'Folder Drive gốc của tài khoản chạy tool (chứa image/video/report)',
-  FB_API_VERSION: 'Phiên bản Graph API',
   TZ: 'Múi giờ dùng khi ghi giờ vào sheet',
-  DRY_RUN: 'true = chỉ mô phỏng, không ghi thật',
   THRESHOLD_YELLOW_VIEW: 'Ngưỡng reel vàng (view phải LỚN HƠN số này)',
-  REEL_FETCH_LIMIT: 'Số reel mới nhất lấy mỗi page khi Thêm reel/Thống kê',
-  REEL_DAILY_LIMIT: 'Trần đăng reel mỗi 24h / page',
   IMAGE_MODEL: 'Model tạo ảnh ArgoLink',
   IMAGE_ASPECT_RATIO: 'Tỷ lệ ảnh bìa',
   IMAGE_RESOLUTION: 'Độ phân giải ảnh bìa',
@@ -18,14 +14,10 @@ const CONFIG_NOTES = {
   CMS_EXPECT_PARTS: 'Số phần bắt buộc của 1 truyện',
   CMS_RELAY: 'URL Cloudflare Worker relay (để trống = gọi thẳng CMS)',
   CMS_RELAY_KEY: 'Khoá X-Relay-Key của Worker',
-  AUTO_CREATE_STORY: 'true = tự tạo ảnh + truyện khi Story chưa có link',
-  AI_LABEL_REELS: 'true = gửi is_ai_generated khi đăng reel (khai báo nội dung AI)',
-  PAGE_BATCH: 'Số việc tối đa mỗi lượt trigger',
+  STORY_BATCH_PER_RUN: 'Số truyện tối đa mỗi lượt trigger 5 phút',
   TIME_BUDGET_SECONDS: 'Dừng lượt chạy sau bao nhiêu giây',
-  LINK_BATCH: 'Số comment tối đa mỗi lượt',
-  ENABLE_ENQUEUE_TRIGGERS: 'true = tự nạp Thống kê/Gắn link mỗi 2 giờ',
-  TELEGRAM_ENABLED: 'true = gửi thông báo Telegram',
-  DASHBOARD_URL: 'Link Dashboard gửi kèm báo cáo 07:00 (bản tĩnh GitHub Pages)'
+  DASHBOARD_URL: 'Link Dashboard tĩnh gửi kèm báo cáo 07:00',
+  TELEGRAM_ENABLED: 'true = gửi thông báo Telegram'
 };
 
 let CONFIG_READING = false;

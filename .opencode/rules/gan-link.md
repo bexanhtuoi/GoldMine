@@ -1,65 +1,49 @@
 ---
-name: Rule — Gắn link truyện cho Reel vàng
-description: Thứ tự bắt buộc khi gắn link truyện vào reel đã lên xu hướng nhưng chưa có link (v2 — API + Apps Script).
+name: Rule — Gắn link truyện cho Reel bằng UI (v3)
+description: Thứ tự bắt buộc khi comment link truyện vào reel bằng trình duyệt thật của via — từ Queue LINK đến khi Reel.LINKED=TRUE.
 tags:
   - mmo
   - gan-link
-  - cms
-  - facebook-page
+  - ui
 paths:
-  - "**/appscript/src/QueueService.gs"
-  - "**/appscript/src/LinkPicker.html"
   - "**/*.md"
 ---
 
-# Rule: Gắn link truyện cho Reel vàng (v2)
+# Rule: Gắn link truyện cho Reel bằng UI (v3)
 
 ## 0. Điều kiện vào việc
 
-- Reel phải **chưa `LINKED`** và **`VIEW` > 5.000** (ngưỡng vàng) — tính từ tab `Reel`, **không** dựa vào cột công thức `STATUS` (Google chỉ tính khi mở file).
-- Page của reel phải `STATUS = ACTIVE` trong tab `Page`.
-- Vào việc bằng: **menu Gắn link** (UI tick chọn, có thể thêm reel bất kỳ) → ghi `Queue` `JOB=LINK`, `REF_ID` = id reel FB → trigger 5 phút xử lý.
+- Có việc **`LINK`** trong `Queue` (PENDING) — do trigger tạo khi `STORY` xong (mỗi page ACTIVE dùng story đó 1 việc: `PAGE_ID`, `REF_ID` = Story ID). Hoặc anh yêu cầu trực tiếp.
+- Page `STATUS = ACTIVE`; `Story.LINK` (cột J) đã có link truyện (trigger ghi).
+- Reel mục tiêu: reel của page đang 🟡 (> 5.000 view) hoặc reel anh chỉ định; **chưa** `LINKED = TRUE`.
 
-## 0b. Kiểm tra link truyện trước
+## 1. Lấy nội dung comment
 
-Dòng `Story` khớp `Page.STORY_ID`:
-- **`Story.LINK` (cột J) đã có** → dùng lại, **không** tạo ảnh, **không** tạo truyện. Chỉ comment.
-  *(1 page đăng nhiều reel; reel đầu gắn link thì các reel sau dùng chung link đó.)*
-- Cột J trống → mới chạy bước 1–3.
+- Ưu tiên `Story.COMMENT` (cột K) nếu có và chứa đúng link `Story.LINK`.
+- Nếu trống: `NEXT PART 2: 👇 https://l.facebook.com/l.php?u=<Story.LINK>  Part 3 and 4 is ready. ...` (hàm `commentTextFor` trong StoryService.gs).
+- Không tự sửa nội dung ngoài mẫu.
 
-## 1. Tạo ảnh bìa (chỉ khi cột J trống)
+## 2. Trình tự bắt buộc
 
-- Prompt: `Story.IMAGE_PROMPT` (cột I).
-- `ImageClient.ensureCoverImage()` → `POST https://argolink.io/v1/images/generations` (`model=seedream-5.5`, `aspect_ratio=16:9`, `resolution=2k`, `output_format=jpeg`, `response_format=url`).
-- Lưu Drive `image/<Story.ID>.jpg`; **dùng lại nếu đã có**, thử 3 lần nếu lỗi mạng (20–35s/ảnh).
+1. **Mở đúng profile via giữ page** — đối chiếu `Page.VIA_NAME` → profile GPMLogin tương ứng. Chưa rõ map thì **hỏi anh**, không tự đoán/không mở phiên khác.
+2. Vận hành UI: vào page đang giữ (page switching) → mở đúng reel → bấm Comment (dưới tên page) → dán nội dung → gửi.
+3. **Đọc lại** thấy comment hiển thị **dưới tên page**, đúng nội dung, thời gian vừa xong → chụp màn hình.
+4. Ghi Sheet (đọc lại chốt):
+   - `Reel.LINKED = TRUE` (ô checkbox dòng reel tương ứng),
+   - `Queue.STATUS = DONE`, `FINISHED_AT = now` (theo ID dòng — dùng script/Sheets API),
+   - `Reel.VIEW` giữ nguyên (công thức).
+5. Báo cáo anh: page, reel link, nội dung comment, giờ, ảnh chụp.
 
-## 2. Tạo truyện 5 phần trên CMS (qua relay)
+## 3. Không được làm
 
-- URL cột E (`FULL_STORY_LINK`) là Google Doc **có `?tab=`** — mỗi tab = 1 truyện. **Phải giữ `&tab=` khi export**, nếu không sẽ tải cả file nhiều truyện.
-- `CmsClient.buildStoryFromDoc()`: dòng 1 = tiêu đề, nội dung từ dòng 2, dòng `PART n`/`CHAPTER n` mở phần mới, **bắt buộc đúng 5**.
-- Tạo: `POST /api/media` (ảnh) → `POST /api/stories` (`title`, `content` HTML, `image_path`).
-- **Kiểm chứng**: `GET /api/stories?q=<tiêu đề>` → `parts = 5`, `status = published`; sai → **xoá series vừa tạo**, không ghi link, không comment.
-- Xác thực CMS: `Bearer CMS_TOKEN` đặt trong **Worker relay** (`CMS_RELAY` + `CMS_RELAY_KEY`) vì Cloudflare chặn IP Google — không gọi thẳng `familyechoes` từ Apps Script.
+- Không dùng Graph API để comment (chỉ đọc lại nếu cần kiểm chứng và còn token — không bắt buộc).
+- **Không comment lần 2** cho cùng reel (`LINKED=TRUE` + Queue khoá). Nếu không chắc đã gửi: mở lại reel xem đã có comment chưa rồi mới quyết định.
+- Không comment khi page `PAUSED`/`STOPPED`, hoặc `Story.LINK` trống.
+- Không đổi via, không đăng nhập/2FA, không đổi proxy khi chưa được phép.
+- Không làm dồn nhiều page/lần; nghỉ ngẫu nhiên giữa các phần.
+- Gặp checkpoint / yêu cầu xác minh → **dừng ngay**, báo anh.
 
-## 3. Ghi link vào sheet
+## 4. Lỗi
 
-- Link = `Story.url` (series URL tự redirect về `part-1-…`).
-- Ghi **đúng cột J** của dòng `Story` (không sửa cột khác) → **đọc lại ô J** để chốt.
-- Cột K (`COMMENT`) là công thức ghép từ J; nếu chưa tính, `commentTextFor()` ghép mẫu trực tiếp từ link.
-
-## 4. Comment lên reel — đúng tư cách page
-
-1. Dùng **page token của via giữ page**.
-2. `GET /{reel_id}/comments?summary=true` → `can_comment = false` thì **dừng**.
-3. `POST /{reel_id}/comments` với nội dung `Story.COMMENT` (hoặc mẫu ghép từ link).
-4. **Kiểm chứng**: `GET /{comment_id}?fields=message,from` → đúng nội dung, tác giả là **page**.
-5. Thành công → `Reel.LINKED = TRUE` (chốt chống trùng), ghi `Log`, gửi Telegram.
-
-## 5. Không được làm
-
-- Không tạo truyện khi `Story.LINK` đã có.
-- Không comment bằng token via khác via giữ page.
-- Không comment 2 lần cho cùng reel (`LINKED = TRUE` + khoá `JOB+PAGE_ID+REF_ID` trong Queue).
-- Không gắn link khi reel dưới 5.000 view hoặc page không ACTIVE.
-- Không sửa/xoá dữ liệu sheet ngoài ô J của dòng Story tương ứng.
-- Không tin log "ok" — luôn đọc lại sheet + `GET` lại comment.
+- Lỗi UI → `Queue.STATUS = ERROR`, tăng `ATTEMPTS`, ghi `ERROR` ngắn; báo anh.
+- Reel đã bị xoá / không tìm thấy → ERROR + ghi chú; không tạo comment thay thế.

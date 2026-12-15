@@ -1,10 +1,12 @@
 /**
- * QueueService — hàng đợi việc: enqueue, bốc PENDING chạy theo nhóm 5 page,
- * retry/dừng theo hạn mức thời gian, sắp xếp tab Queue. Dispatcher gọi đúng
- * JobMeasure (đo reel) / StoryService (gắn link) / JobPost (đăng bài).
+ * QueueService — hàng đợi việc trên tab Queue:
+ *  - JOB=STORY  : trigger 5 phút tự làm (ảnh bìa + truyện CMS + ghi Story!LINK → xếp LINK)
+ *  - JOB=LINK   : chờ agent làm bằng UI (comment link dưới reel)
+ *  - JOB=MEASURE: chờ agent làm bằng UI (đo view → ghi Stats)
+ *
+ * Trigger chỉ bốc STORY; LINK/MEASURE để nguyên PENDING cho agent.
  */
 
-const QUEUE_GROUP_SIZE = 5;
 const QUEUE_MAX_ATTEMPTS = 3;
 const QUEUE_STALE_MINUTES = 15;
 
@@ -17,17 +19,6 @@ function queueColumnsReady() {
   const header = sheet.getRange(1, 1, 1, TAB_HEADERS.Queue.length).getValues()[0];
 
   return header.join('|') === TAB_HEADERS.Queue.join('|');
-}
-
-/** Đọc tab Page 1 lần rồi tra theo Page.ID (tránh đọc lại 30 lần/lượt) */
-function indexPages() {
-  const map = {};
-
-  pageRows(false).forEach(function (page) {
-    map[String(page.id)] = page;
-  });
-
-  return map;
 }
 
 /** Đọc danh sách việc trong queue, lọc theo trạng thái nếu cần */
@@ -64,6 +55,15 @@ function queuePendingCount() {
   }).length;
 }
 
+/** Đếm riêng việc STORY đang chờ — trigger chỉ cần chạy khi còn loại này */
+function storyPendingCount() {
+  const rows = readObjects('Queue');
+
+  return rows.filter(function (row) {
+    return String(row.job || '').toUpperCase() === 'STORY' && String(row.status || '').toUpperCase() === 'PENDING';
+  }).length;
+}
+
 /** Thêm việc vào queue; bỏ qua việc đang chờ/đang chạy (cùng JOB + PAGE_ID + REF_ID) */
 function enqueueJob(job, items) {
   const existing = readObjects('Queue');
@@ -79,7 +79,7 @@ function enqueueJob(job, items) {
       return;
     }
 
-    // Việc đã lỗi 3 lần thì không xếp lại (tránh comment/đăng lặp vô hạn)
+    // Việc đã lỗi 3 lần thì không xếp lại (tránh lặp vô hạn)
     if (status === 'ERROR' && attempts >= QUEUE_MAX_ATTEMPTS) busy[key] = true;
   });
 
@@ -94,7 +94,7 @@ function enqueueJob(job, items) {
 
     busy[key] = true;
 
-    rows.push([id++, String(job).toUpperCase(), item.pageId, item.refId || '', 'PENDING', 0, now, '', '', '']);
+    rows.push([id++, String(job).toUpperCase(), item.pageId || '', item.refId || '', 'PENDING', 0, now, '', '', '']);
   });
 
   if (rows.length) {
@@ -132,26 +132,52 @@ function sortQueueSheet() {
 }
 
 function queueKey(job, pageId, refId) {
-  return [String(job).toUpperCase(), String(pageId), String(refId || '')].join('|');
+  return [String(job).toUpperCase(), String(pageId || ''), String(refId || '')].join('|');
 }
 
 /**
  * Ghi trạng thái nhiều dòng Queue trong 1 lần (đọc khối E..J rồi ghi lại).
- * Chỉ dòng có cờ thay đổi mới bị sửa, các dòng chen giữa giữ nguyên.
+ * Tìm dòng theo ID (không dùng __row) vì sortQueueSheet có thể đã đổi thứ tự dòng
+ * trong lúc job đang chạy (vd vừa enqueue LINK) -> __row cũ sẽ ghi nhầm sang dòng khác.
  */
 function saveQueueRows(rows) {
-  const touched = rows.filter(function (row) { return Number(row.__row) > 1; });
+  const touched = rows.filter(function (row) { return row && row.id !== undefined && row.id !== null && row.id !== ''; });
 
   if (!touched.length) return;
 
-  const minRow = touched.reduce(function (min, row) { return Math.min(min, row.__row); }, Infinity);
-  const maxRow = touched.reduce(function (max, row) { return Math.max(max, row.__row); }, 0);
+  const sheet = sheetByName('Queue');
+  const last = sheet.getLastRow();
 
-  const range = sheetByName('Queue').getRange(minRow, 5, maxRow - minRow + 1, 6);
+  if (last < 2) return;
+
+  const idValues = sheet.getRange(2, 1, last - 1, 1).getValues();
+  const rowById = {};
+
+  idValues.forEach(function (line, index) {
+    const key = String(Number(line[0])).trim();
+    if (key && key !== 'NaN') rowById[key] = index + 2;
+  });
+
+  const positions = [];
+
+  touched.forEach(function (row) {
+    const pos = rowById[String(Number(row.id)).trim()];
+    if (pos) positions.push(pos);
+  });
+
+  if (!positions.length) return;
+
+  const minRow = positions.reduce(function (min, pos) { return Math.min(min, pos); }, Infinity);
+  const maxRow = positions.reduce(function (max, pos) { return Math.max(max, pos); }, 0);
+
+  const range = sheet.getRange(minRow, 5, maxRow - minRow + 1, 6);
   const values = range.getValues();
 
   touched.forEach(function (row) {
-    const line = values[row.__row - minRow];
+    const pos = rowById[String(Number(row.id)).trim()];
+    if (!pos) return;
+
+    const line = values[pos - minRow];
 
     if (row.__status) line[0] = row.__status;
     if (row.__attempts !== undefined) line[1] = row.__attempts;
@@ -163,12 +189,14 @@ function saveQueueRows(rows) {
   range.setValues(values);
 }
 
-/** Dòng RUNNING bị bỏ dở (hết 6 phút / lỗi) quá N phút -> trả về PENDING để chạy lại */
+/** Dòng STORY RUNNING bị bỏ dở quá N phút -> trả về PENDING để chạy lại */
 function recoverStaleQueue(maxMinutes) {
   const minutes = Number(maxMinutes || QUEUE_STALE_MINUTES);
   const cutoff = Date.now() - minutes * 60000;
 
   const stale = queueRows('RUNNING').filter(function (row) {
+    if (String(row.job || '').toUpperCase() !== 'STORY') return false;
+
     const started = row.started_at ? new Date(row.started_at).getTime() : 0;
 
     return started > 0 && started < cutoff;
@@ -185,7 +213,6 @@ function recoverStaleQueue(maxMinutes) {
   });
 
   saveQueueRows(stale);
-  writeLog('STATS', '', 'dọn queue treo', 'OK', 'tra ve PENDING=' + stale.length);
 
   return stale.length;
 }
@@ -202,82 +229,56 @@ function markQueueRows(rows, status, startedAt) {
   saveQueueRows(rows);
 }
 
-/** Trigger + nút "Chạy Queue": bốc PENDING ra chạy, hết ngân sách thời gian thì dừng */
+/** Khi 1 story có link: xếp việc LINK cho mọi page ACTIVE đang dùng story đó */
+function enqueueLinkJobsForStory(storyId) {
+  const pages = readObjects('Page').filter(function (page) {
+    const sid = String(page.story_id || '').trim() || String(page.id);
+
+    return sid === String(storyId) && String(page.status || '').toUpperCase() === 'ACTIVE';
+  });
+
+  if (!pages.length) return 0;
+
+  return enqueueJob('LINK', pages.map(function (page) {
+    return { pageId: page.id, refId: storyId };
+  }));
+}
+
+/** Trigger + nút "Chạy Queue": chỉ xử lý JOB=STORY; LINK/MEASURE để agent làm bằng UI */
 function jobProcessQueue(ctx) {
   const config = (ctx && ctx.config) || getConfig();
   const startedAt = Date.now();
-  const deadline = startedAt + Number(config.TIME_BUDGET_SECONDS || 270) * 1000;
+  const deadline = startedAt + Number(config.TIME_BUDGET_SECONDS || 240) * 1000;
 
   recoverStaleQueue(QUEUE_STALE_MINUTES);
 
   const pending = queueRows('PENDING').sort(queueSortById);
 
-  if (!pending.length) return { done: true, processed: 0, errors: 0, remaining: 0, note: 'Queue rỗng' };
+  if (!pending.length) return { processed: 0, errors: 0, remaining: 0, note: 'Queue rỗng' };
 
-  const take = pending.slice(0, Number(config.PAGE_BATCH || 30));
-  const ledger = createReelLedger();
-  const pagesById = indexPages();
-  const counts = { processed: 0, errors: 0, skipped: 0 };
+  const storyJobs = pending.filter(function (row) {
+    return String(row.job || '').toUpperCase() === 'STORY';
+  }).slice(0, Number(config.STORY_BATCH_PER_RUN || 2));
 
-  // Token chết thì dừng cả lượt, KHÔNG đánh ERROR hàng loạt
-  const tokenError = checkTokenAlive(config, take, pagesById);
-
-  if (tokenError) {
-    warnTokenDead(tokenError);
-    return { done: false, processed: 0, errors: 0, skipped: 0, remaining: pending.length, note: 'token lỗi: ' + tokenError };
+  if (!storyJobs.length) {
+    return {
+      processed: 0,
+      errors: 0,
+      remaining: pending.length,
+      note: 'Không có việc STORY — còn ' + pending.length + ' việc UI (LINK/MEASURE) chờ agent'
+    };
   }
 
-  const measureJobs = dedupeMeasureJobs(take.filter(function (row) {
-    return ['ADD_REEL', 'STATS'].indexOf(String(row.job || '').toUpperCase()) >= 0;
-  }));
+  const counts = { processed: 0, errors: 0 };
 
-  const linkJobs = take.filter(function (row) {
-    return String(row.job || '').toUpperCase() === 'LINK';
-  }).slice(0, Number(config.LINK_BATCH || 20));
+  runStoryJobs(storyJobs, config, deadline, counts);
 
-  const postJobs = take.filter(function (row) {
-    return String(row.job || '').toUpperCase() === 'POST';
-  }).slice(0, 1); // mỗi lượt chỉ đăng 1 reel (an toàn, không bắn dồn)
-
-  const otherJobs = take.filter(function (row) {
-    const job = String(row.job || '').toUpperCase();
-    return ['ADD_REEL', 'STATS', 'LINK', 'POST'].indexOf(job) < 0;
-  });
-
-  runMeasureJobs(measureJobs, config, deadline, ledger, counts, pagesById);
-
-  if (Date.now() < deadline) runLinkJobs(linkJobs, config, deadline, ledger, counts);
-
-  if (Date.now() < deadline) runPostJobs(postJobs, config, deadline, counts);
-
-  otherJobs.forEach(function (row) {
-    row.__status = 'ERROR';
-    row.__error = 'JOB chưa có worker: ' + row.job;
-    row.__finishedAt = nowText();
-    counts.skipped++;
-  });
-
-  if (otherJobs.length) saveQueueRows(otherJobs);
-
-  flushReelLedger(ledger);
-
-  const pendingLeft = queueRows('PENDING');
-  const remaining = pendingLeft.length;
-  const pendingByJob = {};
-
-  pendingLeft.forEach(function (row) {
-    const job = String(row.job || '').toUpperCase();
-    pendingByJob[job] = (pendingByJob[job] || 0) + 1;
-  });
-
-  sortQueueSheet();
-  notifyQueueRun(take, remaining, Date.now() - startedAt, pendingByJob);
+  const remaining = queueRows('PENDING').length;
 
   return {
-    done: remaining === 0,
     processed: counts.processed,
     errors: counts.errors,
-    skipped: counts.skipped,
-    remaining: remaining
+    remaining: remaining,
+    note: 'Còn ' + remaining + ' việc chờ'
   };
 }

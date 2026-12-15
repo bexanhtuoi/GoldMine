@@ -1,6 +1,6 @@
 /**
- * Menu — điểm vào duy nhất: dựng menu "Job", lock chống chạy song song,
- * cờ bật/tắt hẹn giờ. Không chứa logic nghiệp vụ (xem MenuJobs / TriggerService).
+ * Menu — điểm vào duy nhất: menu "Job", lock chống chạy song song, cờ bật/tắt hẹn giờ.
+ * v3: chỉ còn những việc không dùng API Facebook (STORY = ảnh + truyện CMS; LINK/MEASURE do agent làm UI).
  */
 
 function onOpen() {
@@ -8,29 +8,20 @@ function onOpen() {
   const menu = ui.createMenu('Job');
   const ready = isInitialized();
 
-  // Chưa đủ 9 tab -> hiện Khởi tạo; đủ rồi thì chỉ còn Cập nhật ở cuối menu
   if (!ready) menu.addItem('Khởi tạo Sheet', 'menuSetup');
 
   menu
-    .addItem('Thêm Page', 'menuAddPage')
-    .addItem('Thêm Reels', 'menuAddReel')
-    .addItem('Thống kê', 'menuStats')
-    .addItem('Gắn link', 'menuAttachLink')
-    .addItem('Reup', 'menuReup')
-    .addItem('Đăng bài', 'menuPostQueue')
+    .addItem('Tạo truyện cho Story thiếu link', 'menuEnqueueStories')
     .addItem('Chạy Queue', 'menuRunQueue')
     .addSeparator()
-    .addItem('Kiểm tra', 'menuHealth');
-
-  menu.addItem('Hẹn giờ', 'menuTriggers');
-
+    .addItem('Hẹn giờ', 'menuTriggers');
 
   if (ready) menu.addItem('Cập nhật', 'menuUpdate');
 
   menu.addToUi();
 }
 
-/** Đủ 9 tab chưa (dùng để đổi menu Khởi tạo -> Cập nhật) */
+/** Đủ 5 tab chưa (để đổi menu Khởi tạo -> Cập nhật) */
 function isInitialized() {
   const names = ss().getSheets().map(function (sheet) { return sheet.getName(); });
 
@@ -39,7 +30,7 @@ function isInitialized() {
   });
 }
 
-/** Có trigger nào đang chạy không (đổi nhãn Bật/Tắt hẹn giờ) */
+/** Có trigger nào đang chạy không */
 function triggersOn() {
   const flag = PropertiesService.getScriptProperties().getProperty('TRIGGERS_ON');
 
@@ -59,7 +50,7 @@ function setTriggersFlag(on) {
 
 function toggleTriggers() {
   if (triggersOn()) stopTriggers();
-  else installTriggers();
+  else menuTriggersAll();
 }
 
 function runWithLock(name, fn) {
@@ -69,6 +60,8 @@ function runWithLock(name, fn) {
     showResult('Đang bận', ['Có job khác đang chạy, thử lại sau.'], 'warn');
     return null;
   }
+
+  const started = Date.now();
 
   try {
     ensureAllTabs();
@@ -80,23 +73,16 @@ function runWithLock(name, fn) {
     rememberBoundSheetId();
 
     const config = getConfig();
-    const ctx = { config: config, dryRun: config.dryRun };
-    const started = Date.now();
+    const ctx = { config: config };
 
-    const result = fn(ctx);
-
-    addRuntime((Date.now() - started) / 1000);
-    flushLogs();
-    writeLog(name, '', 'chạy job', 'OK', JSON.stringify(result).slice(0, 240) + ' · ' + Math.round((Date.now() - started) / 1000) + 's');
-    return result;
+    return fn(ctx);
   } catch (error) {
     addRuntime((Date.now() - started) / 1000);
-    writeLog(name, '', 'chạy job', 'ERROR', String(error.message).slice(0, 240));
-    flushLogs();
-    telegram('<b>' + name + ' LỖI</b>\n' + String(error.message).slice(0, 300));
+    telegram('<b>' + name + ' lỗi</b>\n' + escapeHtml(String(error.message).slice(0, 300)));
     showResult(name + ' — lỗi', [String(error.message)], 'error');
     return null;
   } finally {
+    addRuntime((Date.now() - started) / 1000);
     lock.releaseLock();
   }
 }
