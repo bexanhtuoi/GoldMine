@@ -17,7 +17,11 @@ description: Thống kê view 5 reel mới nhất của các page ACTIVE bằng 
 
 ## 2. Subagent làm gì (1 lô)
 
-Với mỗi page trong lô:
+**Script sẵn có (khuyến nghị):** `node scripts/measure-reels.js --port 9333 --pages 1-10 --out tempt/measure-1-10.json`
+- Mở tab mới `https://www.facebook.com/profile.php?id=<PAGE_ID>&sk=reels_tab` (⚠️ `PAGE_ID` trong sheet tự redirect sang id FB mới — không dùng `/<id>/reels/` vì lỗi "Trang này không hiển thị"), đọc tối đa 5 reel đầu + view, ~3s/page, tự đóng tab.
+- Trả JSON `[{ pageId, name, fbUrl, reels: [{ id, view }] }]`; **page 0 reel = coi như lỗi/cảnh báo** cần kiểm lại.
+
+Hoặc subagent tự làm bằng UI (snippet dưới) nếu không dùng script. Với mỗi page trong lô:
 1. Mở `https://www.facebook.com/<pageId>/reels/` (hoặc `Page.LINK` → tab Reels).
 2. Chờ **điều kiện thật**: có link `/reel/<id>/` + text số view (`123` / `1,2K` / `12K` / `1,2M`) trong card.
 3. Scroll nhẹ 1–2 lần nếu chưa đủ 5 reel → lấy **5 reel đầu tiên** (mới nhất): `id` (regex `/reel/(\d+)`, bỏ trùng) + `view` (parse `K`=×1000, `M`=×1.000.000, `,` thập phân).

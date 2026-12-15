@@ -325,6 +325,17 @@
     - `MMO\data\chrome-auto` có nhiều profile con: `Default` = Learning (10 cookie FB, tới 6/12) · `Profile` = Your Chrome (trống) · **`Profile 1` = Work** (11 cookie FB, tới 10/12) · `Profile 2` = Hương · `Profile 3` = "1. Phạm Bình Tuấn…" · 5–9 = các clone khác. Chrome thường của anh cũng có trùng tên Work/Learning/Hương (chrome-auto là bản copy từ đó). `Local State` chứa tên profile kèm mật khẩu/2FA ở Profile 3/5–8 → **không in ra log**.
 150. **Dashboard v20 (15/12/2026)** — anh góp ý "bộ lọc/sắp xếp nhìn lỏ, ghét nút tăng/giảm tách rời": bỏ nút ↑/↓ — gộp chiều vào **một select "Sắp xếp"** (value `key|asc`/`key|desc`, option "ID · tăng dần / giảm dần"); bộ lọc đổi thành **segmented control** kiểu iOS (`--segment-track` / `--segment-selected`, active có pill trắng tối); tab bar mobile thêm **icon SVG** cho 6 tab (ẩn `.nav-count` trên mobile, label 10px cho vừa), nav desktop grid icon–label–count; thêm `aria-current` / `aria-pressed`. **Đã xoá skill `tao-truyen`** (tạo truyện auto bằng trigger; xếp Queue theo `rules/sheet-mcp.md`). Deploy v20, `docs/dashboard.html` 70 KB.
 
+## 24. Test thật: thống kê 20 page + gắn link 1 reel (15/12/2026)
+
+151. ✅ **Thống kê thật bằng via Huy Hoàng** (Chrome `Work`, CDP 9333, sau khi anh login):
+    - Script mới `scripts/measure-reels.js --port 9333 --pages 1-10 --out …` (mở tab mới, ~3s/page, tự đóng tab). ⚠️ `Page.PAGE_ID` trong sheet (vd `1586145891240280`) **không phải id FB hiện tại** — `profile.php?id=<PAGE_ID>` redirect sang id mới (`61597520127006`, trang mới); URL `/<id>/reels/` → "Trang này không hiển thị". Phải dùng **`facebook.com/profile.php?id=<PAGE_ID>&sk=reels_tab`**.
+    - Kết quả 20 page: lô 1–10 = 20 reel (2 reel/page); lô 11–20 = 9 reel (1 reel/page, trừ page 18 **Osuna Gregg có 0 reel** — script báo "OK" vì không lỗi, cần coi reels rỗng = cảnh báo/kiểm lại). 29 dòng `Stats` ghi từ ID 324–352, mốc `2026-12-15 12:08:31`; `Reel` VIEW khớp 29/29 (Reel 1: 50 → 63).
+    - Chạy 2 subagent `thong-ke` song song, mỗi subagent gọi script cho 1 dải page → trả JSON; main gom & ghi Sheet.
+152. ✅ **Gắn link thật (reel 1 page 1 — Story 1)**: `Reel!E2=TRUE` (đọc lại `G=✅`), comment hiện dưới tên **Eldridge Bradley**.
+    - Cách làm UI: mở `facebook.com/reel/<id>` bằng Chrome Huy Hoàng → menu tài khoản (`aria-label="Tài khoản, trang cá nhân của bạn"`) → bấm tên page `Eldridge Bradley` → ⚠️ **FB tự nhảy sang reel feed khác** → `Page.navigate` lại đúng URL reel. Composer có `aria-label="Bình luận dưới tên Eldridge Bradley"`, gõ bằng `Input.insertText` (kiểm length khớp 326 ký tự), nút gửi **`aria-label="Đăng bình luận"`**, bấm bằng `Input.dispatchMouseEvent` (toạ độ từ `getBoundingClientRect`), chờ ~7s → comment hiện dưới tên page + link (ảnh `tempt/reel1-after.png`).
+    - Không comment lại reel đã `LINKED=TRUE` (reel 2 của page 1 đã gắn từ trước).
+153. **Agents mang từ MMO về** (adapt v3c): `.opencode/agents/thong-ke.md` (có sẵn) · `gan-link.md` (mới — comment 1 lần, đọc lại, trả JSON) · `reup.md` (có sẵn) · `tim-story.md` (mới — săn story UI; schema ghi Story chờ anh chốt). MMO gốc còn `thong-ke-gan-link.md` (gộp) nhưng tách riêng như trên cho gọn.
+
 
 
 
