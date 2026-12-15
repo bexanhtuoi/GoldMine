@@ -16,13 +16,26 @@ paths:
 ## 0. Điều kiện vào việc
 
 - Page `STATUS = ACTIVE` (tab `Page`), biết `VIA_NAME` (cột G) để mở đúng profile via.
-- `Story.LINK` (cột G) đã có link truyện (trigger ghi xong).
-- Reel mục tiêu: reel của page đang 🟡 (> 5.000 view, cột `STATUS`) hoặc reel anh chỉ định; **chưa** `LINKED = TRUE` (cột E).
+- `Story.LINK` (cột **J**) đã có link truyện (trigger ghi xong).
+- Reel mục tiêu: reel của page đang 🟡 (> 5.000 view, cột `G STATUS`) hoặc reel anh chỉ định; **chưa** `LINKED = TRUE` (cột **E**).
 - Nếu anh yêu cầu trực tiếp (chưa cần 🟡) → làm theo chỉ định của anh.
+- **Chỉ làm phần UI** (chuyển page → mở reel → comment). Không tạo ảnh/truyện ở đây — link đã có sẵn trên Sheet (trigger tự lo).
+
+## 0b. Via → profile (15/12/2026)
+
+| `Page.VIA_NAME` | Page hiện tại | Profile |
+|---|---|---|
+| `Huy Hoàng` | 1–10 | Chrome profile **`Work`** ("Duy Hoàng (Work)") — `C:\Users\PC\Downloads\MMO\data\chrome-auto`, cổng CDP **9333** (anh mở sẵn; này cũng là via dùng cho **thống kê**) |
+| `Hoàn Vi Đái` | 11–20 | MateLogin `1. Hoàn Vi Đái` (id `68ce868d…`, clone — chỉ dùng gắn link) |
+| `Võ Thanh Yến` (chưa có page) | — | MateLogin `2. Võ Thanh Yến` (`4f0ceb9d…`) |
+| `Chiêm Quốc Trường` (chưa có page) | — | MateLogin `3. Chiêm Quốc Trường` (`b3f136ec…`) |
+| `Jonathan Rivera` (chưa có page) | — | MateLogin `4. Jonathan Rivera` (`8c23b0e3…`) |
+
+Chưa rõ map → **hỏi anh**, không tự đoán/mở profile khác. **Via clone chỉ dùng để gắn link** — không dùng để thống kê/test (die via 15/12/2026).
 
 ## 1. Lấy nội dung comment
 
-- Ưu tiên `Story.COMMENT` (cột H) nếu có và chứa đúng link `Story.LINK` (cột G).
+- Ưu tiên `Story.COMMENT` (cột **K**) nếu có và chứa đúng link `Story.LINK` (cột J).
 - Nếu trống: `NEXT PART 2: 👇 https://l.facebook.com/l.php?u=<Story.LINK>  Part 3 and 4 is ready. ...` (hàm `commentTextFor` trong StoryService.gs).
 - Không tự sửa nội dung ngoài mẫu.
 

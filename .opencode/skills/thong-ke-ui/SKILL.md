@@ -1,82 +1,62 @@
 ---
 name: thong-ke-ui
-description: Đo view 5 reel mới nhất của các page ACTIVE bằng UI trang Facebook công khai (profile nào cũng được), ghi vào Stats để Reel tự cập nhật VIEW/STATUS. Dùng khi người dùng nói "thống kê", "đo view", "cập nhật stats", "xem reel nào lên xu hướng".
+description: Thống kê view 5 reel mới nhất của các page ACTIVE bằng trang Facebook công khai — chạy batch nhiều browser + spawn subagent chia lô, main agent gom kết quả ghi Stats (MCP sheets) để Reel tự cập nhật VIEW/STATUS. Dùng khi người dùng nói "thống kê", "đo view", "cập nhật stats", "xem reel nào lên xu hướng".
 ---
 
-# Thống kê fanpage bằng UI (v3b)
+# Thống kê fanpage bằng UI + subagent theo lô (v3c)
 
-> Quy tắc nghiệp vụ: `.opencode/rules/thong-ke.md` · rule UI: `.opencode/rules/ui-trinh-duyet.md`.
+> Quy tắc: `.opencode/rules/thong-ke.md` · UI/CDP: `.opencode/rules/ui-trinh-duyet.md` · ghi Sheet: `.opencode/rules/sheet-mcp.md` · kiểm chứng: `.opencode/rules/giam-sat.md`.
 
-> v3b (15/12/2026): **không có job `MEASURE` trong Queue** — Dashboard đọc thẳng `Stats`/`Reel` từ Sheet nên không cần job; agent đo rồi ghi `Stats` là đủ.
+## 1. Chuẩn bị (main agent)
 
-## Điều kiện tiên quyết
+- Đọc `Page` bằng MCP `sheets`: `Page!A2:G200` → lọc `F STATUS = ACTIVE` → `{ id (A), name (C), pageId (D), link (E), via (G) }`.
+- Chia lô: **4–6 page / subagent** (vd 20 page → 4 subagent × 5 page).
+- **Browser: Chrome via Huy Hoàng** — profile `Work` ("Duy Hoàng (Work)") trong `C:\Users\PC\Downloads\MMO\data\chrome-auto`, cổng CDP **9333** (anh mở/đăng nhập). Chia tab: mỗi subagent 1 tab riêng trong Chrome đó (không 2 script cùng 1 tab); hoặc cổng riêng nếu anh cho phép.
+- **KHÔNG dùng profile clone (MateLogin) để thống kê** — clone chỉ để gắn link. Không tự mở/navigate profile via khi chưa được anh cho phép.
+- Spawn subagent (`agent: general`) theo prompt `.opencode/agents/thong-ke.md`, truyền: danh sách page của lô + cổng CDP. Có thể spawn nhiều subagent song song.
 
-- Đọc/ghi Sheet bằng service account (`data/gcp-sa.json`) qua Node — script mẫu trong `tempt/` (`v3-check-*.js`, `v3-setup-sheet.js`).
-- Browser: mở **profile nào cũng được** (page công khai, không cần đăng nhập) — Chrome thường (cổng 9333) hoặc qua MateLogin MCP (`launch_profile)`; kiểm tra `chrome-devtools` MCP kết nối được (`list_pages`) — nếu chưa có Chrome, mở:
-  `chrome.exe --remote-debugging-port=9333 --headless=new --user-data-dir=<thư mục tạm>`
-  (hoặc dùng Chrome đang mở của anh nếu đang bật cổng 9333).
-- Script/thao tác UI: có thể dùng `chrome-devtools` MCP (`navigate_page`, `evaluate_script`, `take_screenshot`), tool `matelogin-mcp`, hoặc CDP thuần Node (`ws` có sẵn trong Node 24).
+## 2. Subagent làm gì (1 lô)
 
-## Quy trình
+Với mỗi page trong lô:
+1. Mở `https://www.facebook.com/<pageId>/reels/` (hoặc `Page.LINK` → tab Reels).
+2. Chờ **điều kiện thật**: có link `/reel/<id>/` + text số view (`123` / `1,2K` / `12K` / `1,2M`) trong card.
+3. Scroll nhẹ 1–2 lần nếu chưa đủ 5 reel → lấy **5 reel đầu tiên** (mới nhất): `id` (regex `/reel/(\d+)`, bỏ trùng) + `view` (parse `K`=×1000, `M`=×1.000.000, `,` thập phân).
+4. Không thấy view/DOM lạ/checkpoint → dừng page đó, ghi `error`, không đoán.
+5. Trả JSON: `[{ pageId, name, reels: [{ id, view }] }]` — **không tự ghi Sheet** (xem mục 4).
 
-### 1. Lấy danh sách page ACTIVE
+Snippet đọc DOM (gợi ý, DOM FB đổi liên tục — ưu tiên regex + kiểm bằng ảnh chụp khi số lạ):
 
-```js
-// Sheet!Page — chỉ STATUS = 'ACTIVE'
-// { id (ID), name (NAME), pageId (PAGE_ID), link (LINK), via (VIA_NAME) }
-```
-Nếu không có `LINK` → `https://www.facebook.com/<PAGE_ID>`.
-
-### 2. Mở trang Reels công khai của page
-
-- URL: `https://www.facebook.com/<PAGE_ID>/reels/` (hoặc bấm tab Reels).
-- Chờ **điều kiện thật**: thấy ít nhất 1 link `/reel/<id>/` và số view (ví dụ text `1,2K` / `5.6K` / `123`).
-- Scroll nhẹ 1–2 lần nếu chưa đủ 5 reel.
-
-### 3. Đọc 5 reel đầu tiên (mới nhất)
-
-Với mỗi reel lấy:
-- `id`: từ `a[href*="/reel/"]` (regex `/reel/(\d+)`)
-- `view`: số hiển thị trên card (parse `K`=nghìn, `M`=triệu, dấu phẩy thập phân)
-- (không còn cột like/comment/share trong `Stats` — schema v3b gọn còn 5 cột)
-
-Cách lấy đơn giản: `evaluate_script` trả object:
 ```js
 () => {
-  const out = [];
-  document.querySelectorAll('a[href*="/reel/"]').forEach(a => {
-    const m = a.getAttribute('href').match(/reel\/(\d+)/);
-    if (!m) return;
-    const card = a.closest('div')?.parentElement?.parentElement || a;
-    const txt = (card.innerText || '').replace(/\n/g, ' ');
-    const vm = txt.match(/([\d.,]+)\s*(K|M|nghìn|triệu)?\b/);
-    ...
+  const out = []; const seen = new Set();
+  document.querySelectorAll('a[href*="/reel/"]').forEach((a) => {
+    const m = (a.getAttribute('href') || '').match(/reel\/(\d+)/);
+    if (!m || seen.has(m[1])) return;
+    seen.add(m[1]);
+    let el = a, txt = '';
+    for (let i = 0; i < 6 && el; i++, el = el.parentElement) { txt = (el.innerText || '').replace(/\n/g, ' '); if (/\d/.test(txt)) break; }
+    out.push({ id: m[1], text: txt.slice(0, 120) });
   });
-  return out;
+  return out.slice(0, 12);
 }
 ```
-> Facebook đổi DOM liên tục — ưu tiên regex `href="/reel/(\d+)"` + text số trong card gần nhất; kiểm bằng `take_screenshot` nếu số trông lạ.
+→ rồi parse view từ `text` (vd `1,2K`, `12K`, `1,2M`).
 
-### 4. Ghi Sheet
+## 3. Kiểm chứng từng mốc
 
-1. Đọc `Stats` (cột REEL_ID) + `Reel` (cột LINK) — biết reel nào mới.
-2. Reel mới → thêm dòng vào `Reel`: `ID` tiếp theo, `PAGE_ID` = `Page.ID` (nội bộ), `LINK`, `LINKED = FALSE` + **kéo công thức** D (VIEW), F (LAST_STATIS_AT), G (STATUS) — xem `rules/thong-ke.md` mục 4.
-3. Ghi `Stats` mỗi reel 1 dòng (append cuối): `ID` max+1 …, `PAGE_ID` (nội bộ), `REEL_ID` (text), `VIEW`, `STATIS_AT` = giờ VN `yyyy-MM-dd HH:mm:ss`.
+- 3 page đầu: đối chiếu số đọc được với screenshot (1 page đầu nên chụp).
+- Cứ 3–4 page hoặc ~5 phút: kiểm lại 1 page.
+- Cuối lô: subagent trả JSON + ghi rõ page lỗi/thiếu.
 
-> Dòng `Stats` nên ghi **theo thứ tự thời gian** (mốc mới thêm ở cuối) vì công thức `Reel` lấy dòng cuối cùng khớp `REEL_ID`.
+## 4. Main agent ghi Sheet (1 lần, tránh đua ID)
 
-### 5. Kiểm chứng + báo cáo
+1. `read-values Reel!A2:G…` + `Stats!A2:E…`.
+2. Reel chưa có trong `Reel` → thêm dòng `[ID mới, PageID nội bộ, 'https://www.facebook.com/reel/<id>', '', false, '', '']` rồi điền công thức D/F/G (đọc `read-formulas` dòng trên hoặc chạy `node tempt/v3-set-reel-formulas.js`).
+3. `append-rows` khối `Stats`: mỗi reel 1 dòng `[ID max+1…, PAGE_ID nội bộ, '<reel_id>' (chuỗi), view, '<yyyy-MM-dd HH:mm:ss>' giờ VN]`.
+4. Đọc lại `Stats` cuối bảng + `Reel` (VIEW/STATUS tự cập nhật) → báo cáo: tổng reel/view, reel 🟡 mới, page lỗi.
 
-- Đọc lại `Reel`: cột VIEW đã đổi, STATUS hiện 🟡/✅; `Stats` có dòng mới.
-- Báo cáo: tổng view lần này, số reel 🟡 chưa gắn link (kèm link reel), page nào view tăng.
-- Page ngừng dùng: đổi `STATUS` trong `Page` (không xoá).
+## 5. Không được làm
 
-## Không được làm
-
-- Không gọi Graph API để đo (đã bỏ hướng API).
-- Không sửa cột ngoài `Stats`/`Reel` (ID, PAGE_ID, LINK, LINKED, công thức).
+- Không dùng Graph API; không đo page PAUSED/STOPPED.
+- Không để subagent ghi `Stats` song song; không sửa cột ngoài `Stats`/`Reel`.
 - Không báo xong khi chưa đọc lại Sheet.
-
-## Tham khảo MMO cũ
-
-`..\MMO\.opencode\skills\stats-fanpage\` (bản cũ dùng ChatGPT; giữ lại để xem cách parse số `K/M/triệu` và kiểm tra dashboard), `..\MMO\.opencode\rules\chrome-tab-profile.md` (bẫy CDP).

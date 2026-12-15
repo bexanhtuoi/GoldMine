@@ -1,65 +1,66 @@
 ---
 name: gan-link-ui
-description: Gắn link truyện vào reel bằng UI (comment dưới tên page) — mở đúng profile via giữ page (MateLogin), comment đúng nội dung Story.COMMENT, đọc lại kiểm chứng, cập nhật Reel.LINKED=TRUE. Dùng khi người dùng nói "gắn link", "comment link", hoặc khi rà thấy reel 🟡 chưa gắn link.
+description: Gắn link truyện vào reel bằng UI — CHỈ phần Facebook (chuyển page → mở reel → comment dưới tên page → đọc lại kiểm chứng → đánh dấu Reel.LINKED=TRUE). Link truyện đã có sẵn trên Sheet (Story.LINK cột J, comment mẫu cột K) nên KHÔNG tạo ảnh/truyện ở đây. Dùng khi người dùng nói "gắn link", "comment link", hoặc rà thấy reel 🟡 chưa gắn.
 ---
 
-# Gắn link truyện bằng UI (v3b)
+# Gắn link truyện bằng UI (v3c — chỉ phần Facebook)
 
-> Quy tắc nghiệp vụ: `.opencode/rules/gan-link.md` · rule UI: `.opencode/rules/ui-trinh-duyet.md`.
+> Quy tắc: `.opencode/rules/gan-link.md` · UI/MateLogin: `.opencode/rules/ui-trinh-duyet.md` · ghi Sheet: `.opencode/rules/sheet-mcp.md` · kiểm chứng: `.opencode/rules/giam-sat.md`.
 
-> v3b (15/12/2026): **không có job `LINK` trong Queue** (Queue chỉ còn `STORY`). Agent tự đọc Sheet `Page` + `Story` + `Reel` để biết việc.
+## Phạm vi (anh chốt 15/12/2026)
+
+- **Chỉ làm UI**: mở đúng profile via → chuyển page → mở reel → comment → kiểm chứng → ghi `Reel.LINKED = TRUE` (cột E).
+- **Không** tạo ảnh, **không** tạo truyện, **không** đẩy job — link đã có trên Sheet (trigger tự tạo truyện + ghi `Story.LINK` cột J; `Story.COMMENT` cột K là công thức ghép sẵn nội dung comment).
 
 ## Cần có trước khi làm
 
-1. Page `STATUS = ACTIVE`; `Story.LINK` (cột G) đã có link; `Story.COMMENT` (cột H) có nội dung (hoặc dùng mẫu `commentTextFor`).
-2. Reel mục tiêu: dòng trong `Reel` có `PAGE_ID` (Page.ID nội bộ), `STATUS = 🟡`, `LINKED = FALSE` — hoặc reel anh chỉ định.
-3. **Xác nhận với anh** trước khi mở profile via (không tự mở phiên / 2FA).
-4. MCP `matelogin-mcp` (project scope) phải dùng được — nếu không kết nối → báo anh, không tự mở exe bằng dòng lệnh.
+1. `Page` (MCP sheets): page `STATUS = ACTIVE`, `STORY_ID` (B), `VIA_NAME` (G).
+2. `Story` cột `J LINK` có link (không trống); cột `K COMMENT` có nội dung (chứa đúng link).
+3. `Reel`: dòng reel của page có `G STATUS = 🟡` (hoặc reel anh chỉ định), `E LINKED = FALSE` → lấy `C LINK` (`https://www.facebook.com/reel/<id>`).
+4. **Anh cho phép mở profile via** (không tự mở phiên/2FA).
+
+## Via → profile (MateLogin)
+
+| `Page.VIA_NAME` | Page hiện tại | Profile |
+|---|---|---|
+| `Hoàn Vi Đái` | 11–20 | MateLogin `1. Hoàn Vi Đái` (cdp ~49331) |
+| `Huy Hoàng` | 1–10 | **chưa có profile MateLogin** → báo anh |
+| `Võ Thanh Yến` / `Chiêm Quốc Trường` / `Jonathan Rivera` | — | profile 2/3/4 trong MateLogin |
+
+Chưa rõ → hỏi anh, không tự đoán.
 
 ## Quy trình
 
-### 1. Chọn reel để gắn
-
-- Xem `Reel` trên Sheet: lọc `PAGE_ID` của page, `STATUS = 🟡`, `LINKED = FALSE` → lấy `LINK` (dạng `https://www.facebook.com/reel/<id>`).
-- Vào page (đúng via giữ page) → kiểm tra reel còn tồn tại và chưa có comment link của page.
-
-### 2. Mở đúng profile via
-
+### 1. Mở đúng profile via
 ```
-matelogin-mcp.list_profiles            → tìm profile theo Page.VIA_NAME (đối chiếu tên/handoff của anh)
-matelogin-mcp.launch_profile({ id: <profile id> }) → trả wsUrl / cdp_port
+matelogin-mcp.list_profiles → tìm profile theo VIA_NAME
+matelogin-mcp.launch_profile({ id }) → cdp_port / wsUrl
 ```
+- Điều khiển: tool `matelogin-mcp` (`navigate`, `snapshot`, `click_element`, `type_text`, `press_key`, `get_page_text`, `screenshot`, `scroll`) hoặc CDP vào `cdp_port` (`tempt/mate-api.js` — Local API port 51888).
+- Không chạy `MateLogin.exe --remote-debugging-port` bằng dòng lệnh.
 
-- Chưa rõ profile nào của via nào → **hỏi anh** (4 profile: Hoàn Vi Đái · Võ Thanh Yến · Chiêm Quốc Trường · Jonathan Rivera — chưa chốt map với VIA_NAME).
-- Thao tác trang: dùng tool `matelogin-mcp` (`navigate`, `snapshot`, `click_element`, `type_text`, `press_key`, `get_page_text`, `screenshot`) hoặc nối CDP vào `wsUrl`/`cdp_port` (xem `tempt/mate-api.js` để gọi Local API nếu cần).
-- Tuyệt đối không chạy `MateLogin.exe --remote-debugging-port` bằng dòng lệnh.
+### 2. Chuyển page + mở reel
+- Vào page đang giữ: `https://www.facebook.com/<PAGE_ID>` → chuyển sang page (menu tài khoản → chọn page, hoặc vào trực tiếp `https://www.facebook.com/reel/<id>` khi đang act-as-page).
+- Kiểm tra đã đúng **tên page** (không phải via) trước khi comment.
 
-### 3. Comment
+### 3. Comment (1 lần)
+- Bấm **Comment** (dưới tên page) → dán nội dung `Story.COMMENT` (cột K) → gửi.
+- **Gửi 1 lần**. Chờ comment hiện.
 
-1. Page switching → page → reel → bấm **Comment** (phải là tên page, không phải tài khoản via).
-2. Dán đúng nội dung `Story.COMMENT` hoặc:
-   `NEXT PART 2: 👇 https://l.facebook.com/l.php?u=<Story.LINK>  Part 3 and 4 is ready. If you're still following this story, leave a ❤️ or a short "YES" so I know you want the next part.`
-3. Gửi **1 lần**. Chờ hiện comment.
-4. **Đọc lại**: comment hiện dưới tên page, đúng nội dung, thời gian vừa xong → `screenshot` lưu ảnh.
+### 4. Đọc lại kiểm chứng
+- Comment hiện **dưới tên page**, đúng nội dung, thời gian vừa xong → chụp ảnh (`screenshot`).
+- Không chắc đã gửi → mở lại reel kiểm tra, **không comment lần 2**.
 
-### 4. Ghi Sheet (Sheets API — service account)
-
-- `Reel` dòng reel: `LINKED = TRUE` (cột E).
-- Đọc lại xác nhận.
-- Không còn `Queue` DONE cho việc này.
-
-### 5. Báo cáo
-
-- Page, reel link, nội dung comment, giờ, ảnh chụp.
+### 5. Ghi Sheet (MCP sheets)
+- `update-cells` ô `E<dòng>` của reel: `TRUE` → đọc lại xác nhận `true`.
+- Báo cáo: page, reel link, nội dung comment, giờ, ảnh chụp.
 
 ## Lỗi
 
 - Không tìm thấy reel / đã xoá → ghi chú, báo anh.
-- Trang lạ, checkpoint, yêu cầu xác minh → **dừng ngay**, chụp màn hình, báo anh.
-- Không chắc đã gửi hay chưa → mở lại reel xem trước khi thử lại (đọc lại đã có comment thì ghi LINKED=TRUE, không comment lần 2).
+- Checkpoint / yêu cầu xác minh / trang lạ → **dừng ngay**, chụp màn hình, báo anh.
 
 ## Tham khảo
 
-- `tempt/mate-api.js` — mẫu gọi MateLogin Local API.
+- `tempt/mate-api.js` (mẫu gọi MateLogin Local API).
 - `..\MMO\.opencode\skills\gan-link-truyen\SKILL.md` — quy trình comment UI bản cũ (selector/text area/kiểm chứng).
-- `..\MMO\scripts\cdp.js` — helper CDP cũ; `..\MMO\.opencode\rules\chrome-tab-profile.md` — bẫy CDP.

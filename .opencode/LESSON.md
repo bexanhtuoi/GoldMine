@@ -307,6 +307,22 @@
     - 4 profile: *Hoàn Vi Đái* · *Võ Thanh Yến* · *Chiêm Quốc Trường* · *Jonathan Rivera* — **chưa chốt map với `Page.VIA_NAME`**, phải hỏi anh trước khi mở profile của via.
 144. **Docs v3b**: `AGENTS.md`, rules `gan-link.md`, `thong-ke.md`, `ui-trinh-duyet.md`, skills `gan-link-ui`, `thong-ke-ui`, `tao-truyen` đã cập nhật theo schema cột mới + MateLogin; `Story.LINK` = cột **G**, `Story.COMMENT` = cột **H**.
 
+## 23. v3c — khôi phục Story 11 cột, format lại, Apple HIG dashboard, phân vai via (15/12/2026)
+
+145. ⚠️ **Bỏ cột bằng script rồi ghi lại header ngắn KHÔNG đủ — phải chạy lại `SheetLayout`**: sau khi gọn cột (v3b), sheet bị "vỡ format": cột mới nhận độ rộng/định dạng của cột cũ (vd Page E LINK rộng 80px, F STATUS 240px; Queue F REQUESTED_AT 90px; I ERROR 150px), CF/validation cũ lệch cột, và các **cột dư** (vượt quá header) vẫn còn width/border cũ.
+    - Cách sửa đúng: khôi phục schema (`SheetSchema.gs`: Story trả lại đủ 11 cột `… STORY_VERIFIED, FULL_STORY_LINK, CAPTION_FACEBOOK, VIDEO_PROMPT_20S, VIDEO_PROMPT_30S, IMAGE_PROMPT, LINK (J), COMMENT (K)`; bump `LAYOUT_VERSION` 11) → viết lại 3 cột Story từ backup (116 dòng; VP20 66, VP30 24) → gọi `resetLayoutAll()` của GAS để áp lại format (via tạm mở action trong `Dashboard.gs` → deploy → GET → gỡ; hoặc menu Job → Cập nhật).
+    - **Xoá hẳn cột dư**: `deleteDimension COLUMNS` từ `headers.length` đến hết (ENV 2 · Config 3 · Page 7 · Story 11 · Reel 7 · Stats 5 · Queue 9). Sau đó kiểm chứng: `widths` đúng `COLUMN_WIDTHS`, banding đúng số cột, CF Page 3 / Reel 2 / Queue 5, validation Page F, Story D, Reel E, Queue B/D.
+    - ⚠️ `POST values/{range}`- không dùng: `PUT` mới là lệnh ghi (xem #141). Khôi phục Story phải giữ LINK mới (Story 2) từ sheet hiện tại vì backup chụp trước khi trigger ghi link.
+146. ⚠️ **Die via (15/12/2026)**: em dùng MCP `matelogin-mcp` navigate/visit_url trên profile clone (`2. Võ Thanh Yến`, `1. Hoàn Vi Đái`) để thử đo view `facebook.com/<id>/reels/` → bị "Trang này không hiển thị"/login wall và anh báo **die via**. **Không bao giờ mở/navigate/dò thử trên profile via FB (clone hay chính) khi chưa được phép rõ.** Hai bài học kèm:
+    - `matelogin-mcp` `navigate` không đổi URL (dùng `visit_url`); `get_page_text` có thể trả `[object Object]`.
+    - Chrome headless không đăng nhập: `facebook.com/<page_id>/reels/` bị login wall; link reel trực tiếp hiện caption nhưng không có số view. → **Thống kê cần browser đã đăng nhập của via Huy Hoàng**.
+147. **Phân vai via (anh chốt 15/12/2026)**: **thống kê = via Huy Hoàng** (Chrome profile **"Work" / "Duy Hoàng (Work)"** nằm trong `C:\Users\PC\Downloads\MMO\data\chrome-auto`, đã mở cổng CDP **9333** cho anh đăng nhập; Chrome channel này còn nhiều profile con khác nhưng Work là của Duy Hoàng). **Via clone (MateLogin: Hoàn Vi Đái / Võ Thanh Yến / Chiêm Quốc Trường) chỉ để gắn link.** `Page.VIA_NAME`: 1–10 Huy Hoàng, 11–20 Hoàn Vi Đái (anh tự cập nhật). `chrome-auto` có các profile con khác ghi kèm tài khoản/2FA trong `Local State` — **không in ra log**.
+148. **Dashboard Apple HIG (15/12/2026)** (theo `https://github.com/dickwu/apple-design-skill`): viết lại `DashboardCss.html` bằng tokens của skill (`assets/apple-style.css`), `DashboardPage.html` đổi theme-color `#f2f2f7/#000000`, favicon `#007aff`, thêm `color-scheme`; JS thêm `aria-current="page"` ở nav. Thiết kế: mobile **tab bar nổi kiểu iOS** (`.side` fixed bottom, glass, ≤860px), desktop sidebar 256px; thẻ grouped radius 22 trên nền `#f2f2f7/#000000`; nút tinted; chip lọc active `--accent-fill` + chữ trắng; table row 48px; sáng/tối tự động; tôn trọng `prefers-reduced-motion/transparency/contrast`.
+    - Kiểm tương phản bằng script tạm: **20/20 cặp ≥ 4.5:1** (light: ink-2/surface 4.85, accent-text 5.77, white/accent-fill 4.59, ok 5.05, warn 5.43, err 5.38; dark tất cả ≥ 4.59).
+    - Soi ảnh bằng Chrome headless riêng (cổng **9444**, temp dir `Temp\opencode\chrome-dash2` — KHÔNG đụng MMO Chrome 9333): 4 ảnh mobile/desktop × light/dark đều ổn, console 0 lỗi. Deploy web app **v18**, rebuild `docs/dashboard.html` (67 KB).
+    - Quy tắc: không bật lại cổng 9333 của MMO cho việc khác; preview dashboard dùng cổng riêng (9444).
+
+
 
 
 

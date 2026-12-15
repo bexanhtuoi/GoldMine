@@ -1,0 +1,50 @@
+---
+name: reup-video
+description: Reup (đăng lại) video có sẵn của fanpage lên đúng page bằng UI Meta Business Suite (qua MateLogin/Chrome CDP), chia lô cho subagent + nhiều browser chạy song song. Lấy Page ACTIVE + via trong Sheet HOANGSHEET, chọn video nguồn theo quy tắc (mới nhất ≥ gốc−4s, sàn 15s), cắt đầu 0,5–1s + đuôi 1–2s bằng "Tạo thước phim", bỏ tick Stories, dán caption Story.CAPTION_FACEBOOK đã lược PART 1/PART 2, đăng 1 lần rồi kiểm chứng. Dùng khi người dùng nói "reup", "đăng lại video", "reup cho page X", "reup hàng loạt".
+---
+
+# Reup video lên fanpage (v3c — UI + subagent theo lô)
+
+> Quy tắc nghiệp vụ: `.opencode/rules/reup.md` · kiểm chứng: `.opencode/rules/giam-sat.md` · UI/CDP: `.opencode/rules/ui-trinh-duyet.md` · ghi Sheet: `.opencode/rules/sheet-mcp.md`.
+> ⚠️ v3 đã **bỏ Graph API** → reup làm bằng **UI** (không dùng `scripts/reup.js` bản ffmpeg+API nữa). Thao tác UI chi tiết từng bước: tham khảo `..\MMO\.opencode\skills\reup-video\SKILL.md` (bước 2–9).
+
+## 1. Dữ liệu cần (Sheet HOANGSHEET — MCP `sheets`)
+
+- `Page!A2:G200` → lọc `F STATUS = ACTIVE`, lấy `A ID`, `B STORY_ID`, `C NAME`, `D PAGE_ID`, `G VIA_NAME` (làm theo ID tăng dần).
+- `Story!A2:K400` → `F CAPTION_FACEBOOK` của `STORY_ID` (thiếu thì lấy `Page ID`).
+- Via → profile: `Hoàn Vi Đái` → MateLogin profile `1. Hoàn Vi Đái`; `Huy Hoàng` chưa có profile → báo anh.
+
+## 2. Chia lô cho subagent (main agent)
+
+1. Gom page ACTIVE theo **via**; mỗi subagent 1 profile/browser (cổng CDP riêng — xem `rules/ui-trinh-duyet.md` mục batch).
+2. Mỗi subagent nhận: danh sách page (ID · NAME · PAGE_ID · STORY_ID · via), cổng CDP, cờ `--dry` (mặc định chạy khô tới trước nút Đăng) hay `--publish`.
+3. Prompt theo mẫu `.opencode/agents/reup.md`; yêu cầu trả báo cáo kèm **bằng chứng đọc lại** sau từng mốc.
+
+## 3. Quy trình 1 page (subagent)
+
+1. **Caption**: `Story.CAPTION_FACEBOOK` → bỏ header `PART 1`; cắt từ dòng `PART 2` đứng riêng (`^part\s*2\s*$`) hoặc tiêu đề `PART 2:`/`CHAPTER 2:` trở đi (KHÔNG cắt ở dòng hook `🔥 PART 2 IS READY!`) → giữ hook/CTA; kiểm tra còn `PART 2 IS READY`.
+2. **Mở đúng page**: `https://business.facebook.com/latest/posts?asset_id=<PAGE_ID>` (hoặc `latest/posts` → combobox góc trên trái → chọn page → lấy page_id từ URL).
+3. **Chọn video nguồn** (đọc thời lượng trên listing):
+   - Gốc 20s: bản mới nhất ≥ 17s → reup nó; ≤ 16s → dùng gốc 0:20.
+   - Gốc 30s: bản mới nhất ≥ 27s → reup nó; ≤ 26s → dùng gốc 0:30.
+   - Gốc > 22s: vẫn làm — dropdown "Thời lượng gợi ý tự động" chọn gợi ý **lớn nhất** rồi kéo núm về 2 đầu.
+   - Sàn 15s: `outSec < 15` → quay về video gốc; gốc cũng < 15s → bỏ page, báo.
+4. **Tạo thước phim**: nút 3 chấm dòng video → hover `Tạo` (dispatch mouseover/mouseenter/mousemove) → `Tạo thước phim`.
+5. **Cắt**: reset 2 núm về 2 đầu; đo `track.width` + `duration`; kéo **theo %** thanh trượt: đầu 3–4,5%, đuôi 5–8% (≈0,5–1s / 1–2s với video 20s); kiểm `outSec = duration − cutSec` trong `[duration − 3,2 ; duration − 0,8]` và `≥ 15s`; không đạt → **không đăng**.
+6. **Tiếp** (bỏ qua Layout) → **Tiếp**.
+7. **Chia sẻ**: giữ tick Reels, **bỏ tick Stories** (nút phải thành `Đăng thước phim`, nếu còn `Đăng cả hai` là chưa bỏ) → dán caption (native setter, kiểm độ dài) → bấm **`Đăng thước phim` 1 lần**.
+8. **Kiểm chứng**: chờ 2–5 phút, F5 danh sách "Đã đăng", đọc **dòng đầu**: thời lượng ≈ gốc − đã cắt, ngày đăng = hôm nay. Chưa thấy → chờ/F5, **không đăng lần 2**. Chụp ảnh ở mốc kiểm chứng.
+9. Báo JSON: `{ pageId, name, ok, durationSec, postedAt, evidence }` hoặc `error`.
+
+## 4. Mốc dừng báo cáo (bắt buộc)
+
+- Sau khi chuẩn bị xong (cổng, page, caption, video nguồn) — **trước khi đăng**.
+- Sau **page đầu tiên** đăng xong — kèm bằng chứng đọc lại.
+- Sau mỗi **3–4 page**; cuối lượt kiểm chứng tất cả.
+- Gặp dấu hiệu lạ (thiếu nút, nhãn đổi, popup mới, "nội dung không khả dụng", checkpoint) → **dừng**, chụp ảnh, báo.
+
+## 5. Tham khảo
+
+- UI chi tiết + bẫy: `..\MMO\.opencode\skills\reup-video\SKILL.md` + `references/nhieu-via.md` + `references/snippets.md`.
+- Script UI cũ (chưa adapt cho schema v2 — tham khảo selector/flow): `..\MMO\scripts\via-reup.js`, `via-captions.js`, `via-verify.js`, `cdp.js`.
+- MMO-v2 chưa chạy reup thật lần nào theo hướng UI — lần đầu chạy `--dry` 1 page, kiểm chứng từng bước rồi mới nhân rộng.

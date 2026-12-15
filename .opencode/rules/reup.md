@@ -1,81 +1,71 @@
 ---
-name: Rule — Reup video lên fanpage
-description: Quy tắc chọn nguồn, sàn 15s, cắt đầu/đuôi, tắt Stories, caption lược và đăng đúng 1 lần.
+name: Rule — Reup video lên fanpage bằng UI (v3c: subagent theo lô)
+description: Reup = cắt lại video của page qua Meta Business Suite UI (KHÔNG dùng Graph API, KHÔNG dùng ffmpeg/API), caption lấy từ Story.CAPTION_FACEBOOK (cắt PART 2), chia lô cho subagent + nhiều browser.
 tags:
   - mmo
   - reup
+  - ui
+  - subagent
 paths:
-  - "**/scripts/*reup*.js"
   - "**/*.md"
 ---
 
-# Rule: Reup video
+# Rule: Reup video lên fanpage (v3c)
 
-**Mục tiêu**: mỗi page `Đang làm` có thêm 1 reel là **bản cắt lại** từ video đã đăng trước đó (Facebook không đẩy video trùng y nguyên).
+> v3c (15/12/2026): Graph API **đã bỏ** → reup cũng làm bằng **UI trình duyệt thật** (Meta Business Suite → Tạo thước phim), giống MMO v1 nhưng dùng sheet MMO-v2 (`Page` + `Story`, không có `ManagerAccount`/`FULL`). Script cũ `scripts/reup.js` (ffmpeg + Graph API) **không dùng nữa**.
 
-## 1. ⚠️ Chọn video nguồn — QUY TẮC CHỐT (không diễn giải lại)
+## 1. Nguồn dữ liệu (Sheet HOANGSHEET)
+
+- Page: tab `Page` — `A ID` · `B STORY_ID` · `C NAME` · `D PAGE_ID` · `E LINK` · `F STATUS` · `G VIA_NAME`. Chỉ page **`ACTIVE`**, làm theo **ID tăng dần**.
+- Caption: tab `Story` — `F CAPTION_FACEBOOK` của `Story_ID = Page.STORY_ID` (thiếu `STORY_ID` thì lấy `Page.ID`).
+- Vị trí cột `Story`: A ID · B SOURCE · C SAMPLE · D VERIFIED · E FULL_STORY_LINK · F CAPTION_FACEBOOK · G VIDEO_PROMPT_20S · H VIDEO_PROMPT_30S · I IMAGE_PROMPT · J LINK · K COMMENT.
+- Via: `G VIA_NAME` → đúng profile via (bảng map: `.opencode/rules/gan-link.md` mục 0b). Page via **Huy Hoàng** chưa có profile MateLogin → báo anh.
+
+## 2. Chọn video nguồn (chốt — không diễn giải lại)
 
 ```
-Video gốc = 20s: bản mới nhất ≥ 17s (gốc − 3) → reup chính nó
-Video gốc = 30s: bản mới nhất ≥ 27s (gốc − 3) → reup chính nó
-Tổng quát:  dài hơn (gốc − 4s)  → reup bản MỚI NHẤT
-            ngắn hơn/ bằng (gốc − 4s) → quay lại VIDEO GỐC
-
-SÀN 15s (anh chốt 08/12/2026): clip tính ra < 15s → BẮT BUỘC quay về VIDEO GỐC.
-            Gốc cũng < 15s → bỏ page, không đăng reel quá ngắn.
+Video gốc 20s: bản mới nhất ≥ 17s (gốc − 3/4s) → reup chính nó
+                bản mới nhất ≤ 16s → dùng VIDEO GỐC 0:20
+Video gốc 30s: bản mới nhất ≥ 27s → reup chính nó
+                bản mới nhất ≤ 26s → dùng VIDEO GỐC 0:30
+Gốc > 22s: vẫn làm, không bỏ page (chọn gợi ý LỚN NHẤT trong dropdown "Thời lượng gợi ý tự động")
+SÀN 15s: clip tính ra < 15s → quay về VIDEO GỐC; gốc cũng < 15s → bỏ page, báo anh.
 ```
 
-| Gốc | Bản mới nhất | Hành động |
-|---|---|---|
-| 20s | ≥ 17s | reup bản mới nhất |
-| 20s | ≤ 16s | dùng **video gốc 0:20** |
-| 30s | ≥ 27s | reup bản mới nhất |
-| 30s | ≤ 26s | dùng **video gốc 0:30** |
-| gốc > 22s | — | **vẫn làm**, không bỏ page |
+- Thời lượng phải lấy từ **UI** (hoặc API GET chỉ để đọc nếu còn token) — bảng hiển thị làm tròn lên → trừ hao ~0,7s khi tính sàn.
+- Cắt: **đầu 0,5–1s**, **đuôi 1–2s**; `outSec` phải nằm trong `[gốc − 3,2 ; gốc − 0,8]` và `≥ 15s`. Ngoài khoảng → **không đăng**.
+- Chi tiết thao tác UI (nút 3 chấm → Tạo → Tạo thước phim, kéo núm cắt theo %, bỏ tick Stories…): xem **skill MMO cũ** `..\MMO\.opencode\skills\reup-video\SKILL.md` (bước 2–9) — UI Meta gần như giữ nguyên.
 
-Chuỗi thực tế: `20 → 18 → (16: dừng) → về 20` · `30 → 27/28 → (25/26: dừng) → về 30`.
+## 3. Caption để đăng reup
 
-⚠️ Chỉ số thật lấy từ **API** (`GET /{video_id}?fields=length` trả tới mili-giây). Bảng hiển thị trên web hay làm tròn lên (0:17 thật 16,34s) → khi tính sàn phải **trừ hao ~0,7s**, chốt cuối `outSec < 14,7` thì dừng.
+Lấy `Story.CAPTION_FACEBOOK` (cột F) → lược:
 
-## 2. Quy tắc bất di bất dịch
+1. Bỏ dòng header `PART 1` ở đầu (chỉ khi nó đứng riêng ở đầu caption, ≤ 2 dòng đầu).
+2. Cắt từ dòng mở đầu phần 2 trở đi:
+   - dòng **`PART 2` đứng riêng** (`^part\s*2\s*$`), hoặc
+   - dòng tiêu đề `PART 2: …` / `CHAPTER 2: …` (`^(part|chapter)\s*2\s*[:\-]`),
+   - **KHÔNG** cắt ở dòng hook `🔥 PART 2 IS READY! …` (hook nằm trước phần 2, phải giữ lại cùng CTA "Still following along? …").
+3. Trim; kiểm chứng: không còn header `PART 1`, không còn thân `PART 2`, vẫn còn `PART 2 IS READY` (nếu caption có hook).
+4. Không sửa gì khác. (Thực tế 116 caption: 61 có header PART 1 · 63 có dòng PART 2 · 2 có `PART 2:`/`CHAPTER 2:` · 74 có hook.)
 
-1. Chỉ page `Status = Đang làm` (tab `ManagerAccount`), làm theo **STT tăng dần**.
-2. Kiểm tra **cột E (via)** trước khi đăng; khác via/quyền → **dừng, báo anh**.
-3. **Bắt buộc cắt**: đầu 0,5–1s (khúc đầu là pha giữ người xem), đuôi 1–2s. Không cắt = FB không đẩy.
-4. **Không đăng lên Stories**, chỉ Reels.
-5. **Đăng đúng 1 lần.** Bài cần 2–5 phút mới hiện; đăng lần 2 = bài trùng.
+## 4. Chia lô + nhiều browser (anh chốt 15/12/2026)
 
-## 3. Cách làm ở v2 (API + ffmpeg)
+- Chia page theo **via** (mỗi subagent 1 profile/browser cổng riêng: MateLogin `cdp_port` hoặc Chrome `--remote-debugging-port=934x --user-data-dir=<riêng>`).
+- Mỗi subagent nhận: danh sách page (ID, NAME, PAGE_ID, STORY_ID, via), cổng CDP, **được publish hay chạy khô**; trả báo cáo **đọc lại dữ liệu thật** sau mỗi mốc.
+- Chia vòng dừng báo cáo (rule `giam-sat.md`): (a) chuẩn bị xong — dừng trước khi đăng; (b) **page đầu tiên** đăng xong — kèm bằng chứng đọc lại dòng đầu danh sách bài (thời lượng + giờ đăng); (c) mỗi **3–4 page** một lần; (d) cuối lượt kiểm chứng tất cả.
+- Không 2 subagent dùng chung 1 cổng; không 2 subagent ghi cùng vùng sheet.
 
-- API **không cắt video** → tải video gốc về, cắt **local bằng ffmpeg** (cắt theo giây, chính xác hơn mọi cách kéo núm trên UI), rồi upload file đã cắt.
-- Cắt xong **kiểm tra lại thời lượng file** trước khi upload: `[gốc − 3,2s ; gốc − 0,8s]` và **≥ 15s**. Ngoài khoảng → không đăng.
-- Upload: `POST /{page_id}/videos` (video thường) hoặc quy trình reel nếu API hỗ trợ — **phải xác minh trước**, chưa kiểm chứng.
-- Upload: `POST /{page_id}/video_reels` (start → rupload bytes → finish).
-- **Chưa nối worker cắt video**: reup cần ffmpeg chạy ngoài Apps Script (máy/VPS).
+## 5. Đăng và kiểm chứng
 
-## 4. Caption
-
-Lấy **cột E** tab `FULL` của đúng STT (cột E < 500 ký tự thì dùng cột B):
-
-1. Bỏ dòng header `PART 1`.
-2. Cắt từ dòng **`PART 2` đứng riêng** trở đi — regex `^part\s*2\s*$`. Cắt theo chuỗi `PART 2` sẽ ăn mất dòng hook "🔥 PART 2 IS READY!".
-3. Trim, rồi kiểm chứng: không còn header, vẫn còn hook.
-4. Không sửa gì khác ngoài việc lược `PART 1` / `PART 2`.
-
-## 5. Tốc độ và kiểm chứng
-
-- Bắt đầu **3–4 page/lô**; lô 0 lỗi → +1; 1 lỗi → giữ cỡ; ≥2 lỗi hoặc lỗi mới → lùi 1 bước + báo anh.
-- **3 page đầu**: kiểm chứng **từng page** (đọc lại bài mới: thời lượng ≈ nguồn − đã cắt, thời điểm = hôm nay).
-- Sau đó: cứ 3–4 page hoặc ~5 phút kiểm chứng 1 lần; **cuối lượt** kiểm chứng tất cả.
-- Ghi `done-<STT>.json` rồi sang page ngay; **không verify đầy đủ từng page** (tốn gấp nhiều lần thời gian đăng).
-- Một page > 90 giây → dừng xem bước nào treo (log có mốc `+giây` đầu dòng).
-- Chuỗi gọi API dài phải `process.exit(0)` cuối script, nếu không tiến trình treo.
+- Vào `business.facebook.com/latest/posts` (hoặc `latest/posts?asset_id=<PAGE_ID>` — với page mới, **asset_id = PAGE_ID** nếu link mở được; sai quyền sẽ báo "nội dung này hiện không khả dụng" → chuyển page qua combobox rồi lấy `page_id` từ URL).
+- Trong MMO-v2: `Page.PAGE_ID` chính là page_id (16 số) → thử `?asset_id=<PAGE_ID>` trước.
+- Chọn video → `Tạo thước phim` → reset 2 núm → cắt đầu/đuôi theo % → `Tiếp` → `Tiếp` → bỏ tick **Stories** → dán caption → nút đổi thành **`Đăng thước phim`** → bấm **1 lần**.
+- **Không bấm Đăng lần 2**; chờ 2–5 phút rồi F5 kiểm tra dòng đầu danh sách.
+- Bằng chứng: đọc lại dòng đầu "Đã đăng" (thời lượng ≈ gốc − đã cắt, ngày đăng = hôm nay) hoặc ảnh chụp.
 
 ## 6. Không được làm
 
-- Không reup page `Tạm ngưng` / `Ngưng`.
-- Không lấy nguồn 17–18s khi video mới nhất < 17s.
-- Không bỏ page chỉ vì video gốc dài (> 22s).
-- Không đăng khi chưa cắt; không đăng lên Stories.
-- Không đăng lần 2 khi chưa chờ + kiểm tra lại.
-- Không xoá bài khi chưa được anh đồng ý.
+- Không reup page `PAUSED`/`STOPPED`; không đăng bằng via khác via giữ page.
+- Không đăng khi chưa cắt; không đăng lên Stories; không đăng 2 lần.
+- Không sửa caption ngoài việc lược PART 1/PART 2; không xoá bài khi chưa được anh đồng ý.
+- Không dùng Graph API / `scripts/reup.js` (bản v2 API) nữa.

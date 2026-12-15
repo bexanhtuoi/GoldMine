@@ -41,7 +41,17 @@ Có 2 đường điều khiển:
    - Ghi chú: `notes` của profile trong MateLogin có thể chứa mật khẩu/2FA → **không in ra log/chat**.
 
 **Quy tắc cứng:** mỗi via = 1 profile MateLogin riêng + proxy riêng; **không tự mở phiên via / không 2FA / không đổi via** khi chưa được phép; mỗi cổng CDP 1 script/lượt; không tự chạy `MateLogin.exe` kèm `--remote-debugging-port` bằng dòng lệnh — luôn qua MCP `launch_profile` hoặc Local API `/launch`.
-Đo view (page công khai) thì **không cần** profile của via — mở bằng browser nào cũng được (Chrome thường/headless cũng OK), vì không cần đăng nhập.
+**Via theo việc (anh chốt 15/12/2026):** **thống kê = via Huy Hoàng** (Chrome profile `Work` trong `C:\Users\PC\Downloads\MMO\data\chrome-auto`, cổng **9333**, anh mở/đăng nhập); **via clone (MateLogin) chỉ để gắn link**. ⚠️ **Không tự navigate/test trên profile via của anh** — đã làm die via ngày 15/12/2026; chỉ thao tác khi anh cho phép rõ.
+
+**Batch nhiều trình duyệt (anh chốt 15/12/2026):** thống kê / reup chạy **nhiều browser song song** — chia lô cho subagent, mỗi subagent 1 browser/cổng riêng:
+- MateLogin: `list_profiles` → `launch_profile({id})` → mỗi profile có `cdp_port` (49331 · 62261 · 51955 · …) + `wsUrl`.
+- Hoặc Chrome riêng từng cổng: `chrome.exe --user-data-dir=<thư mục riêng> --remote-debugging-port=9341… --headless=new` (Chrome 136+ chặn remote-debugging trên profile mặc định → phải có `--user-data-dir` riêng).
+- **Không** cho 2 subagent dùng chung 1 cổng; **không** cho 2 subagent cùng ghi `Stats` (đua ID) → subagent trả JSON, main agent ghi Sheet 1 lần (xem `rules/sheet-mcp.md`).
+
+**Bản đồ trình duyệt tham khảo từ MMO cũ (v1 — chỉ để hiểu cách cũ, KHÔNG dùng GPMLogin nữa):**
+- Duy Hoàng (40 page) → Chrome cổng **9333**, `data\chrome-auto`; Phạm Bình Tuấn → cổng **9334**, `data\chrome-tuan`; Jonathan Rivera → GPMLogin cổng 9402.
+- Chrome mở bằng `--user-data-dir` riêng + `--remote-debugging-port=<cổng>`; `chrome-devtools` MCP nối `--browserUrl http://127.0.0.1:9333` (không dùng `--autoConnect`).
+- Mỗi cổng 1 script; xong phải `process.exit(0)`; bẫy CDP: xem mục 3 dưới.
 
 ## 3. Bẫy CDP/UI đã gặp (từ MMO cũ — đọc trước khi viết script mới)
 
