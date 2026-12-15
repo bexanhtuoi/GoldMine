@@ -13,7 +13,7 @@ description: Reup (đăng lại) video có sẵn của fanpage lên đúng page 
 ## 1. Dữ liệu cần (Sheet HOANGSHEET — MCP `sheets`)
 
 - `Page!A2:G200` → lọc `F STATUS = ACTIVE`, lấy `A ID`, `B STORY_ID`, `C NAME`, `D PAGE_ID`, `G VIA_NAME` (làm theo ID tăng dần).
-- `Story!A2:K400` → `F CAPTION_FACEBOOK` của `STORY_ID` (thiếu thì lấy `Page ID`).
+- `Story!A1:M400` → `G CAPTION_FACEBOOK` của `STORY_ID` (thiếu thì lấy `Page ID`); script `make-reup-captions.js` tự tìm cột theo tên header.
 - Via → profile: `Hoàn Vi Đái` → MateLogin profile `1. Hoàn Vi Đái`; `Huy Hoàng` chưa có profile → báo anh.
 
 ## 2. Chia lô cho subagent (main agent)

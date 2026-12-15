@@ -11,12 +11,12 @@ description: Gắn link truyện vào reel bằng UI theo job LINK PENDING trong
 
 - **Nguồn việc**: `Queue` có job `JOB = LINK`, `STATUS = PENDING`, `REF_ID = Reel.ID` — trigger 5 phút tự xếp khi reel đủ view (> ngưỡng) và `Story.LINK` đã có (nếu Story chưa có link, trigger xếp job `STORY` trước).
 - **Chỉ làm UI**: mở đúng profile via → chuyển page → mở reel → comment → kiểm chứng → ghi `Reel.LINKED = TRUE` (cột E) + cập nhật job LINK `STATUS = DONE`, `FINISHED_AT = now` → trigger báo Telegram "✅ Đã gắn link".
-- **Không** tạo ảnh/truyện — link đã có ở `Story.LINK` (cột J); `Story.COMMENT` (cột K) là công thức sẵn nội dung comment.
+- **Không** tạo ảnh/truyện — link đã có ở `Story.LINK` (cột K); `Story.COMMENT` (cột L) là công thức sẵn nội dung comment.
 
 ## Cần có trước khi làm
 
 1. `Page` (MCP sheets): page `STATUS = ACTIVE`, `STORY_ID` (B), `VIA_NAME` (G).
-2. `Story` cột `J LINK` có link (không trống); cột `K COMMENT` có nội dung (chứa đúng link).
+2. `Story` cột `K LINK` có link (không trống); cột `L COMMENT` có nội dung (chứa đúng link).
 3. `Reel`: dòng reel của page có `G STATUS = 🟡` (hoặc reel anh chỉ định), `E LINKED = FALSE` → lấy `C LINK` (`https://www.facebook.com/reel/<id>`).
 4. **Anh cho phép mở profile via** (không tự mở phiên/2FA).
 
@@ -45,7 +45,7 @@ matelogin-mcp.launch_profile({ id }) → cdp_port / wsUrl
 - Kiểm tra đã đúng **tên page** (không phải via) trước khi comment.
 
 ### 3. Comment (1 lần)
-- Bấm **Comment** (dưới tên page) → dán nội dung `Story.COMMENT` (cột K) → gửi.
+- Bấm **Comment** (dưới tên page) → dán nội dung `Story.COMMENT` (cột L) → gửi.
 - **Gửi 1 lần**. Chờ comment hiện.
 
 ### 4. Đọc lại kiểm chứng

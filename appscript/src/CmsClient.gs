@@ -185,7 +185,8 @@ function buildStoryFromDoc(text) {
 
   const endLine = findStoryEnd(lines);
   const block = lines.slice(1, endLine).map(function (line) { return line.trim(); }).filter(Boolean);
-  const parts = heads.filter(function (head) { return head.i < endLine; });
+  const storyHeads = heads.filter(function (head) { return head.i < endLine; });
+  const parts = storyHeads.map(function (head, index) { return partInfo(lines, storyHeads, index, endLine); });
 
   return {
     title: title,
@@ -193,6 +194,21 @@ function buildStoryFromDoc(text) {
     parts: parts,
     lines: lines.length
   };
+}
+
+/** Tiêu đề phần + số từ thân bài của phần đó (không tính dòng tiêu đề) */
+function partInfo(lines, storyHeads, index, endLine) {
+  const head = storyHeads[index];
+  const stop = index + 1 < storyHeads.length ? storyHeads[index + 1].i : endLine;
+  let words = 0;
+
+  for (let line = head.i + 1; line < stop; line++) {
+    const value = lines[line].trim();
+
+    if (value) words += value.split(/\s+/).filter(Boolean).length;
+  }
+
+  return { i: head.i, s: head.s, words: words };
 }
 
 /**

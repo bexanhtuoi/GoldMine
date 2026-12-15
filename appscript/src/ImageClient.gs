@@ -27,7 +27,7 @@ function ensureCoverImage(config, storyId, prompt) {
 
   if (existing) return { fileId: existing.getId(), name: existing.getName(), reused: true };
 
-  if (!prompt || !String(prompt).trim()) throw new Error('Story thiếu IMAGE_PROMPT (cột I)');
+  if (!prompt || !String(prompt).trim()) throw new Error('Story thiếu IMAGE_PROMPT (cột J)');
 
   const key = getToken('IMAGE_API_KEY');
   if (!key) throw new Error('Thiếu IMAGE_API_KEY trong tab ENV');

@@ -1,11 +1,12 @@
 /**
  * TriggerService — quản lý hẹn giờ theo nhóm:
- *   queue 5 phút (STORY) · report 07:00 · cleanup 03:00
+ *   queue 5 phút (STORY) · doccheck mỗi giờ · cleanup 03:00 · report 07:00
  * Cài, gỡ, trạng thái, chủ sở hữu từng nhóm, và bộ đếm hạn mức theo tài khoản.
  */
 
 const TRIGGER_SPECS = {
   queue: { handlers: ['runQueueTrigger'], minutes: 5, label: 'Queue 5 phút' },
+  doccheck: { handlers: ['runDocCheckTrigger'], hours: 1, minute: 0, label: 'Kiểm tra doc Story 1 giờ' },
   cleanup: { handlers: ['runCleanupTrigger'], hour: 3, minute: 0, label: 'Dọn dữ liệu 03:00' },
   report: { handlers: ['runDailyReport'], hour: 7, minute: 0, label: 'Báo cáo 07:00' }
 };
@@ -32,7 +33,7 @@ function scheduleText(spec) {
   if (spec.hours) {
     const minute = String(spec.minute || 0).padStart(2, '0');
 
-    return 'Mỗi ' + spec.hours + ' giờ (phút :' + minute + ')';
+    return (Number(spec.hours) === 1 ? 'Mỗi giờ' : 'Mỗi ' + spec.hours + ' giờ') + ' (phút :' + minute + ')';
   }
 
   const hour = String(spec.hour || 0).padStart(2, '0');
@@ -89,7 +90,7 @@ function triggerStatus() {
 
 /** Bật tất cả nhóm hẹn giờ từ popup */
 function enableAllScopes() {
-  ['queue', 'cleanup', 'report'].forEach(function (scope) { installScope(scope); });
+  Object.keys(TRIGGER_SPECS).forEach(function (scope) { installScope(scope); });
 
   setTriggersFlag(true);
 
@@ -205,7 +206,7 @@ function installTriggers() {
 
   const installed = [];
 
-  ['queue', 'cleanup', 'report'].forEach(function (scope) {
+  Object.keys(TRIGGER_SPECS).forEach(function (scope) {
     installed.push(installScope(scope));
   });
 

@@ -18,7 +18,8 @@ description: Thống kê view 5 reel mới nhất của các page ACTIVE bằng 
 ## 2. Subagent làm gì (1 lô)
 
 **Script sẵn có (khuyến nghị):** `node scripts/measure-reels.js --port 9333 --pages 1-10 --out tempt/measure-1-10.json`
-- Mở tab mới `https://www.facebook.com/profile.php?id=<PAGE_ID>&sk=reels_tab` (⚠️ `PAGE_ID` trong sheet tự redirect sang id FB mới — không dùng `/<id>/reels/` vì lỗi "Trang này không hiển thị"), đọc tối đa 5 reel đầu + view, ~3s/page, tự đóng tab.
+- Đọc **tối đa 5 reel mới nhất** mỗi page (~3s/page), **không cuộn lấy thêm reel cũ** (anh chốt 15/12: reel cũ hơn để nguyên, không ảnh hưởng).
+- Mở tab mới `https://www.facebook.com/profile.php?id=<PAGE_ID>&sk=reels_tab` (⚠️ `PAGE_ID` trong sheet tự redirect sang id FB mới — không dùng `/<id>/reels/` vì lỗi "Trang này không hiển thị"), tự đóng tab.
 - Trả JSON `[{ pageId, name, fbUrl, reels: [{ id, view }] }]`; **page 0 reel = coi như lỗi/cảnh báo** cần kiểm lại.
 
 Hoặc subagent tự làm bằng UI (snippet dưới) nếu không dùng script. Với mỗi page trong lô:
@@ -58,6 +59,8 @@ Snippet đọc DOM (gợi ý, DOM FB đổi liên tục — ưu tiên regex + ki
 2. Reel chưa có trong `Reel` → thêm dòng `[ID mới, PageID nội bộ, 'https://www.facebook.com/reel/<id>', '', false, '', '']` rồi điền công thức D/F/G (đọc `read-formulas` dòng trên hoặc chạy `node tempt/v3-set-reel-formulas.js`).
 3. `append-rows` khối `Stats`: mỗi reel 1 dòng `[ID max+1…, PAGE_ID nội bộ, '<reel_id>' (chuỗi), view, '<yyyy-MM-dd HH:mm:ss>' giờ VN]`.
 4. Đọc lại `Stats` cuối bảng + `Reel` (VIEW/STATUS tự cập nhật) → báo cáo: tổng reel/view, reel 🟡 mới, page lỗi.
+5. Hoặc ghi cả lượt bằng 1 lệnh (tự thêm reel mới + công thức D/F/G + append Stats USER_ENTERED + đọc lại kiểm chứng): `node scripts/apply-measure.js --files tempt/measure-1-10.json` (`--dry` xem trước, `--skip-same` bỏ reel cũ không đổi view).
+6. Reel cũ KHÔNG xoá, không đo lại: nằm nguyên dòng trong `Reel`, giữ số cuối + `LAST_STATIS_AT`; reel mới thêm dòng cuối bảng.
 
 ## 5. Không được làm
 

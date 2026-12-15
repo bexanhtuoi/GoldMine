@@ -33,11 +33,12 @@ function menuUpdate() {
     reloadConfig();
 
     const migrated = migrateStoryIds();
+    const commentFixed = migrateStoryCommentFormulas();
     const cleaned = Object.keys(TAB_HEADERS).map(function (name) {
       return name + ':' + cleanNumberCells(name);
     }).filter(function (item) { return !/:0$/.test(item); });
 
-    return { created: created, info: layoutInfo(), migrated: migrated, cleaned: cleaned };
+    return { created: created, info: layoutInfo(), migrated: migrated, commentFixed: commentFixed, cleaned: cleaned };
   });
 
   if (!result) return;
@@ -47,6 +48,7 @@ function menuUpdate() {
     result.created.length ? 'Tab mới tạo: ' + result.created.join(', ') : 'Không có tab nào cần tạo mới.',
     result.info,
     'STORY_ID đã điền: ' + result.migrated + ' page',
+    result.commentFixed ? 'Đã sửa tham chiếu công thức COMMENT: ' + result.commentFixed + ' dòng' : 'Công thức COMMENT đã đúng cột LINK.',
     result.cleaned.length ? 'Chuẩn hoá định dạng: ' + result.cleaned.join(' · ') : 'Định dạng số/text đã chuẩn.'
   ]);
 }

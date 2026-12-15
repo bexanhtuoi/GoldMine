@@ -19,8 +19,8 @@ paths:
 ## 1. Nguồn dữ liệu (Sheet HOANGSHEET)
 
 - Page: tab `Page` — `A ID` · `B STORY_ID` · `C NAME` · `D PAGE_ID` · `E LINK` · `F STATUS` · `G VIA_NAME`. Chỉ page **`ACTIVE`**, làm theo **ID tăng dần**.
-- Caption: tab `Story` — `F CAPTION_FACEBOOK` của `Story_ID = Page.STORY_ID` (thiếu `STORY_ID` thì lấy `Page.ID`).
-- Vị trí cột `Story`: A ID · B SOURCE · C SAMPLE · D VERIFIED · E FULL_STORY_LINK · F CAPTION_FACEBOOK · G VIDEO_PROMPT_20S · H VIDEO_PROMPT_30S · I IMAGE_PROMPT · J LINK · K COMMENT.
+- Caption: tab `Story` — `G CAPTION_FACEBOOK` của `Story_ID = Page.STORY_ID` (thiếu `STORY_ID` thì lấy `Page.ID`).
+- Vị trí cột `Story`: A ID · B SOURCE · C SAMPLE · D VERIFIED · E FULL_STORY_LINK · F DOC_CHECK · G CAPTION_FACEBOOK · H VIDEO_PROMPT_20S · I VIDEO_PROMPT_30S · J IMAGE_PROMPT · K LINK · L COMMENT.
 - Via: `G VIA_NAME` → đúng profile via (bảng map: `.opencode/rules/gan-link.md` mục 0b).
 - **Job REUP trong Queue** (`JOB=REUP`, `REF_ID = Page.ID`, `PENDING`): em tự đẩy job trước khi reup; reup xong → cập nhật `STATUS = DONE`, `FINISHED_AT = now` → **trigger 5 phút gửi Telegram "🎬 Đã reup xong N page"** (1 lần/job, lưu id ở `LINK_NOTIFIED`). Lỗi → ghi `ERROR` ngắn, giữ PENDING/báo anh.
 
@@ -45,7 +45,7 @@ SÀN thấp nhất 15s chỉ cho video gốc ngắn; gốc cũng < 15s → bỏ 
 
 ## 3. Caption để đăng reup
 
-Lấy `Story.CAPTION_FACEBOOK` (cột F) → lược:
+Lấy `Story.CAPTION_FACEBOOK` (cột G) → lược:
 
 1. Bỏ dòng header `PART 1` ở đầu (chỉ khi nó đứng riêng ở đầu caption, ≤ 2 dòng đầu).
 2. Cắt từ dòng mở đầu phần 2 trở đi:

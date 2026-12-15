@@ -68,7 +68,7 @@ scripts/cms-check-story.js  <STT>            # kiểm tra lại truyện ĐÃ c�
 Logic tham chiếu: `..\MMO\scripts\cms-create-story.js` + `cms-api.js` (bản cũ, chỉ đọc).
 
 - **Bắt buộc đúng 5 phần**: `--go` chỉ chạy khi doc có đúng 5 tiêu đề phần; CMS trả khác 5 / có phần không `published` / phần < 300 từ → **tự `DELETE /series/{id}`** vừa tạo rồi thoát mã lỗi.
-- Tự chặn nếu đã có truyện **trùng tên** (tránh tạo lặp khi cột I trống nhưng truyện đã tạo).
+- Tự chặn nếu đã có truyện **trùng tên** (tránh tạo lặp khi cột LINK trống nhưng truyện đã tạo).
 - Lưu `data/cms/content-<STT>.html` + `data/cms/created-<STT>.json` (chứa `parts` để tra lại — vì `GET /series/{id}` không tồn tại).
 
 ## 7. Kiểm chứng — không tin response (2 lớp)
@@ -78,12 +78,12 @@ Logic tham chiếu: `..\MMO\scripts\cms-create-story.js` + `cms-api.js` (bản c
 3. `GET /api/posts/<id>`: có `part_number`, `published`, số từ khớp doc (lệch đúng phần dòng tiêu đề `CHAPTER n:` bị bỏ), có `image_url`.
 4. Trang `https://familyechoes.hadu.io.vn/stories/part-1-<slug>`: tiêu đề, `Part 1 · By Administrator`, ảnh bìa, `NEXT PART →`.
 
-Thiếu/thừa phần → **không ghi cột I, không comment**, xem lại doc rồi tạo lại.
+Thiếu/thừa phần → **không ghi cột LINK, không comment**, xem lại doc rồi tạo lại.
 
-## 8. Ghi cột I
+## 8. Ghi cột LINK (K)
 
 - Link dùng: `https://familyechoes.hadu.io.vn/stories/part-1-<slug>` (lấy `parts[0].url`; URL series dài tự redirect về part 1). Bản `copulu.com` redirect sang `hadu.io.vn` → dùng `hadu.io.vn`.
-- Cột J là công thức ghép từ I → tự cập nhật; bỏ dấu `"` kẹp ngoài nếu có.
+- Cột COMMENT (L) là công thức ghép từ LINK (K) → tự cập nhật; bỏ dấu `"` kẹp ngoài nếu có.
 - Ghi xong **đọc lại đúng ô** (Sheets API / Apps Script) để chốt.
 
 ## 9. Lỗi API thường gặp
@@ -97,7 +97,7 @@ Thiếu/thừa phần → **không ghi cột I, không comment**, xem lại doc 
 
 ## 10. Không được làm
 
-- Không tạo truyện khi cột I đã có link.
+- Không tạo truyện khi cột LINK (K) đã có link.
 - Không báo "xong" khi chỉ thấy `POST /stories` trả 200.
 - Không retry `POST /stories` khi timeout **trước khi** kiểm tra đã tạo chưa (tránh 2 truyện trùng).
 - Không quay lại UI cho bước này (trừ khi anh yêu cầu).

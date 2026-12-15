@@ -295,6 +295,60 @@ function ensureAllTabs() {
   return created;
 }
 
+/**
+ * Sửa công thức COMMENT của tab Story sau khi chèn cột DOC_CHECK (LINK dời J -> K).
+ * Công thức cũ dạng ...&J2&... → đổi tham chiếu sang cột LINK hiện tại. Idempotent.
+ */
+function migrateStoryCommentFormulas() {
+  const sheet = sheetByName('Story');
+  const headers = TAB_HEADERS.Story;
+  const commentColumn = headers.indexOf('COMMENT') + 1;
+  const linkColumn = headers.indexOf('LINK') + 1;
+
+  if (commentColumn <= 0 || linkColumn <= 0) return 0;
+
+  const last = lastDataRow(sheet, sheet.getMaxRows());
+
+  if (last < 1) return 0;
+
+  const linkLetter = columnLetter(linkColumn);
+  const range = sheet.getRange(2, commentColumn, last, 1);
+  const formulas = range.getFormulas();
+  let fixed = 0;
+
+  const next = formulas.map(function (row) {
+    const formula = row[0];
+
+    if (!formula) return [formula];
+
+    const replaced = formula.replace(/&(\$?)J(\d+)&/g, function (match, dollar, line) {
+      return '&' + dollar + linkLetter + line + '&';
+    });
+
+    if (replaced !== formula) fixed++;
+
+    return [replaced];
+  });
+
+  if (fixed) range.setFormulas(next);
+
+  return fixed;
+}
+
+/** Số cột (1-based) -> chữ cột A1 (1 -> A, 27 -> AA) */
+function columnLetter(column) {
+  let n = Number(column);
+  let text = '';
+
+  while (n > 0) {
+    const mod = (n - 1) % 26;
+    text = String.fromCharCode(65 + mod) + text;
+    n = Math.floor((n - 1) / 26);
+  }
+
+  return text;
+}
+
 /** Xoá dữ liệu 1 tab (giữ header) */
 
 function repairValidations() {

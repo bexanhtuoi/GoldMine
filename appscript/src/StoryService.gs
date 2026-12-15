@@ -22,7 +22,7 @@ function storyByPage(page) {
 
 /**
  * Nội dung comment gắn link.
- * Ưu tiên cột K nếu đã có và chứa đúng link; nếu không (công thức chưa tính) thì ghép theo mẫu chuẩn.
+ * Ưu tiên cột COMMENT (L) nếu đã có và chứa đúng link; nếu không (công thức chưa tính) thì ghép theo mẫu chuẩn.
  */
 function commentTextFor(story, storyLink) {
   const fromSheet = String(story.comment || '').trim();

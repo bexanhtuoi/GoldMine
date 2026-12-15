@@ -46,9 +46,13 @@ function trimCaption(raw) {
   const getVals = async (r) => (await (await fetch(`${base}/values/${encodeURIComponent(r)}?valueRenderOption=UNFORMATTED_VALUE`, { headers: auth })).json()).values || [];
 
   const pages = (await getVals("Page!A2:G100")).filter((r) => String(r[0] || "").trim() && String(r[5] || "").toUpperCase() === "ACTIVE");
-  const stories = await getVals("Story!A2:K400");
+  const storyRows = await getVals("Story!A1:M400");
+  const storyHead = (storyRows[0] || []).map((h) => String(h).trim().toUpperCase());
+  const idCol = storyHead.indexOf("ID");
+  const capCol = storyHead.indexOf("CAPTION_FACEBOOK");
+  if (idCol < 0 || capCol < 0) throw new Error("Story thiếu cột ID/CAPTION_FACEBOOK — kiểm tra lại header");
   const capById = {};
-  stories.forEach((r) => { const id = String(r[0] || "").trim(); if (id) capById[id] = String(r[5] || ""); });
+  storyRows.slice(1).forEach((r) => { const id = String(r[idCol] || "").trim(); if (id) capById[id] = String(r[capCol] || ""); });
 
   const dir = path.join(ROOT, "data", "via");
   fs.mkdirSync(dir, { recursive: true });

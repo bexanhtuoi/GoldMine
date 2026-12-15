@@ -308,6 +308,41 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .c-strong { font-weight: 600; color: var(--ink); }
 .c-sub { margin-top: 1px; font-size: 12px; color: var(--ink-2); }
 
+/* ===== Mở rộng page: danh sách reel ===== */
+
+.tr-toggle { cursor: pointer; }
+.tr-toggle:hover { background: var(--fill-2); }
+.tr-toggle.is-open { background: var(--fill-2); border-bottom: 0; }
+.tr-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.pg-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pg-name-text { min-width: 0; }
+.exp-ic { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; color: var(--ink-2); transform: rotate(-90deg); transition: transform 0.18s var(--ease), color 0.18s var(--ease); }
+.exp-ic svg { display: block; width: 14px; height: 14px; }
+.tr-toggle.is-open .exp-ic,
+.mcard-expandable.is-open .exp-ic { transform: rotate(0deg); color: var(--accent); }
+
+.tr-expand { padding: 0 20px 16px; border-bottom: 0.5px solid var(--line); }
+.exp-card { padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-2); }
+.exp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 6px; font-size: 13px; color: var(--ink-2); }
+.exp-head b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.exp-links { margin-left: auto; display: inline-flex; gap: 12px; }
+.exp-link { font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--accent-text); }
+.exp-empty { padding: 10px 0 4px; font-size: 13px; color: var(--ink-2); }
+
+.exp-reels { display: flex; flex-direction: column; }
+.exp-r { display: grid; grid-template-columns: minmax(140px, 1.5fr) 76px 128px 118px 84px 28px; column-gap: 12px; align-items: center; padding: 8px 0; border-top: 0.5px solid var(--line); font-size: 13px; }
+.exp-r .right { text-align: right; }
+.exp-rhead { padding: 4px 0 5px; border-top: 0; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink-2); }
+.exp-reel { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.exp-fbid { min-width: 0; }
+.exp-view { font-weight: 600; color: var(--ink); font-size: 14px; }
+.spark { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.spark-svg { flex: none; color: var(--accent); }
+.spark-delta { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.spark-delta.is-up { color: var(--ok); }
+.spark-delta.is-down { color: var(--err); }
+.spark-delta.is-flat { color: var(--ink-2); }
+
 /* ===== Chấm trạng thái (không chỉ dùng màu — luôn có chữ) ===== */
 
 .st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; color: var(--ink-2); }
@@ -341,6 +376,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
 .mcard-step { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
 .m-sub { font-weight: 400; color: var(--ink-2); }
+
+/* Page mở rộng trên điện thoại */
+.mcard-expandable { cursor: pointer; }
+.mcard-expandable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mcard-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mcard-title-row > .truncate { min-width: 0; }
+.mexp { margin-top: 10px; padding: 10px 12px 4px; border-radius: 12px; background: var(--surface-2); }
+.xr { padding: 9px 0 10px; border-top: 0.5px solid var(--line); }
+.xr:first-child { border-top: 0; padding-top: 2px; }
+.xr-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.xr-id { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xr-view { flex: none; font-size: 15px; font-weight: 600; }
+.xr-view small { margin-left: 2px; font-family: var(--font); font-size: 11px; font-weight: 400; color: var(--ink-2); }
+.xr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; font-size: 13px; }
+.xr-sub { margin-top: 3px; font-size: 11.5px; color: var(--ink-2); }
 
 /* ===== Bộ lọc: segmented control kiểu iOS ===== */
 
@@ -775,7 +825,8 @@ window.google = { script: { run: (function () {
     sortLabels: {},
     filters: {},
     limits: {},
-    search: {}
+    search: {},
+    expanded: {}
   };
 
   var chartDocHandler = null;
@@ -860,6 +911,152 @@ window.google = { script: { run: (function () {
     return fold(fields.join(' ')).indexOf(query) >= 0;
   }
 
+  /* ===== Mở rộng page: danh sách reel của page ===== */
+
+  function expandedOf(tab, id) {
+    return !!(state.expanded[tab] && state.expanded[tab][String(id)]);
+  }
+
+  function toggleExpanded(tab, id) {
+    var key = String(id);
+    if (!state.expanded[tab]) state.expanded[tab] = {};
+    if (state.expanded[tab][key]) delete state.expanded[tab][key];
+    else state.expanded[tab][key] = true;
+  }
+
+  function pageReels(d, pageId) {
+    return d.reels
+      .filter(function (r) { return r.pageId === pageId; })
+      .sort(function (a, b) { return b.id - a.id; });
+  }
+
+  function reelHistory(d, fbId) {
+    if (!fbId) return [];
+    return d.stats
+      .filter(function (s) { return s.reelId === fbId; })
+      .slice()
+      .sort(function (a, b) { return a.at < b.at ? -1 : (a.at > b.at ? 1 : 0); });
+  }
+
+  function histTitle(history) {
+    return history.map(function (s) { return fmtMin(s.at) + ' · ' + fmtInt(s.view) + ' view'; }).join(' → ');
+  }
+
+  function deltaHtml(history) {
+    if (history.length < 2) return '<span class="spark-delta is-flat">—</span>';
+    var diff = history[history.length - 1].view - history[history.length - 2].view;
+    var cls = diff > 0 ? 'is-up' : (diff < 0 ? 'is-down' : 'is-flat');
+    var text = diff > 0 ? '+' + fmtInt(diff) : fmtInt(diff);
+    return '<span class="spark-delta ' + cls + '">' + text + '</span>';
+  }
+
+  function sparkSvg(history) {
+    if (history.length < 2) return '';
+    var w = 64;
+    var h = 20;
+    var pad = 2;
+    var maxV = 0;
+    var minV = Infinity;
+    history.forEach(function (s) {
+      if (s.view > maxV) maxV = s.view;
+      if (s.view < minV) minV = s.view;
+    });
+    var span = Math.max(1, maxV - minV);
+    var n = history.length;
+    var pts = history.map(function (s, i) {
+      var x = pad + (w - pad * 2) * (n === 1 ? 0 : i / (n - 1));
+      var y = h - pad - (h - pad * 2) * ((s.view - minV) / span);
+      return (Math.round(x * 10) / 10) + ',' + (Math.round(y * 10) / 10);
+    });
+    return '<svg class="spark-svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true">' +
+      '<polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(' ') + '"></polyline>' +
+      '</svg>';
+  }
+
+  function trendHtml(history) {
+    if (history.length < 2) return '<span class="spark-delta is-flat">—</span>';
+    return sparkSvg(history) + deltaHtml(history);
+  }
+
+  function storyOf(d, storyId) {
+    for (var i = 0; i < d.stories.length; i++) {
+      if (d.stories[i].id === storyId) return d.stories[i];
+    }
+    return null;
+  }
+
+  function pageDetailDesktopHtml(d, page) {
+    var reels = pageReels(d, page.id);
+    var story = storyOf(d, page.storyId);
+    var links = (page.link ? '<a class="exp-link" href="' + esc(page.link) + '" target="_blank" rel="noopener">Mở page ↗</a>' : '') +
+      (story && story.link ? '<a class="exp-link" href="' + esc(story.link) + '" target="_blank" rel="noopener">Mở truyện ↗</a>' : '');
+
+    var head = '<div class="exp-head">' +
+      '<span><b>' + fmtInt(reels.length) + '</b> reel</span>' +
+      '<span><b>' + fmtInt(page.view) + '</b> view</span>' +
+      '<span><b>' + fmtInt(page.linkedReels) + '</b> đã gắn link</span>' +
+      (reels.length ? '<span>cao nhất <b>' + fmtInt(page.maxView) + '</b> view</span>' : '') +
+      '<span class="exp-links">' + links + '</span>' +
+    '</div>';
+
+    if (!reels.length) {
+      return '<div class="exp-card">' + head + '<div class="exp-empty">Page chưa có reel nào trong bảng Reel — đo view để thêm reel mới.</div></div>';
+    }
+
+    var rows = reels.map(function (r) {
+      var hist = reelHistory(d, r.fbId);
+      var titleAttr = hist.length ? ' title="' + esc(histTitle(hist)) + '"' : '';
+      return '<div class="exp-r">' +
+        '<div class="exp-reel"><span class="mono muted">#' + esc(r.id) + '</span><span class="mono exp-fbid truncate">' + esc(r.fbId || '') + '</span></div>' +
+        '<div class="right mono exp-view">' + fmtInt(r.view) + '</div>' +
+        '<div class="spark"' + titleAttr + '>' + trendHtml(hist) + '</div>' +
+        '<div>' + reelState(r) + '</div>' +
+        '<div class="mono small muted">' + esc(r.lastStatsAt ? fmtMin(r.lastStatsAt) : '—') + '</div>' +
+        '<div class="right">' + (r.fbId ? '<a class="ext" href="' + esc(r.link) + '" target="_blank" rel="noopener" aria-label="Mở reel">' + EXT_SVG + '</a>' : '') + '</div>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="exp-card">' + head +
+      '<div class="exp-reels">' +
+        '<div class="exp-r exp-rhead">' +
+          '<div>Reel</div><div class="right">View</div><div>Xu hướng</div><div>Trạng thái</div><div>Đo lúc</div><div></div>' +
+        '</div>' +
+        rows +
+      '</div>' +
+    '</div>';
+  }
+
+  function pageDetailMobileHtml(d, page) {
+    var reels = pageReels(d, page.id);
+    if (!reels.length) return '<div class="mexp"><div class="exp-empty">Page chưa có reel nào trong bảng Reel — đo view để thêm reel mới.</div></div>';
+
+    var items = reels.map(function (r) {
+      var hist = reelHistory(d, r.fbId);
+      return '<div class="xr">' +
+        '<div class="xr-top">' +
+          '<span class="xr-id"><span class="mono muted">#' + esc(r.id) + '</span> <span class="mono small muted">' + esc(r.fbId || '') + '</span></span>' +
+          '<span class="xr-view mono">' + fmtInt(r.view) + ' <small>view</small></span>' +
+        '</div>' +
+        '<div class="xr-meta">' + reelState(r) + (hist.length >= 2 ? deltaHtml(hist) : '') +
+          (r.fbId ? '<a class="ext-link" href="' + esc(r.link) + '" target="_blank" rel="noopener">Mở reel ↗</a>' : '') +
+        '</div>' +
+        '<div class="xr-sub mono">' + (r.lastStatsAt ? 'Đo lúc ' + esc(fmtMin(r.lastStatsAt)) : 'Chưa đo lần nào') + '</div>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="mexp"><div class="xr-list">' + items + '</div></div>';
+  }
+
+  function refocusToggle(tab, id) {
+    var list = document.querySelectorAll('[data-' + tab + '-toggle]');
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].getAttribute('data-' + tab + '-toggle') !== String(id)) continue;
+      if (list[i].offsetParent === null) continue;
+      try { list[i].focus({ preventScroll: true }); } catch (e) { list[i].focus(); }
+      return;
+    }
+  }
+
   /* ===== Sắp xếp / lọc / giới hạn ===== */
 
   function tabSort(tab) {
@@ -916,10 +1113,12 @@ window.google = { script: { run: (function () {
     }).join('');
 
     var body = rows.map(function (row) {
-      return '<div class="tr">' + cols.map(function (col) {
+      var rowCls = 'tr' + (config.rowClass ? ' ' + config.rowClass(row) : '');
+      var rowAttrs = config.rowAttrs ? config.rowAttrs(row) : '';
+      return '<div class="' + rowCls + '"' + rowAttrs + '>' + cols.map(function (col) {
         var cls = 'td' + (col.align === 'right' ? ' right' : '') + (col.cls ? ' ' + col.cls : '');
         return '<div class="' + cls + '">' + col.cell(row) + '</div>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' + (config.afterRow ? config.afterRow(row) : '');
     }).join('');
 
     var widths = cols.map(function (col) { return col.w || 'auto'; }).join(' ');
@@ -1120,10 +1319,11 @@ window.google = { script: { run: (function () {
 
   /* ===== Tab: Page ===== */
 
-  function pageCard(page) {
-    return '<div class="mcard">' +
+  function pageCard(page, d) {
+    var open = expandedOf('page', page.id);
+    return '<div class="mcard mcard-expandable' + (open ? ' is-open' : '') + '" data-page-toggle="' + esc(page.id) + '" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '">' +
       '<div class="mcard-top">' +
-        '<div class="mcard-title">' + esc(page.name || '—') + '</div>' +
+        '<div class="mcard-title mcard-title-row"><span class="exp-ic" aria-hidden="true">' + CHEVRON_SVG + '</span><span class="truncate">' + esc(page.name || '—') + '</span></div>' +
         '<div class="mcard-figure">' + fmtInt(page.view) + '<span>view</span></div>' +
       '</div>' +
       '<div class="mcard-meta">' +
@@ -1133,6 +1333,7 @@ window.google = { script: { run: (function () {
         '<span>' + esc(page.reels) + ' reel</span>' +
         '<span>Via ' + esc(page.viaName || '—') + '</span>' +
       '</div>' +
+      (open ? pageDetailMobileHtml(d, page) : '') +
     '</div>';
   }
 
@@ -1146,8 +1347,9 @@ window.google = { script: { run: (function () {
         cell: function (r) { return '<span class="mono muted">' + esc(r.id) + '</span>'; } },
       { key: 'name', label: 'Page', w: 'minmax(120px, 1.7fr)', sortable: true, sortVal: function (r) { return r.name || ''; },
         cell: function (r) {
-          return '<div class="c-strong truncate">' + esc(r.name || '—') + '</div>' +
-            '<div class="c-sub mono">' + esc(r.pageId || '') + '</div>';
+          return '<div class="pg-name"><span class="exp-ic" aria-hidden="true">' + CHEVRON_SVG + '</span>' +
+            '<div class="pg-name-text"><div class="c-strong truncate">' + esc(r.name || '—') + '</div>' +
+            '<div class="c-sub mono">' + esc(r.pageId || '') + '</div></div></div>';
         } },
       { key: 'storyId', label: 'Story', w: '64px', sortable: true, sortVal: function (r) { return r.storyId; },
         cell: function (r) { return '<span class="mono">' + esc(r.storyId) + '</span>'; } },
@@ -1182,8 +1384,20 @@ window.google = { script: { run: (function () {
     var sorted = sortRows(rows, cols, sort);
     var shown = query ? sorted : sorted.slice(0, limitFor('page'));
 
-    var list = '<div class="for-desktop"><div class="card">' + tableHtml({ cols: cols, rows: shown, sort: sort, empty: 'Không có page phù hợp' }) + '</div></div>' +
-      '<div class="for-mobile"><div class="card"><div class="mlist">' + shown.map(pageCard).join('') + '</div></div></div>' +
+    var list = '<div class="for-desktop"><div class="card">' + tableHtml({
+      cols: cols,
+      rows: shown,
+      sort: sort,
+      empty: 'Không có page phù hợp',
+      rowClass: function (r) { return 'tr-toggle' + (expandedOf('page', r.id) ? ' is-open' : ''); },
+      rowAttrs: function (r) {
+        return ' data-page-toggle="' + esc(r.id) + '" role="button" tabindex="0" aria-expanded="' + (expandedOf('page', r.id) ? 'true' : 'false') + '"';
+      },
+      afterRow: function (r) {
+        return expandedOf('page', r.id) ? '<div class="tr-expand">' + pageDetailDesktopHtml(d, r) + '</div>' : '';
+      }
+    }) + '</div></div>' +
+      '<div class="for-mobile"><div class="card"><div class="mlist">' + shown.map(function (p) { return pageCard(p, d); }).join('') + '</div></div></div>' +
       moreHtml(sorted.length, shown.length, 'page');
 
     return {
@@ -1672,6 +1886,25 @@ window.google = { script: { run: (function () {
         var tab = this.getAttribute('data-more');
         state.limits[tab] = limitFor(tab) + DEFAULT_LIMIT;
         renderList();
+      });
+    }
+
+    var toggles = host.querySelectorAll('[data-page-toggle]');
+    for (var t = 0; t < toggles.length; t++) {
+      toggles[t].addEventListener('click', function (evt) {
+        if (evt.target && evt.target.closest && evt.target.closest('a')) return;
+        var id = this.getAttribute('data-page-toggle');
+        toggleExpanded('page', id);
+        renderList();
+        refocusToggle('page', id);
+      });
+      toggles[t].addEventListener('keydown', function (evt) {
+        if (evt.key !== 'Enter' && evt.key !== ' ') return;
+        evt.preventDefault();
+        var id = this.getAttribute('data-page-toggle');
+        toggleExpanded('page', id);
+        renderList();
+        refocusToggle('page', id);
       });
     }
   }

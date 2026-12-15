@@ -36,7 +36,7 @@
 - CF/dropdown/checkbox do GAS `SheetLayout` cấp; MCP sheets chỉ ghi dữ liệu, không sửa format.
 - `sortQueueSheet` xoá + ghi lại Queue → `saveQueueRows` phải tìm dòng **theo ID** (không dùng `__row`).
 - `sortQueueSheet` + `Queue` ID giảm dần là chuẩn.
-- Trigger: 3 nhóm (`queue` 5', `cleanup` 03:00, `report` 07:00); trigger chạy dưới tài khoản đã cài; `runQueueTrigger` thoát sớm nếu không có việc (STORY/LINK pending, LINK DONE chưa báo, reel vàng chưa có job); `ensureAllTabs` nặng — đừng gọi mỗi lượt trigger khi không cần.
+- Trigger: 4 nhóm (`queue` 5', `doccheck` mỗi giờ, `cleanup` 03:00, `report` 07:00); trigger chạy dưới tài khoản đã cài; `runQueueTrigger` thoát sớm nếu không có việc (STORY/LINK pending, LINK DONE chưa báo, reel vàng chưa có job); `runDocCheckTrigger` thoát sớm nếu không còn dòng `Story.DOC_CHECK` trống; `ensureAllTabs` nặng — đừng gọi mỗi lượt trigger khi không cần.
 - Switch vào trigger không mở popup được; việc hẹn giờ phải có hàm riêng + Telegram.
 - Google bug: mở web app `/exec` bằng tài khoản Google có thể lỗi Drive → dashboard gửi báo cáo là bản tĩnh **GitHub Pages** (`docs/dashboard.html`) fetch JSON `?api=json` (CORS `*`) từ web app. Deploy: `node tempt/update-dashboard-deploy.js`; build tĩnh: `node tempt/build-static-dashboard.js`.
 - Dashboard (Apple HIG): tokens sáng/tối tự động, tab bar nổi mobile, sort = header cột + popover "Sắp xếp" (chiều gọi tên theo loại cột), `aria-sort`/live region. Không dùng font/ảnh ngoài. Tương phản ≥4.5:1.

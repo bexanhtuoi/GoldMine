@@ -51,9 +51,27 @@
 - Lỗi: `via-reup.js` nhánh >22s chọn gợi ý Meta lớn nhất rồi **bỏ qua kiểm tra outSec range** → đã đăng bản quá ngắn ở page 2,4,5,6,7,10,12,13,15,20 (20–22,5s cho gốc 28–30s). Đã sửa: kiểm tra `[gốc−3,2; gốc−0,8]` cho MỌI video (kể cả pickedDur) → ngoài khoảng DỪNG, không đăng.
 - **Anh chốt 15/12**: 10 page đã đăng sai chuẩn hôm nay **giữ nguyên, không xoá** — ngày mai rút kinh nghiệm: page nào lệch chuẩn thì cứ **áp dụng đúng quy tắc** (`outSec ∈ [gốc−3,2; gốc−0,8]`) mà đăng; gợi ý Meta ngắn hơn `gốc−3,2` thì không dùng gợi ý đó (kéo tay/bỏ page, báo anh).
 
+### Thống kê chiều 15/12 (17:25) — 4 subagent `thong-ke`, cổng 9333
+- Đo 20 page ACTIVE → **48 reel** (mỗi page 20 page: 2–3 reel). Page 18 Osuna Gregg 0 reel: chụp trang xác nhận **không có tab Reels, "Không có bài viết"** → page thật sự chưa có video/reel.
+- **19 reel mới** (ID 31–49; mỗi page 1 reel mới trừ page 18) — chính là video reup hôm nay (view 0–359). Đã thêm vào `Reel` (kèm công thức D/F/G r2..r50) + append `Stats` ID 353–400 (`STATIS_AT` 17:25:30 ghi USER_ENTERED → DATE_TIME canh phải). Đọc lại MCP: Reel 49 dòng khớp, VIEW trống 0; Stats 48/48.
+- **Không có reel vàng** (max 1.700 view — Reel 29 page 19) → **không có job LINK** để gắn; Queue không có LINK PENDING.
+- Script `tempt/apply-measure.js` (gom `measure-*.json` → thêm Reel mới + công thức + append Stats USER_ENTERED) — tái dùng cho lần sau.
+
+### Tối 15/12 — Dashboard tab Page mở rộng reel + nâng cấp đo >5 reel
+- **Dashboard**: tab Page giờ **click vào row/card page → mở rộng** xem toàn bộ reel của page: summary (số reel, tổng view, đã gắn link, cao nhất) + link Mở page / Mở truyện; bảng reel (#ID, fbId, View, Xu hướng sparkline + Δ so lần đo trước, Trạng thái, Đo lúc, nút Mở reel). Desktop `.tr-toggle` + `.tr-expand`, mobile `.mcard-expandable` + `.mexp`; bàn phím Enter/Space; giữ trạng thái mở qua tìm kiếm/sắp xếp. Test Chrome headless 9444 OK (desktop 1400px + mobile 390px, 0 lỗi console). Đã build lại `docs/dashboard.html`.
+- **Push/deploy**: đã `clasp push -f` + `node tempt/update-dashboard-deploy.js` (v30) + commit/push GitHub (xem mục đêm 15/12).
+- **Nâng cấp ghi thống kê**: chuyển `tempt/apply-measure.js` → **`scripts/apply-measure.js`** (chuẩn hoá: đọc Stats tới hết dòng, chỉ đặt công thức cho reel mới, `--dry` / `--skip-same` / `--fix-formulas`, verify đọc lại). Có thử `--limit`/cuộn lấy reel cũ ở `measure-reels.js` nhưng **anh chốt chỉ lấy tối đa 5 reel mới nhất** → đã revert `measure-reels.js` về bản cũ (xem mục đêm 15/12).
+
+### Đêm 15/12 — Cột `Story.DOC_CHECK` (F) + trigger 1 giờ; chốt đo tối đa 5 reel
+- **Story thêm cột `F DOC_CHECK`** (sau FULL_STORY_LINK): LINK dời J→K, COMMENT K→L (116 công thức COMMENT đã sửa `&J…&` → `&K…&`). Migrate bằng admin action tạm (ensureAllTabs remap + `migrateStoryCommentFormulas` + `installScope('doccheck')`) rồi gỡ action; đối chiếu backup 116/116 dòng khớp; backup trong tempt đã xoá.
+- **`DocCheck.gs`**: dùng chung `buildStoryFromDoc` (đã thêm `words` từng phần) → ghi `✅ 5/5 chương · C1 2.023 từ · … · tổng 17.231 từ` / `⚠ x/5 chương …` / `❌ Lỗi: …`. Trigger 1 giờ `runDocCheckTrigger` chỉ kiểm dòng có FULL_STORY_LINK mà DOC_CHECK trống/❌ (tối đa 40 doc hoặc 240s/lượt); menu Job → **Kiểm tra doc Story** (kiểm lại toàn bộ). Đã chạy: 74 doc có link → **73 ✅ + 1 ⚠** (Story #3: 9/5 chương), 0 lỗi.
+- **TriggerService**: 4 nhóm (thêm `doccheck` mỗi giờ); `enableAllScopes`/`installTriggers` theo `Object.keys(TRIGGER_SPECS)`; trigger doccheck đã cài (queue/doccheck/cleanup/report đều bật).
+- **Chỉ đo tối đa 5 reel mới nhất** (anh chốt): revert `scripts/measure-reels.js` về bản cũ (không cuộn lấy hết, bỏ `--limit`); reel cũ để nguyên, không đo lại; vẫn giữ `scripts/apply-measure.js`.
+- **Đã push + deploy**: `clasp push -f` (29 file), deployment web app **v30**; `docs/dashboard.html` build lại (Page mở rộng reel); commit + push GitHub (repo public, Pages từ /docs).
+
 ### Việc còn treo
-- **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần (2 bộ chương) — chờ anh sửa doc.
-- **Page 18 Osuna Gregg**: 0 reel khi đo — cần xem lại (page ẩn reel/bị chặn?).
+- **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
+- **Page 18 Osuna Gregg**: xác nhận 17:25/15/12 page chưa có bài viết/reel nào (không có tab Reels) → không có reel để đo/reup; theo dõi khi page có bài.
 - **Reup**: mới có rule/skill/agent, **chưa chạy thật**; cần test dry 1 page.
 - **Skill `tim-story`**: scripts còn phụ thuộc bridge/sheet-bg của MMO — cần adapt sang HOANGSHEET + CDP 9333.
 - Chưa test luồng trigger tạo job LINK thật (hiện chưa có reel nào > 5.000 view).

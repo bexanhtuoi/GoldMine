@@ -14,6 +14,7 @@ function onOpen() {
     .addItem('Tạo truyện cho Story thiếu link', 'menuEnqueueStories')
     .addItem('Chạy Queue', 'menuRunQueue')
     .addSeparator()
+    .addItem('Kiểm tra doc Story', 'menuCheckStoryDocs')
     .addItem('Hẹn giờ', 'menuTriggers');
 
   if (ready) menu.addItem('Cập nhật', 'menuUpdate');

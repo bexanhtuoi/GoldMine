@@ -350,16 +350,17 @@ function pageBriefMap() {
   return map;
 }
 
-/** Map Story ID → link (chỉ đọc cột A & J, không đọc cả cột prompt nặng) */
+/** Map Story ID → link (chỉ đọc cột A & LINK, không đọc cả cột prompt nặng) */
 function storyLinkMap() {
   const sheet = sheetByName('Story');
+  const linkColumn = TAB_HEADERS.Story.indexOf('LINK') + 1;
   const last = Math.min(sheet.getLastRow(), 3000);
   const map = {};
 
   if (last < 2) return map;
 
   const ids = sheet.getRange(2, 1, last - 1, 1).getValues();
-  const links = sheet.getRange(2, 10, last - 1, 1).getValues();
+  const links = sheet.getRange(2, linkColumn, last - 1, 1).getValues();
 
   ids.forEach(function (row, index) {
     const id = String(row[0] || '').trim();

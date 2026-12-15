@@ -46,12 +46,20 @@ Tab `Page` (Sheet `HOANGSHEET`, id `1kzmjMfG8X4hHpPOyRUAJbzt1xzdq3mKYyYsmI8Ikg-U
 
 Chi tiết DOM + snippet: `skills/thong-ke-ui/SKILL.md`. Nguyên tắc kiểm chứng từng mốc: `rules/giam-sat.md`.
 
+## 3b. Page có nhiều hơn 5 reel (anh chốt 15/12/2026)
+
+- **Chỉ đo tối đa 5 reel mới nhất** mỗi page — **KHÔNG cuộn xuống lấy reel cũ**. Reel cũ để nguyên trong tab `Reel`, không đo lại (giữ số cuối; `LAST_STATIS_AT` là lần cuối đo được), không xoá dòng.
+- **Tab `Reel`**: 1 reel = 1 dòng; reel mới (chưa có trong tab Reel) → thêm dòng cuối bảng (`ID` = max+1, `PAGE_ID` nội bộ, `LINK` = `https://www.facebook.com/reel/<fbId>`, `LINKED` = FALSE, công thức D/F/G). Reel cũ giữ nguyên dòng — `VIEW`/`LAST_STATIS_AT`/`STATUS` tự cập nhật khi có dòng `Stats` mới cho nó.
+- **Tab `Stats`**: mỗi lần đo 1 reel = 1 dòng append cuối, giữ 30 ngày (JobCleanup). Mỗi lượt 5 reel × 20 page × 2 lượt/ngày ≈ 200 dòng/ngày ≈ 6.000 dòng/30 ngày (vẫn trong giới hạn 10.000 dòng của công thức `Reel`).
+- Ghi Sheet 1 lần cho cả lượt: `node scripts/apply-measure.js --files <measure-*.json>` (`--dry` xem trước, `--skip-same` bỏ reel cũ không đổi view, `--fix-formulas` đặt lại công thức toàn bộ) — script thêm Reel mới + công thức D/F/G, append Stats (USER_ENTERED, giờ VN) rồi đọc lại kiểm chứng.
+
 ## 4. Main agent ghi Sheet (MCP `sheets`)
 
 1. `read-values Reel!A2:G…` + `Stats!A2:E…`.
 2. Reel chưa có trong `Reel` → thêm dòng `Reel` (`ID` tiếp, `PAGE_ID` nội bộ, `LINK`, `LINKED=false`) rồi **điền công thức D/F/G** (chép từ dòng trên / chạy `tempt/v3-set-reel-formulas.js`).
 3. Ghi `Stats` **1 dòng / reel** (append 1 lần cả khối): `ID` max+1 tăng dần, `PAGE_ID` (nội bộ), `REEL_ID` (chuỗi), `VIEW`, `STATIS_AT` = giờ VN `yyyy-MM-dd HH:mm:ss`.
 4. Đọc lại `Stats` (cuối bảng) + `Reel` (VIEW/STATUS tự đổi) để chốt. **Không báo xong nếu chưa đọc lại.**
+5. Cách nhanh (1 lệnh cho cả lượt đo — vẫn tự đọc lại kiểm chứng): `node scripts/apply-measure.js --files tempt/measure-*.json` (xem mục 3b).
 
 ## 5. Công thức `Reel` (v3c)
 

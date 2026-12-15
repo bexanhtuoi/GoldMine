@@ -294,6 +294,41 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .c-strong { font-weight: 600; color: var(--ink); }
 .c-sub { margin-top: 1px; font-size: 12px; color: var(--ink-2); }
 
+/* ===== Mở rộng page: danh sách reel ===== */
+
+.tr-toggle { cursor: pointer; }
+.tr-toggle:hover { background: var(--fill-2); }
+.tr-toggle.is-open { background: var(--fill-2); border-bottom: 0; }
+.tr-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.pg-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pg-name-text { min-width: 0; }
+.exp-ic { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; color: var(--ink-2); transform: rotate(-90deg); transition: transform 0.18s var(--ease), color 0.18s var(--ease); }
+.exp-ic svg { display: block; width: 14px; height: 14px; }
+.tr-toggle.is-open .exp-ic,
+.mcard-expandable.is-open .exp-ic { transform: rotate(0deg); color: var(--accent); }
+
+.tr-expand { padding: 0 20px 16px; border-bottom: 0.5px solid var(--line); }
+.exp-card { padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-2); }
+.exp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 6px; font-size: 13px; color: var(--ink-2); }
+.exp-head b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.exp-links { margin-left: auto; display: inline-flex; gap: 12px; }
+.exp-link { font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--accent-text); }
+.exp-empty { padding: 10px 0 4px; font-size: 13px; color: var(--ink-2); }
+
+.exp-reels { display: flex; flex-direction: column; }
+.exp-r { display: grid; grid-template-columns: minmax(140px, 1.5fr) 76px 128px 118px 84px 28px; column-gap: 12px; align-items: center; padding: 8px 0; border-top: 0.5px solid var(--line); font-size: 13px; }
+.exp-r .right { text-align: right; }
+.exp-rhead { padding: 4px 0 5px; border-top: 0; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink-2); }
+.exp-reel { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.exp-fbid { min-width: 0; }
+.exp-view { font-weight: 600; color: var(--ink); font-size: 14px; }
+.spark { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.spark-svg { flex: none; color: var(--accent); }
+.spark-delta { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.spark-delta.is-up { color: var(--ok); }
+.spark-delta.is-down { color: var(--err); }
+.spark-delta.is-flat { color: var(--ink-2); }
+
 /* ===== Chấm trạng thái (không chỉ dùng màu — luôn có chữ) ===== */
 
 .st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; color: var(--ink-2); }
@@ -327,6 +362,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
 .mcard-step { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
 .m-sub { font-weight: 400; color: var(--ink-2); }
+
+/* Page mở rộng trên điện thoại */
+.mcard-expandable { cursor: pointer; }
+.mcard-expandable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mcard-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mcard-title-row > .truncate { min-width: 0; }
+.mexp { margin-top: 10px; padding: 10px 12px 4px; border-radius: 12px; background: var(--surface-2); }
+.xr { padding: 9px 0 10px; border-top: 0.5px solid var(--line); }
+.xr:first-child { border-top: 0; padding-top: 2px; }
+.xr-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.xr-id { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xr-view { flex: none; font-size: 15px; font-weight: 600; }
+.xr-view small { margin-left: 2px; font-family: var(--font); font-size: 11px; font-weight: 400; color: var(--ink-2); }
+.xr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; font-size: 13px; }
+.xr-sub { margin-top: 3px; font-size: 11.5px; color: var(--ink-2); }
 
 /* ===== Bộ lọc: segmented control kiểu iOS ===== */
 

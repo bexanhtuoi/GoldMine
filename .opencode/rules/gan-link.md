@@ -35,7 +35,7 @@ Chưa rõ map → **hỏi anh**, không tự đoán/mở profile khác. **Via cl
 
 ## 1. Lấy nội dung comment
 
-- Ưu tiên `Story.COMMENT` (cột **K**) nếu có và chứa đúng link `Story.LINK` (cột J).
+- Ưu tiên `Story.COMMENT` (cột **L**) nếu có và chứa đúng link `Story.LINK` (cột K).
 - Nếu trống: `NEXT PART 2: 👇 https://l.facebook.com/l.php?u=<Story.LINK>  Part 3 and 4 is ready. ...` (hàm `commentTextFor` trong StoryService.gs).
 - Không tự sửa nội dung ngoài mẫu.
 
