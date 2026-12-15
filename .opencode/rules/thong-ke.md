@@ -12,7 +12,7 @@ paths:
 
 # Rule: Thống kê fanpage bằng UI (v3c)
 
-> v3b/v3c (15/12/2026): Queue chỉ còn việc `STORY`. **Không có job `MEASURE`** — Dashboard đọc thẳng Sheet. Việc đo view là việc UI của agent; anh chốt: **spawn subagent chia nhau ra dùng trình duyệt, hoặc mở 1 batch nhiều trình duyệt** cho nhanh.
+> v3d (15/12/2026): Queue có `STORY` · `LINK` · `REUP` · `CLEAN` · `REPORT`; **không có job `MEASURE`** — Dashboard đọc thẳng Sheet. Việc đo view là việc UI của agent (spawn subagent `thong-ke` chia lô, dùng `scripts/measure-reels.js` qua Chrome via Huy Hoàng 9333). Sau khi ghi `Stats`, trigger 5' tự quét reel vàng → xếp job `STORY`/`LINK`.
 
 ## 1. Nguồn danh sách page
 

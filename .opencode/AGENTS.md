@@ -1,4 +1,4 @@
-# AGENTS.md — MMO-v2 (v3c: UI + Apps Script, KHÔNG gọi Facebook API)
+# AGENTS.md — MMO-v2 (v3d: UI + Apps Script, KHÔNG gọi Facebook API)
 
 ## 1. Mô tả dự án và vai trò Agent
 
@@ -71,7 +71,7 @@ ID: `1kzmjMfG8X4hHpPOyRUAJbzt1xzdq3mKYyYsmI8Ikg-U`
 | `Story` | ID · STORY_SOURCE · STORY_SAMPLE · **STORY_VERIFIED (D)** · FULL_STORY_LINK (E) · CAPTION_FACEBOOK (F) · VIDEO_PROMPT_20S (G) · VIDEO_PROMPT_30S (H) · IMAGE_PROMPT (I) · **LINK (J)** · **COMMENT (K)** | **đủ 11 cột**; tool chỉ ghi `J LINK`; `K COMMENT` là công thức từng dòng (`=…&J{r}&…`) |
 | `Reel` | ID · PAGE_ID · LINK · **VIEW (D, công thức)** · LINKED (E, checkbox) · **LAST_STATIS_AT (F, công thức)** · **STATUS (G, công thức)** | VIEW = view mới nhất trong `Stats`; STATUS: `✅` nếu LINKED, `🟡` nếu > 5.000 |
 | `Stats` | ID · PAGE_ID · REEL_ID · VIEW · STATIS_AT | `REEL_ID` = id reel FB (TEXT); agent ghi mỗi lần đo |
-| `Queue` | ID · JOB · REF_ID · STATUS · ATTEMPTS · REQUESTED_AT · STARTED_AT · FINISHED_AT · ERROR | **JOB**: `STORY` (REF_ID = Story ID, trigger tạo ảnh+truyện) · `LINK` (REF_ID = Reel.ID, trigger xếp khi reel vàng; agent gắn link → `DONE` → trigger báo Telegram) · ID lớn (mới nhất) luôn ở trên |
+| `Queue` | ID · JOB · REF_ID · STATUS · ATTEMPTS · REQUESTED_AT · STARTED_AT · FINISHED_AT · ERROR | **JOB**: `STORY` (REF_ID = Story ID; trigger tạo ảnh+truyện) · `LINK` (REF_ID = Reel.ID; trigger xếp khi reel vàng; agent gắn link → `DONE` → trigger báo Telegram) · `REUP` (REF_ID = Page.ID; agent reup UI → `DONE` → trigger báo Telegram) · `CLEAN` / `REPORT` (trigger chạy dọn dữ liệu / báo cáo 07:00 khi PENDING — cũng có trigger riêng 03:00/07:00) · ID lớn (mới nhất) luôn ở trên |
 
 Công thức trong `Reel` (đã cài sẵn, `tempt/v3-set-reel-formulas.js` đặt lại):
 - `D2` (VIEW): `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$10000=REGEXEXTRACT($C2;"/reel/([0-9]+)"));Stats!$D$2:$D$10000));"")`

@@ -82,7 +82,7 @@ function runQueueTrigger() {
 
   try {
     const state = queueWorkState();
-    need = state.storyPending > 0 || state.unnotified > 0;
+    need = state.storyPending > 0 || state.actionPending > 0 || state.unnotified > 0;
 
     if (!need) {
       const candidates = collectReelJobCandidates();

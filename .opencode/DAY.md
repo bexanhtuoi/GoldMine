@@ -31,6 +31,11 @@
 | 9 | Trigger chạy chậm/lỗi nếu đọc cả tab Story (prompt nặng) | `readObjects('Story')` đọc 11 cột dài | Job LINK dùng `storyLinkMap()` chỉ đọc cột A + J; `queueBrief()` đọc A–E |
 | 10 | Dashboard "nhìn lỏ", nút ↑↓ tách rời bị anh chê | UX sort cũ | Sort v21: header sortable + popover + segmented chiều gọi tên theo loại cột |
 
+### Bổ sung cuối ngày (v3e)
+- **Queue có 5 loại job**: `STORY` · `LINK` · `REUP` · `CLEAN` · `REPORT`. Trigger xử lý STORY/CLEAN/REPORT khi PENDING; LINK/REUP do agent làm UI rồi đánh `DONE` → trigger gửi Telegram ("✅ Đã gắn link" / "🎬 Đã reup xong"). Đã đẩy **20 job REUP PENDING** (ID 5–24, REF_ID = Page.ID 1–20) chờ reup UI.
+- **Sửa lỗi `'` + lệch canh cột `Stats.STATIS_AT`**: 29 dòng (ID 324–352) bị ghi RAW dạng text → hiện dấu `'`, canh trái. Đã ghi lại `USER_ENTERED` → toàn bộ 352 dòng là number/date, canh phải; audit 5 tab: **0 ô có `'`**. Rule mới trong `sheet-mcp.md`: cột ngày giờ phải ghi `USER_ENTERED`/serial, không RAW chuỗi.
+- Context `.opencode`: xoá `EXPLORE.md`, `PLAN.md`, `TODO.md` cũ (từ MMO v1); cập nhật AGENTS/rules sang v3d; giữ `AGENTS.md`, `DAY.md`, `LESSON.md` (gọn), `rules/*`, `skills/*`, `agents/*`.
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần (2 bộ chương) — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: 0 reel khi đo — cần xem lại (page ẩn reel/bị chặn?).

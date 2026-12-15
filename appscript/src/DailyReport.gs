@@ -6,6 +6,15 @@
 function runDailyReport() {
   withScriptLock(function () {
     try {
+      sendDailyReport();
+    } catch (error) {
+      console.error('daily report: ' + String(error && error.message ? error.message : error).slice(0, 200));
+    }
+  });
+}
+
+/** Nội dung báo cáo ngày (gọi trong lock — dùng chung cho trigger 07:00 và job REPORT trong Queue) */
+function sendDailyReport() {
       const config = getConfig();
       const tz = config.TZ || 'Asia/Saigon';
       const dateText = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy');
@@ -95,10 +104,6 @@ function runDailyReport() {
       const footer = dashUrl ? '📊 <a href="' + escapeHtml(dashUrl) + '">Mở Dashboard</a>' : '';
 
       telegramLong('🌅 Báo cáo ngày ' + dateText, lines, footer);
-    } catch (error) {
-      console.error('daily report: ' + String(error && error.message ? error.message : error).slice(0, 200));
-    }
-  });
 }
 
 function hasIdRow(row) {

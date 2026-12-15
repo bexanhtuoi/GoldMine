@@ -61,6 +61,7 @@ Công thức `Reel` (mỗi dòng 2..n — script `tempt/v3-set-reel-formulas.js`
 1. **Đọc trước khi ghi** — tránh ghi trùng (cùng reel trong 1 lượt đo, cùng Story trong Queue).
 2. **Sau mỗi lần ghi → đọc lại đúng vùng** kiểm chứng; không tin kết quả trả về của tool (rule `giam-sat.md`).
 3. **Không dùng dấu `'` ở đầu ô**; `PAGE_ID`, `REEL_ID`, `REF_ID` luôn ghi dạng **chuỗi** (không để số / không để mất chữ số).
+3b. ⚠️ **Cột ngày giờ (`Stats.E STATIS_AT`, `Queue.F/G/H`) phải ghi bằng `USER_ENTERED`** (hoặc số serial) — **KHÔNG ghi RAW chuỗi** kiểu `"2026-12-15 12:08:31"` vì Sheets lưu thành text → hiện dấu `'` đầu ô, canh trái lệch với các dòng khác. Sau khi ghi kiểm `typeof value === 'number'` (UNFORMATTED) hoặc xem canh phải.
 4. **Không sửa cột read-only**: `Page` (anh nhập tay), `Story` (chỉ trigger ghi `J LINK`), `Reel` (chỉ thêm reel mới + `E LINKED`), `Queue` (chỉ thêm job STORY; trạng thái do trigger ghi).
 5. `Stats` chỉ append (dòng mới ở cuối) — công thức `Reel` lấy dòng cuối cùng khớp `REEL_ID`.
 6. Ghi **theo giờ VN** `yyyy-MM-dd HH:mm:ss`.

@@ -43,6 +43,11 @@ description: Reup (đăng lại) video có sẵn của fanpage lên đúng page 
 - Sau mỗi **3–4 page**; cuối lượt kiểm chứng tất cả.
 - Gặp dấu hiệu lạ (thiếu nút, nhãn đổi, popup mới, "nội dung không khả dụng", checkpoint) → **dừng**, chụp ảnh, báo.
 
+## 4b. Ghi Queue REUP
+
+- Mỗi page có job `REUP` trong Queue (`REF_ID = Page.ID`). Reup xong page nào → `Queue` dòng đó `STATUS = DONE`, `FINISHED_AT = now` (giờ VN) → trigger 5 phút gửi Telegram "🎬 Đã reup xong N page". Lỗi → giữ `PENDING` + ghi `ERROR` ngắn, báo anh.
+- Hiện đã đẩy sẵn 20 job `REUP` PENDING (15/12/2026) chờ chạy UI.
+
 ## 5. Tham khảo
 
 - UI chi tiết + bẫy: `..\MMO\.opencode\skills\reup-video\SKILL.md` + `references/nhieu-via.md` + `references/snippets.md`.

@@ -262,12 +262,16 @@ function notifiedLinkIds() {
 /** Trạng thái gọn để trigger quyết định có cần chạy tiếp hay không (không đọc cả bảng) */
 function queueWorkState() {
   const notified = notifiedLinkIds();
-  const state = { storyPending: 0, linkPending: 0, unnotified: 0 };
+  const state = { storyPending: 0, linkPending: 0, reupPending: 0, actionPending: 0, unnotified: 0 };
 
   queueBrief().forEach(function (row) {
-    if (row.status === 'PENDING' && row.job === 'STORY') state.storyPending++;
-    if (row.status === 'PENDING' && row.job === 'LINK') state.linkPending++;
-    if (row.job === 'LINK' && row.status === 'DONE' && notified.indexOf(row.id) < 0) state.unnotified++;
+    if (row.status === 'PENDING') {
+      if (row.job === 'STORY') state.storyPending++;
+      else if (row.job === 'LINK') state.linkPending++;
+      else if (row.job === 'REUP') state.reupPending++;
+      else state.actionPending++;
+    }
+    if ((row.job === 'LINK' || row.job === 'REUP') && row.status === 'DONE' && notified.indexOf(row.id) < 0) state.unnotified++;
   });
 
   return state;
@@ -393,9 +397,11 @@ function syncReelJobs() {
   return { stories: candidates.storyIds.length, links: candidates.linkIds.length, added: added };
 }
 
-/** Job LINK vừa được đánh DONE → báo Telegram 1 lần cho từng job (lưu id đã báo ở Script Properties) */
+/** Job LINK / REUP vừa được đánh DONE → báo Telegram 1 lần cho từng job (id đã báo lưu Script Properties) */
 function notifyDoneLinkJobs() {
-  const done = queueBrief().filter(function (row) { return row.job === 'LINK' && row.status === 'DONE'; });
+  const done = queueBrief().filter(function (row) {
+    return (row.job === 'LINK' || row.job === 'REUP') && row.status === 'DONE';
+  });
   if (!done.length) return 0;
 
   const notified = notifiedLinkIds();
@@ -407,16 +413,30 @@ function notifyDoneLinkJobs() {
   const reelById = {};
   reelBriefRows().forEach(function (reel) { reelById[reel.id] = reel; });
 
-  const lines = fresh.map(function (row) {
-    const reel = reelById[row.refId];
-    const page = reel ? pages[reel.pageId] : null;
-    const storyId = page ? (page.storyId || reel.pageId) : '';
-    const storyLink = storyId ? stories[storyId] : '';
+  const linkRows = fresh.filter(function (row) { return row.job === 'LINK'; });
+  const reupRows = fresh.filter(function (row) { return row.job === 'REUP'; });
 
-    return '• ' + (page ? page.name : 'Page ?') + ' — ' + (reel && reel.link ? reel.link : ('Reel #' + row.refId)) + (storyLink ? '\n' + storyLink : '');
-  });
+  if (linkRows.length) {
+    const lines = linkRows.map(function (row) {
+      const reel = reelById[row.refId];
+      const page = reel ? pages[reel.pageId] : null;
+      const storyId = page ? (page.storyId || reel.pageId) : '';
+      const storyLink = storyId ? stories[storyId] : '';
 
-  notifyReport('✅ Đã gắn link ' + fresh.length + ' reel', lines);
+      return '• ' + (page ? page.name : 'Page ?') + ' — ' + (reel && reel.link ? reel.link : ('Reel #' + row.refId)) + (storyLink ? '\n' + storyLink : '');
+    });
+
+    notifyReport('✅ Đã gắn link ' + linkRows.length + ' reel', lines);
+  }
+
+  if (reupRows.length) {
+    const lines = reupRows.map(function (row) {
+      const page = pages[row.refId];
+      return '• ' + (page ? page.name + ' (#' + row.refId + ')' : ('Page #' + row.refId)) + ' — đã reup';
+    });
+
+    notifyReport('🎬 Đã reup xong ' + reupRows.length + ' page', lines);
+  }
 
   const next = notified.concat(fresh.map(function (row) { return row.id; })).slice(-500);
   PropertiesService.getScriptProperties().setProperty(LINK_NOTIFIED_KEY, JSON.stringify(next));
@@ -444,6 +464,43 @@ function jobProcessQueue(ctx) {
     runStoryJobs(storyJobs, config, deadline, counts);
     syncReelJobs();
   }
+
+  const auxJobs = pending.filter(function (row) {
+    const job = String(row.job || '').toUpperCase();
+    return job === 'CLEAN' || job === 'REPORT';
+  });
+
+  auxJobs.forEach(function (row) {
+    if (Date.now() > deadline) return;
+
+    markQueueRows([row], 'RUNNING');
+
+    try {
+      if (String(row.job || '').toUpperCase() === 'CLEAN') {
+        const res = pruneOldData();
+        notifyReport('🧹 Đã dọn dữ liệu cũ', ['Queue xoá: ' + (res.Queue || 0) + ' dòng', 'Stats xoá: ' + (res.Stats || 0) + ' dòng']);
+      } else {
+        sendDailyReport();
+      }
+
+      row.__status = 'DONE';
+      row.__error = '';
+      row.__finishedAt = nowText();
+      counts.processed++;
+    } catch (error) {
+      const message = String(error && error.message ? error.message : error);
+      const attempts = (Number(row.attempts) || 0) + 1;
+
+      row.__attempts = attempts;
+      row.__finishedAt = nowText();
+      row.__error = message.slice(0, 300);
+      row.__status = attempts >= QUEUE_MAX_ATTEMPTS ? 'ERROR' : 'PENDING';
+
+      if (attempts >= QUEUE_MAX_ATTEMPTS) counts.errors++;
+    }
+
+    saveQueueRows([row]);
+  });
 
   const notified = notifyDoneLinkJobs();
   const linkJobs = queueRows('PENDING').filter(function (row) { return String(row.job || '').toUpperCase() === 'LINK'; }).length;
