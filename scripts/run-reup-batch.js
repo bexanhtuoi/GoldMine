@@ -56,7 +56,7 @@ function vnNow() {
 
   const pages = (await getVals("Page!A2:G100")).filter((r) => String(r[0] || "").trim());
   const byId = {};
-  pages.forEach((r) => { byId[String(r[0]).trim()] = { id: String(r[0]).trim(), name: String(r[2] || ""), asset: String(r[3] || ""), via: String(r[6] || "").trim(), status: String(r[5] || "").toUpperCase() }; });
+  pages.forEach((r) => { byId[String(r[0]).trim()] = { id: String(r[0]).trim(), name: String(r[2] || ""), asset: String(r[3] || ""), link: String(r[4] || ""), via: String(r[6] || "").trim(), status: String(r[5] || "").toUpperCase() }; });
 
   const ids = parseIds(arg("pages", ""));
   const queue = (await getVals("Queue!A2:I300")).filter((r) => String(r[0] || "").trim() !== "");
@@ -86,18 +86,34 @@ function vnNow() {
     }
 
     if (ok && PUBLISH) {
-      const v = spawnSync(process.execPath, ["scripts/via-verify.js", "--stt", p.id, "--asset", p.asset, "--port", String(port)], { cwd: ROOT, encoding: "utf8", timeout: 180000, env: Object.assign({}, process.env, { NODE_NO_WARNINGS: "1" }) });
-      const vout = ((v.stdout || "") + "\n" + (v.stderr || "")).trim();
+      // Meta hiển thị bài mới trễ 1–2 phút → verify lần 1 có thể chỉ ra "ghi nhan"; thử lại tối đa 2 lần
+      let vok = false; let vout = "";
+      for (let attempt = 0; attempt < 3 && !vok; attempt++) {
+        if (attempt) await wait(45000);
+        const v = spawnSync(process.execPath, ["scripts/via-verify.js", "--stt", p.id, "--asset", p.asset, "--port", String(port)], { cwd: ROOT, encoding: "utf8", timeout: 180000, env: Object.assign({}, process.env, { NODE_NO_WARNINGS: "1" }) });
+        vout = ((v.stdout || "") + "\n" + (v.stderr || "")).trim();
+        vok = v.status === 0 && /BAI MOI DA LEN/.test(vout);
+      }
       console.log(vout.split("\n").slice(-5).join("\n"));
-      ok = v.status === 0 && /BAI MOI DA LEN/.test(vout);
-      if (!ok) err = "verify: " + (vout.split("\n").slice(-3).join(" ")).slice(0, 140);
+      ok = vok;
+      if (!ok) err = "verify (sau 3 lan): " + (vout.split("\n").slice(-3).join(" ")).slice(0, 130);
     }
 
-    // cập nhật Queue
+    // cập nhật Queue: DONE + NOTE JSON {sec, src, link, note}
     const q = qByPage[p.id];
     if (q) {
       if (ok && PUBLISH) {
-        await fetch(`${base}/values/${encodeURIComponent("Queue!D" + q.rowNum + ":I" + q.rowNum)}?valueInputOption=RAW`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [["DONE", 0, "", "", vnNow(), ""]] }) });
+        let note = { sec: 0, src: 0, link: p.link || ("https://www.facebook.com/" + p.asset), note: "" };
+        try {
+          const j = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "via", "done-" + p.id + ".json"), "utf8"));
+          const trim = j.trim || {};
+          note.sec = Number(trim.outSec || trim.pickedDur || 0) || 0;
+          note.src = Number((j.source || {}).dur || 0) || 0;
+          note.note = String(trim.note || "");
+        } catch (e) {}
+        await fetch(`${base}/values/${encodeURIComponent("Queue!D" + q.rowNum + ":G" + q.rowNum)}?valueInputOption=RAW`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [["DONE", 0, "", ""]] }) });
+        await fetch(`${base}/values/${encodeURIComponent("Queue!H" + q.rowNum)}?valueInputOption=USER_ENTERED`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [[vnNow()]] }) });
+        await fetch(`${base}/values/${encodeURIComponent("Queue!I" + q.rowNum + ":J" + q.rowNum)}?valueInputOption=RAW`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [["", JSON.stringify(note)]] }) });
       } else if (!ok) {
         await fetch(`${base}/values/${encodeURIComponent("Queue!I" + q.rowNum)}?valueInputOption=RAW`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [[err.slice(0, 200)]] }) });
       }

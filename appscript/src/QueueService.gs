@@ -236,7 +236,7 @@ function queueBrief() {
 
   if (last < 2) return [];
 
-  return sheet.getRange(2, 1, last - 1, 5).getValues()
+  return sheet.getRange(2, 1, last - 1, 10).getValues()
     .filter(function (row) { return String(row[0] || '').trim() !== ''; })
     .map(function (row) {
       return {
@@ -244,9 +244,28 @@ function queueBrief() {
         job: String(row[1] || '').trim().toUpperCase(),
         refId: String(row[2] || '').trim(),
         status: String(row[3] || '').trim().toUpperCase(),
-        attempts: Number(row[4]) || 0
+        attempts: Number(row[4]) || 0,
+        note: String(row[9] === undefined || row[9] === null ? '' : row[9]).trim()
       };
     });
+}
+
+/** NOTE lưu JSON gọn: {sec, src, link, note} (hoặc text thường) */
+function parseNoteInfo(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return {};
+  try {
+    const obj = JSON.parse(raw);
+    return obj && typeof obj === 'object' ? obj : { note: raw };
+  } catch (error) {
+    return { note: raw };
+  }
+}
+
+function secText(value) {
+  const n = Number(value);
+  if (!n || n <= 0) return '';
+  return (Math.round(n * 10) / 10) + 's';
 }
 
 function notifiedLinkIds() {
@@ -417,25 +436,42 @@ function notifyDoneLinkJobs() {
   const reupRows = fresh.filter(function (row) { return row.job === 'REUP'; });
 
   if (linkRows.length) {
-    const lines = linkRows.map(function (row) {
+    let html = '🔗 <b>Đã gắn link ' + linkRows.length + ' reel</b>';
+
+    linkRows.forEach(function (row, index) {
       const reel = reelById[row.refId];
       const page = reel ? pages[reel.pageId] : null;
       const storyId = page ? (page.storyId || reel.pageId) : '';
       const storyLink = storyId ? stories[storyId] : '';
+      const info = parseNoteInfo(row.note);
 
-      return '• ' + (page ? page.name : 'Page ?') + ' — ' + (reel && reel.link ? reel.link : ('Reel #' + row.refId)) + (storyLink ? '\n' + storyLink : '');
+      html += '\n\n<b>' + (index + 1) + '.</b> <b>' + escapeHtml(page ? page.name : 'Page ?') + '</b>' + (page ? ' <code>#' + escapeHtml(row.refId) + '</code>' : '');
+      html += '\n🎞 ' + (reel && reel.link ? '<a href="' + escapeHtml(reel.link) + '">Xem reel</a>' : 'Reel ' + escapeHtml(row.refId));
+      if (storyLink) html += '\n📖 <a href="' + escapeHtml(storyLink) + '">Mở truyện</a>';
+      if (info.note) html += '\n📝 ' + escapeHtml(String(info.note));
     });
 
-    notifyReport('✅ Đã gắn link ' + linkRows.length + ' reel', lines);
+    telegram(html);
   }
 
   if (reupRows.length) {
-    const lines = reupRows.map(function (row) {
+    let html = '🎬 <b>Đã reup xong ' + reupRows.length + ' page</b>';
+
+    reupRows.forEach(function (row, index) {
       const page = pages[row.refId];
-      return '• ' + (page ? page.name + ' (#' + row.refId + ')' : ('Page #' + row.refId)) + ' — đã reup';
+      const info = parseNoteInfo(row.note);
+      const bits = [];
+
+      if (info.sec) bits.push('⏱ ' + secText(info.sec));
+      if (info.src) bits.push('📥 nguồn ' + secText(info.src));
+
+      html += '\n\n<b>' + (index + 1) + '.</b> <b>' + escapeHtml(page ? page.name : ('Page #' + row.refId)) + '</b>' + (page ? ' <code>#' + escapeHtml(row.refId) + '</code>' : '');
+      if (bits.length) html += '\n' + bits.join(' · ');
+      if (info.link) html += '\n🔗 <a href="' + escapeHtml(info.link) + '">Mở bài</a>';
+      if (info.note) html += '\n📝 ' + escapeHtml(String(info.note));
     });
 
-    notifyReport('🎬 Đã reup xong ' + reupRows.length + ' page', lines);
+    telegram(html);
   }
 
   const next = notified.concat(fresh.map(function (row) { return row.id; })).slice(-500);

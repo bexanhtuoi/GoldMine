@@ -14,7 +14,7 @@ const TAB_HEADERS = {
   Story: ['ID', 'STORY_SOURCE', 'STORY_SAMPLE', 'STORY_VERIFIED', 'FULL_STORY_LINK', 'CAPTION_FACEBOOK', 'VIDEO_PROMPT_20S', 'VIDEO_PROMPT_30S', 'IMAGE_PROMPT', 'LINK', 'COMMENT'],
   Reel: ['ID', 'PAGE_ID', 'LINK', 'VIEW', 'LINKED', 'LAST_STATIS_AT', 'STATUS'],
   Stats: ['ID', 'PAGE_ID', 'REEL_ID', 'VIEW', 'STATIS_AT'],
-  Queue: ['ID', 'JOB', 'REF_ID', 'STATUS', 'ATTEMPTS', 'REQUESTED_AT', 'STARTED_AT', 'FINISHED_AT', 'ERROR']
+  Queue: ['ID', 'JOB', 'REF_ID', 'STATUS', 'ATTEMPTS', 'REQUESTED_AT', 'STARTED_AT', 'FINISHED_AT', 'ERROR', 'NOTE']
 };
 
 const TAB_ROWS = { Reel: 10000, Stats: 10000, Queue: 10000 };
@@ -43,7 +43,7 @@ const COLUMN_WIDTHS = {
 };
 
 const HEADER_BACKGROUND = '#1F4E79';
-const LAYOUT_VERSION = 11;
+const LAYOUT_VERSION = 12;
 
 // Định dạng số cho từng cột: '@' = text (id dài), '0' = số nguyên
 const NUM_FORMATS = {
@@ -66,7 +66,7 @@ const DEFAULT_ROW_HEIGHT = 24;
 
 const CLIP_COLUMNS = {
   Story: ['STORY_SOURCE', 'STORY_SAMPLE', 'FULL_STORY_LINK', 'CAPTION_FACEBOOK', 'VIDEO_PROMPT_20S', 'VIDEO_PROMPT_30S', 'IMAGE_PROMPT', 'LINK', 'COMMENT'],
-  Queue: ['ERROR']
+  Queue: ['ERROR', 'NOTE']
 };
 
 const BANDING_TABS = { ENV: true, Config: true, Page: true, Story: true, Reel: true, Stats: true, Queue: true };
