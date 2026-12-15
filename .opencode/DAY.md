@@ -36,6 +36,11 @@
 - **Sửa lỗi `'` + lệch canh cột `Stats.STATIS_AT`**: 29 dòng (ID 324–352) bị ghi RAW dạng text → hiện dấu `'`, canh trái. Đã ghi lại `USER_ENTERED` → toàn bộ 352 dòng là number/date, canh phải; audit 5 tab: **0 ô có `'`**. Rule mới trong `sheet-mcp.md`: cột ngày giờ phải ghi `USER_ENTERED`/serial, không RAW chuỗi.
 - Context `.opencode`: xoá `EXPLORE.md`, `PLAN.md`, `TODO.md` cũ (từ MMO v1); cập nhật AGENTS/rules sang v3d; giữ `AGENTS.md`, `DAY.md`, `LESSON.md` (gọn), `rules/*`, `skills/*`, `agents/*`.
 
+### Reup — thử dry page 1 (16/12/2026)
+- Đã port `scripts/via-reup.js` + `gpm-cdp.js` + `focus-gpm-window.ps1` từ MMO; viết `scripts/make-reup-captions.js` sinh caption từ HOANGSHEET (20/20 page đủ caption, lược PART 1/PART 2 sạch: hook=true, bad2=0).
+- Chạy **dry page 1** (Chrome 9333 Huy Hoàng, asset 1586145891240280): lần 1 fail `NO_OPTION_LONG` (dropdown gợi ý không mở — chạy lại thì qua như MMO từng gặp); lần 2 qua bước chọn video (29s, >22s → chọn gợi ý 28.2s, cắt 2.72s) → bước "Tiếp → Layout" báo **`NO_NEXT`**, labels chỉ còn `Đóng · Bỏ qua · Bắt đầu` → dừng ở dry, **chưa đăng gì**.
+- Nguyên nhân: UI Meta Business Suite hiện tại bước Layout khác so với script MMO v1 (label nút khác / dialog reset), cần soi lại bước 4–5 trong `via-reup.js` (mở dialog, chụp ảnh bước Layout) rồi sửa — chưa thể nhân rộng 20 page. 20 job REUP vẫn PENDING.
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần (2 bộ chương) — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: 0 reel khi đo — cần xem lại (page ẩn reel/bị chặn?).
