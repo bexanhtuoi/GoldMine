@@ -611,24 +611,22 @@ function focusByPort(port) {
       trim.measured = trim.outSec;
       trim.outSec = pickedDur;
       console.log('   >> video >22s: Meta xuat theo do dai goi y = ' + pickedDur + 's (outSec ghi theo goi y)');
-      if (pickedDur < 21) console.log('   !! CANH BAO: goi y ' + pickedDur + 's ngan hon ky vong 27-29s (Meta chi cho chon toi do)');
     }
 
-    if (!pickedDur && (trim.outSec < trim.duration - 3.2 || trim.outSec > trim.duration - 0.8)) {
-      console.log('   CANH BAO: outSec ngoai khoang an toan -> dung');
+    // KIỂM TRA ĐỘ DÀI CHO MỌI VIDEO: outSec phải trong [gốc − 3.2 ; gốc − 0.8]
+    // (gốc 20s → ~16.8–19.2s; gốc 30s → ~26.8–29.2s). Ngoài khoảng → KHÔNG đăng.
+    const minOut = Math.round((trim.duration - 3.2) * 10) / 10;
+    const maxOut = Math.round((trim.duration - 0.8) * 10) / 10;
+
+    if (trim.outSec < trim.duration - 3.2 || trim.outSec > trim.duration - 0.8) {
+      console.log('   CANH BAO: outSec ' + trim.outSec + 's ngoai khoang [' + minOut + ' - ' + maxOut + '] (goc ' + trim.duration + 's) -> dung, khong dang');
       await conn.screenshot(path.join(OUT, 'fail-range-' + STT + '.png'));
       await stop(7);
     }
 
-    if (!pickedDur && trim.outSec < 14.7) {
+    if (trim.outSec < 14.7) {
       console.log('   CANH BAO: clip chi con ' + trim.outSec + 's (< 15s) -> dung, khong dang bai qua ngan');
       await conn.screenshot(path.join(OUT, 'fail-short-' + STT + '.png'));
-      await stop(7);
-    }
-
-    if (pickedDur && pickedDur < 17) {
-      console.log('   CANH BAO: do dai goi y ' + pickedDur + 's < 17s -> dung');
-      await conn.screenshot(path.join(OUT, 'fail-suggest-' + STT + '.png'));
       await stop(7);
     }
 

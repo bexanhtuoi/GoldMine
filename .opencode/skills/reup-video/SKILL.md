@@ -30,7 +30,7 @@ description: Reup (đăng lại) video có sẵn của fanpage lên đúng page 
    - Gốc 20s: bản mới nhất ≥ 17s → reup nó; ≤ 16s → dùng gốc 0:20.
    - Gốc 30s: bản mới nhất ≥ 27s → reup nó; ≤ 26s → dùng gốc 0:30.
    - Gốc > 22s: vẫn làm — dropdown "Thời lượng gợi ý tự động" chọn gợi ý **lớn nhất** rồi kéo núm về 2 đầu.
-   - Sàn 15s: `outSec < 15` → quay về video gốc; gốc cũng < 15s → bỏ page, báo.
+   - **Bắt buộc** `outSec` trong `[gốc − 3,2 ; gốc − 0,8]` (gốc 20s → ~17–19s; gốc 30s → ~27–29s); ngoài khoảng → **không đăng**. Sàn 15s chỉ là chốt cuối cho video gốc ngắn — không áp cho gốc 30s. Video >22s: gợi ý Meta lớn nhất phải ≥ gốc−3,2, không thì dừng/báo, không đăng bản 20–22s.
 4. **Tạo thước phim**: nút 3 chấm dòng video → hover `Tạo` (dispatch mouseover/mouseenter/mousemove) → `Tạo thước phim`.
 5. **Cắt**: reset 2 núm về 2 đầu; đo `track.width` + `duration`; kéo **theo %** thanh trượt: đầu 3–4,5%, đuôi 5–8% (≈0,5–1s / 1–2s với video 20s); kiểm `outSec = duration − cutSec` trong `[duration − 3,2 ; duration − 0,8]` và `≥ 15s`; không đạt → **không đăng**.
 6. **Tiếp** (bỏ qua Layout) → **Tiếp**.

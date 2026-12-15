@@ -46,6 +46,11 @@
 - Trigger tự xếp job `REUP` mỗi ngày cho page chưa reup hôm nay (`dailyReupMissingPages`/`syncDailyReupJobs`); `run-reup-batch.js` bỏ qua page đã có `done-<Page.ID>.json` hôm nay (trừ `--force`).
 - Notify Telegram mới: HTML có icon, đọc `NOTE` JSON `{sec, src, link, note}` (cột J Queue); LINK cũng đổi sang format đẹp.
 
+### Sửa rule độ dài reup (15/12/2026)
+- ⚠️ Anh chấn chỉnh: **sàn 15s chỉ cho video gốc ngắn (~20s)**, còn gốc 30s thì phải còn ~**26,8–29,2s** (`[gốc−3,2 ; gốc−0,8]`).
+- Lỗi: `via-reup.js` nhánh >22s chọn gợi ý Meta lớn nhất rồi **bỏ qua kiểm tra outSec range** → đã đăng bản quá ngắn ở page 2,4,5,6,7,10,12,13,15,20 (20–22,5s cho gốc 28–30s). Đã sửa: kiểm tra `[gốc−3,2; gốc−0,8]` cho MỌI video (kể cả pickedDur) → ngoài khoảng DỪNG, không đăng.
+- Chờ anh quyết: 10 page đã đăng sai chuẩn hôm nay — giữ nguyên hay xoá & đăng lại bản đúng (không tự xoá).
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần (2 bộ chương) — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: 0 reel khi đo — cần xem lại (page ẩn reel/bị chặn?).

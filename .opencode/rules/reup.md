@@ -36,7 +36,8 @@ SÀN 15s: clip tính ra < 15s → quay về VIDEO GỐC; gốc cũng < 15s → b
 ```
 
 - Thời lượng phải lấy từ **UI** (hoặc API GET chỉ để đọc nếu còn token) — bảng hiển thị làm tròn lên → trừ hao ~0,7s khi tính sàn.
-- Cắt: **đầu 0,5–1s**, **đuôi 1–2s**; `outSec` phải nằm trong `[gốc − 3,2 ; gốc − 0,8]` và `≥ 15s`. Ngoài khoảng → **không đăng**.
+- Cắt: **đầu 0,5–1s**, **đuôi 1–2s**; **`outSec` bắt buộc nằm trong `[gốc − 3,2 ; gốc − 0,8]` cho MỌI video** → gốc 20s ra ~16,8–19,2s · gốc 30s ra ~26,8–29,2s. Ngoài khoảng → **không đăng** (kể cả nhánh >22s chọn gợi ý Meta: gợi ý lớn nhất < gốc−3,2 thì DỪNG, không đăng bản ngắn).
+- **Sàn 15s** chỉ là chốt cuối cho video gốc ngắn (~20s); **không phải** cho phép gốc 30s mà reup còn 20–22s (đã sai ở 15/12: page 2,4,5,6,7,10,12,13,15,20 — script đã sửa để chặn).
 - Chi tiết thao tác UI (nút 3 chấm → Tạo → Tạo thước phim, kéo núm cắt theo %, bỏ tick Stories…): xem **skill MMO cũ** `..\MMO\.opencode\skills\reup-video\SKILL.md` (bước 2–9) — UI Meta gần như giữ nguyên.
 
 ## 3. Caption để đăng reup
