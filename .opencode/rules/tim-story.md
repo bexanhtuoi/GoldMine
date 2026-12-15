@@ -35,13 +35,13 @@ thời lượng → like → comment → caption + check trùng → CUỐI CÙNG
 ```
 Bước cuối tốn thời gian/quota nhất nên chỉ làm cho reel đã qua các bước trên.
 
-## 3. Ghi vào sheet HOANGSHEET (tab Story)
+## 3. Ghi vào sheet HOANGSHEET (tab `Story`)
 
-- Cột **B** = caption sạch · **L** = `https://www.facebook.com/reel/<id>` · **M** = `FALSE`
-- Ghi từ **dòng trống đầu tiên của cột B**, không đụng cột A, C–K.
-- Trước khi ghi: so **70 ký tự đầu caption (lowercase)** với cột B hiện có để tránh trùng.
-- Sau khi ghi: **đọc lại** đúng dòng vừa ghi + đối chiếu id reel ở cột L.
-- Ghi bằng Sheets API khi có; nếu dùng cách cũ thì nhớ bẫy lệch −1 dòng và không xoá được ô (#45 LESSON).
+- `C STORY_SAMPLE` = caption sạch · `B STORY_SOURCE` = `https://www.facebook.com/reel/<id>` · `D STORY_VERIFIED` = FALSE (chờ anh duyệt).
+- Ghi từ **dòng trống đầu tiên của cột A** (ID mới), không đụng các cột khác (`E–K` để trống chờ bổ sung doc/prompt/link).
+- Trước khi ghi: so **70 ký tự đầu caption (lowercase)** với cột `C STORY_SAMPLE` hiện có để tránh trùng.
+- Sau khi ghi: **đọc lại** đúng dòng vừa ghi + đối chiếu id reel ở cột `B STORY_SOURCE`.
+- Ghi bằng **MCP `sheets`** hoặc Sheets API (đọc lại sau khi ghi) — không dùng UI sheet-bg cũ.
 
 ## 4. Nhãn CTA cần cắt ở đuôi caption
 
@@ -60,6 +60,6 @@ Graph API **không có** endpoint "lướt feed reels khám phá", nên bước 
 
 - Không nhận reel < 3.000 ký tự caption hoặc < 450 từ.
 - Không ghi khi chưa check trùng.
-- Không sửa cột khác ngoài B, L, M.
+- Không sửa cột khác ngoài `B STORY_SOURCE`, `C STORY_SAMPLE`, `D STORY_VERIFIED` (tab `Story`).
 - Không báo "đã ghi" khi chưa đọc lại dòng thật.
 - Không dùng số view/like tự đọc được để kết luận thay nguồn số chính thức khi chưa đối chiếu.
