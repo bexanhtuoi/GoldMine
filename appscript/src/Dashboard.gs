@@ -106,12 +106,9 @@ function dashboardData() {
         storyId: dashNumber(row.STORY_ID),
         name: dashText(row.NAME),
         pageId: dashText(row.PAGE_ID),
-        follow: dashNumber(row.FOLLOW),
         link: dashText(row.LINK),
         status: dashText(row.STATUS).toUpperCase(),
-        viaName: dashText(row.VIA_NAME),
-        bizName: dashText(row.BUSSINESS_NAME),
-        postedAt: dashTime(row.POSTED_AT, tz)
+        viaName: dashText(row.VIA_NAME)
       };
     });
 
@@ -130,7 +127,6 @@ function dashboardData() {
         fbId: dashReelId(link),
         view: view,
         linked: linked,
-        postedAt: dashTime(row.POSTED_AT, tz),
         lastStatsAt: dashTime(row.LAST_STATIS_AT, tz),
         state: linked ? 'linked' : (view > threshold ? 'yellow' : 'low')
       };
@@ -170,12 +166,10 @@ function dashboardData() {
         id: dashNumber(row.ID),
         title: title,
         source: dashText(row.STORY_SOURCE).slice(0, 200),
-        verified: dashBool(row.STORY_VERIFIED),
         hasDoc: dashText(row.FULL_STORY_LINK) !== '',
         hasCaption: dashText(row.CAPTION_FACEBOOK) !== '',
         hasPrompt: dashText(row.IMAGE_PROMPT) !== '',
-        link: dashText(row.LINK),
-        hasComment: dashText(row.COMMENT) !== ''
+        link: dashText(row.LINK)
       };
     });
 
@@ -188,9 +182,6 @@ function dashboardData() {
         pageName: pageNameById[dashKey(row.PAGE_ID)] || ('Page ' + dashKey(row.PAGE_ID)),
         reelId: dashText(row.REEL_ID),
         view: dashNumber(row.VIEW),
-        like: dashNumber(row.LIKE),
-        comment: dashNumber(row.COMMENT),
-        share: dashNumber(row.SHARE),
         at: dashTime(row.STATIS_AT, tz)
       };
     });
@@ -201,8 +192,6 @@ function dashboardData() {
       return {
         id: dashNumber(row.ID),
         job: dashText(row.JOB).toUpperCase(),
-        pageId: dashNumber(row.PAGE_ID),
-        pageName: pageNameById[dashKey(row.PAGE_ID)] || '',
         refId: dashText(row.REF_ID),
         status: dashText(row.STATUS).toUpperCase(),
         attempts: dashNumber(row.ATTEMPTS),
@@ -215,7 +204,7 @@ function dashboardData() {
     .sort(function (a, b) { return b.id - a.id; });
 
   const series = dashSeries(stats);
-  const lastPoint = series.length ? series[series.length - 1] : { at: '', view: 0, like: 0, comment: 0, share: 0 };
+  const lastPoint = series.length ? series[series.length - 1] : { at: '', view: 0 };
   const dayAgoMs = Date.now() - 86400000;
 
   const vias = {};
@@ -252,14 +241,8 @@ function dashboardData() {
       return q.status === 'ERROR' && dashTimeMs(q.finishedAt || q.requestedAt) >= dayAgoMs;
     }).length,
     queueStoryPending: queuePending.filter(function (q) { return q.job === 'STORY'; }).length,
-    queueLinkPending: queuePending.filter(function (q) { return q.job === 'LINK'; }).length,
-    queueMeasurePending: queuePending.filter(function (q) { return q.job === 'MEASURE'; }).length,
     statsRounds: series.length,
-    latestStatsAt: lastPoint.at,
-    statView: lastPoint.view,
-    statLike: lastPoint.like,
-    statComment: lastPoint.comment,
-    statShare: lastPoint.share
+    latestStatsAt: lastPoint.at
   };
 
   return {
@@ -426,15 +409,8 @@ function dashSeries(stats) {
     }
 
     const round = rounds[rounds.length - 1];
-    const prev = round.items[row.reelId] || { view: 0, like: 0, comment: 0, share: 0 };
 
-    round.items[row.reelId] = {
-      view: Math.max(prev.view, row.view),
-      like: Math.max(prev.like, row.like),
-      comment: Math.max(prev.comment, row.comment),
-      share: Math.max(prev.share, row.share)
-    };
-
+    round.items[row.reelId] = Math.max(round.items[row.reelId] || 0, row.view);
     lastMs = ms;
   });
 
@@ -442,29 +418,13 @@ function dashSeries(stats) {
 
   return rounds.map(function (round) {
     Object.keys(round.items).forEach(function (id) {
-      const item = round.items[id];
-      const prev = latest[id] || { view: 0, like: 0, comment: 0, share: 0 };
-
-      latest[id] = {
-        view: Math.max(prev.view, item.view),
-        like: Math.max(prev.like, item.like),
-        comment: Math.max(prev.comment, item.comment),
-        share: Math.max(prev.share, item.share)
-      };
+      latest[id] = Math.max(latest[id] || 0, round.items[id]);
     });
 
     let view = 0;
-    let like = 0;
-    let comment = 0;
-    let share = 0;
 
-    Object.keys(latest).forEach(function (id) {
-      view += latest[id].view;
-      like += latest[id].like;
-      comment += latest[id].comment;
-      share += latest[id].share;
-    });
+    Object.keys(latest).forEach(function (id) { view += latest[id]; });
 
-    return { at: round.at, view: view, like: like, comment: comment, share: share };
+    return { at: round.at, view: view };
   });
 }

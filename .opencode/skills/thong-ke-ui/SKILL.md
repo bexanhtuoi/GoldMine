@@ -3,17 +3,19 @@ name: thong-ke-ui
 description: Đo view 5 reel mới nhất của các page ACTIVE bằng UI trang Facebook công khai (profile nào cũng được), ghi vào Stats để Reel tự cập nhật VIEW/STATUS. Dùng khi người dùng nói "thống kê", "đo view", "cập nhật stats", "xem reel nào lên xu hướng".
 ---
 
-# Thống kê fanpage bằng UI (v3)
+# Thống kê fanpage bằng UI (v3b)
 
 > Quy tắc nghiệp vụ: `.opencode/rules/thong-ke.md` · rule UI: `.opencode/rules/ui-trinh-duyet.md`.
+
+> v3b (15/12/2026): **không có job `MEASURE` trong Queue** — Dashboard đọc thẳng `Stats`/`Reel` từ Sheet nên không cần job; agent đo rồi ghi `Stats` là đủ.
 
 ## Điều kiện tiên quyết
 
 - Đọc/ghi Sheet bằng service account (`data/gcp-sa.json`) qua Node — script mẫu trong `tempt/` (`v3-check-*.js`, `v3-setup-sheet.js`).
-- Browser: mở **profile nào cũng được** (page công khai, không cần đăng nhập) — Chrome thường hoặc qua GPMLogin MCP. Kiểm tra `chrome-devtools` MCP kết nối được (`list_pages`) — nếu chưa có Chrome, mở:
+- Browser: mở **profile nào cũng được** (page công khai, không cần đăng nhập) — Chrome thường (cổng 9333) hoặc qua MateLogin MCP (`launch_profile)`; kiểm tra `chrome-devtools` MCP kết nối được (`list_pages`) — nếu chưa có Chrome, mở:
   `chrome.exe --remote-debugging-port=9333 --headless=new --user-data-dir=<thư mục tạm>`
   (hoặc dùng Chrome đang mở của anh nếu đang bật cổng 9333).
-- Script/thao tác UI: có thể dùng `chrome-devtools` MCP (`navigate_page`, `evaluate_script`, `take_screenshot`) hoặc CDP thuần Node (`ws` có sẵn trong Node 24).
+- Script/thao tác UI: có thể dùng `chrome-devtools` MCP (`navigate_page`, `evaluate_script`, `take_screenshot`), tool `matelogin-mcp`, hoặc CDP thuần Node (`ws` có sẵn trong Node 24).
 
 ## Quy trình
 
@@ -36,7 +38,7 @@ Nếu không có `LINK` → `https://www.facebook.com/<PAGE_ID>`.
 Với mỗi reel lấy:
 - `id`: từ `a[href*="/reel/"]` (regex `/reel/(\d+)`)
 - `view`: số hiển thị trên card (parse `K`=nghìn, `M`=triệu, dấu phẩy thập phân)
-- `like`, `comment`, `share`: nếu thấy, không thì 0
+- (không còn cột like/comment/share trong `Stats` — schema v3b gọn còn 5 cột)
 
 Cách lấy đơn giản: `evaluate_script` trả object:
 ```js
@@ -58,8 +60,8 @@ Cách lấy đơn giản: `evaluate_script` trả object:
 ### 4. Ghi Sheet
 
 1. Đọc `Stats` (cột REEL_ID) + `Reel` (cột LINK) — biết reel nào mới.
-2. Reel mới → thêm dòng vào `Reel`: `ID` tiếp theo, `PAGE_ID` = `Page.ID` (nội bộ), `LINK`, `LINKED = FALSE` + **kéo công thức** D (VIEW), G (LAST_STATIS_AT), H (STATUS) — xem `rules/thong-ke.md` mục 4.
-3. Ghi `Stats` mỗi reel 1 dòng (append cuối): `ID` max+1 …, `PAGE_ID` (nội bộ), `REEL_ID` (text), `VIEW`, `LIKE`, `COMMENT`, `SHARE`, `STATIS_AT` = giờ VN `yyyy-MM-dd HH:mm:ss`.
+2. Reel mới → thêm dòng vào `Reel`: `ID` tiếp theo, `PAGE_ID` = `Page.ID` (nội bộ), `LINK`, `LINKED = FALSE` + **kéo công thức** D (VIEW), F (LAST_STATIS_AT), G (STATUS) — xem `rules/thong-ke.md` mục 4.
+3. Ghi `Stats` mỗi reel 1 dòng (append cuối): `ID` max+1 …, `PAGE_ID` (nội bộ), `REEL_ID` (text), `VIEW`, `STATIS_AT` = giờ VN `yyyy-MM-dd HH:mm:ss`.
 
 > Dòng `Stats` nên ghi **theo thứ tự thời gian** (mốc mới thêm ở cuối) vì công thức `Reel` lấy dòng cuối cùng khớp `REEL_ID`.
 

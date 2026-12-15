@@ -15,7 +15,7 @@ function storyTasksMissingLink() {
 
     return true;
   }).map(function (story) {
-    return { pageId: '', refId: String(story.id).trim() };
+    return { refId: String(story.id).trim() };
   });
 }
 

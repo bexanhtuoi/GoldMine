@@ -1,10 +1,7 @@
 /**
- * QueueService — hàng đợi việc trên tab Queue:
- *  - JOB=STORY  : trigger 5 phút tự làm (ảnh bìa + truyện CMS + ghi Story!LINK → xếp LINK)
- *  - JOB=LINK   : chờ agent làm bằng UI (comment link dưới reel)
- *  - JOB=MEASURE: chờ agent làm bằng UI (đo view → ghi Stats)
- *
- * Trigger chỉ bốc STORY; LINK/MEASURE để nguyên PENDING cho agent.
+ * QueueService — hàng đợi việc trên tab Queue.
+ * v3b: chỉ còn 1 loại việc — JOB=STORY (REF_ID = Story ID): trigger 5 phút tự tạo ảnh bìa + truyện CMS,
+ * ghi Story!LINK. Việc đo view / comment link do agent làm bằng UI, không cần job trong Queue.
  */
 
 const QUEUE_MAX_ATTEMPTS = 3;
@@ -48,7 +45,7 @@ function queuePendingCount() {
 
   if (last < 2) return 0;
 
-  const values = sheet.getRange(2, 5, last - 1, 1).getValues();
+  const values = sheet.getRange(2, 4, last - 1, 1).getValues();
 
   return values.filter(function (row) {
     return String(row[0] || '').trim().toUpperCase() === 'PENDING';
@@ -64,7 +61,7 @@ function storyPendingCount() {
   }).length;
 }
 
-/** Thêm việc vào queue; bỏ qua việc đang chờ/đang chạy (cùng JOB + PAGE_ID + REF_ID) */
+/** Thêm việc vào queue; bỏ qua việc đang chờ/đang chạy (cùng JOB + REF_ID) */
 function enqueueJob(job, items) {
   const existing = readObjects('Queue');
   const busy = {};
@@ -72,7 +69,7 @@ function enqueueJob(job, items) {
   existing.forEach(function (row) {
     const status = String(row.status || '').trim().toUpperCase();
     const attempts = Number(row.attempts) || 0;
-    const key = queueKey(row.job, row.page_id, row.ref_id);
+    const key = queueKey(row.job, row.ref_id);
 
     if (status === 'PENDING' || status === 'RUNNING') {
       busy[key] = true;
@@ -88,13 +85,13 @@ function enqueueJob(job, items) {
   const rows = [];
 
   items.forEach(function (item) {
-    const key = queueKey(job, item.pageId, item.refId);
+    const key = queueKey(job, item.refId);
 
     if (busy[key]) return;
 
     busy[key] = true;
 
-    rows.push([id++, String(job).toUpperCase(), item.pageId || '', item.refId || '', 'PENDING', 0, now, '', '', '']);
+    rows.push([id++, String(job).toUpperCase(), item.refId || '', 'PENDING', 0, now, '', '', '']);
   });
 
   if (rows.length) {
@@ -131,14 +128,14 @@ function sortQueueSheet() {
   return sorted.length;
 }
 
-function queueKey(job, pageId, refId) {
-  return [String(job).toUpperCase(), String(pageId || ''), String(refId || '')].join('|');
+function queueKey(job, refId) {
+  return [String(job).toUpperCase(), String(refId || '')].join('|');
 }
 
 /**
- * Ghi trạng thái nhiều dòng Queue trong 1 lần (đọc khối E..J rồi ghi lại).
+ * Ghi trạng thái nhiều dòng Queue trong 1 lần (đọc khối D..I rồi ghi lại).
  * Tìm dòng theo ID (không dùng __row) vì sortQueueSheet có thể đã đổi thứ tự dòng
- * trong lúc job đang chạy (vd vừa enqueue LINK) -> __row cũ sẽ ghi nhầm sang dòng khác.
+ * trong lúc job đang chạy (vd vừa enqueue thêm STORY) -> __row cũ sẽ ghi nhầm sang dòng khác.
  */
 function saveQueueRows(rows) {
   const touched = rows.filter(function (row) { return row && row.id !== undefined && row.id !== null && row.id !== ''; });
@@ -170,7 +167,8 @@ function saveQueueRows(rows) {
   const minRow = positions.reduce(function (min, pos) { return Math.min(min, pos); }, Infinity);
   const maxRow = positions.reduce(function (max, pos) { return Math.max(max, pos); }, 0);
 
-  const range = sheet.getRange(minRow, 5, maxRow - minRow + 1, 6);
+  // cột D..I = STATUS · ATTEMPTS · REQUESTED_AT · STARTED_AT · FINISHED_AT · ERROR
+  const range = sheet.getRange(minRow, 4, maxRow - minRow + 1, 6);
   const values = range.getValues();
 
   touched.forEach(function (row) {
@@ -229,22 +227,7 @@ function markQueueRows(rows, status, startedAt) {
   saveQueueRows(rows);
 }
 
-/** Khi 1 story có link: xếp việc LINK cho mọi page ACTIVE đang dùng story đó */
-function enqueueLinkJobsForStory(storyId) {
-  const pages = readObjects('Page').filter(function (page) {
-    const sid = String(page.story_id || '').trim() || String(page.id);
-
-    return sid === String(storyId) && String(page.status || '').toUpperCase() === 'ACTIVE';
-  });
-
-  if (!pages.length) return 0;
-
-  return enqueueJob('LINK', pages.map(function (page) {
-    return { pageId: page.id, refId: storyId };
-  }));
-}
-
-/** Trigger + nút "Chạy Queue": chỉ xử lý JOB=STORY; LINK/MEASURE để agent làm bằng UI */
+/** Trigger + nút "Chạy Queue": chỉ xử lý JOB=STORY (Queue chỉ còn loại này) */
 function jobProcessQueue(ctx) {
   const config = (ctx && ctx.config) || getConfig();
   const startedAt = Date.now();
@@ -265,7 +248,7 @@ function jobProcessQueue(ctx) {
       processed: 0,
       errors: 0,
       remaining: pending.length,
-      note: 'Không có việc STORY — còn ' + pending.length + ' việc UI (LINK/MEASURE) chờ agent'
+      note: 'Không có việc STORY trong Queue'
     };
   }
 

@@ -291,6 +291,22 @@
 138. **Dashboard v3**: 6 tab (Tổng quan, Page, Story, Reel, Stats, Queue) — bỏ Log/Via/Cấu hình; "Hàng đợi gần đây" lấy từ Queue; health thêm Queue STORY/LINK/MEASURE chờ + Lỗi 24h; payload không còn config/env/log/via.
 139. **Skills/rules v3**: thêm `skills/thong-ke-ui`, `gan-link-ui`, `tao-truyen`; viết lại rules `thong-ke.md`, `gan-link.md`; thêm `ui-trinh-duyet.md` (đúc từ `..\MMO\.opencode\rules\chrome-tab-profile.md` + skills MMO cũ); xoá `facebook-api.md`. AGENTS.md viết lại cho v3.
 
+## 22. v3b — gọn cột, Queue chỉ còn STORY, MateLogin (15/12/2026)
+
+140. **Sheet v3b gọn cột** (anh yêu cầu bỏ cột dư):
+    - `Page`: ID · STORY_ID · NAME · PAGE_ID · LINK · STATUS · VIA_NAME (bỏ FOLLOW, BUSSINESS_NAME, POSTED_AT)
+    - `Story`: ID · STORY_SOURCE · STORY_SAMPLE · FULL_STORY_LINK · CAPTION_FACEBOOK · IMAGE_PROMPT · **LINK (G)** · COMMENT (H) — bỏ STORY_VERIFIED, VIDEO_PROMPT_20S/30S
+    - `Reel`: ID · PAGE_ID · LINK · VIEW(f) · LINKED · LAST_STATIS_AT(f) · STATUS(f) — bỏ POSTED_AT
+    - `Stats`: ID · PAGE_ID · REEL_ID · VIEW · STATIS_AT — bỏ LIKE/COMMENT/SHARE
+    - `Queue`: ID · JOB · REF_ID · STATUS · ATTEMPTS · REQUESTED_AT · STARTED_AT · FINISHED_AT · ERROR — **bỏ PAGE_ID + bỏ job LINK/MEASURE** (chỉ còn `STORY`) → `saveQueueRows` đọc/ghi cột D..I (dịch từ E..J), `queuePendingCount` đọc cột D (STATUS).
+    - Công thức `Reel`: `LAST_STATIS_AT` (F) dùng `Stats!$E$2:$E$10000` (STATIS_AT dời từ H → E); `STATUS` ở cột G. Đã sửa `tempt/v3-set-reel-formulas.js` theo cột mới.
+141. ⚠️ **`POST sheets.values/{range}` không phải lệnh ghi — phải dùng `PUT values.update`**. Lần đầu viết script migrate dùng `POST .../values/{range}?valueInputOption=...` → **HTTP 400** (Google trả HTML) cho cả 5 tab, trong khi trước đó đã `:clear` nội dung → **5 tab trắng**. Đã khôi phục đủ từ `tempt/backup-v3/*.json` (20 page · 116 story · 30 reel · 323 stats) rồi ghi lại bằng **PUT**, và thêm link Story 2 (lấy từ CMS) vì backup chụp trước khi ghi link. → Bài học: chạy script có `:clear` phải (a) backup ngay trước, (b) kiểm HTTP status từng bước, (c) dùng đúng method `PUT`.
+142. **Bỏ job `LINK` + `MEASURE`**: `JobStory` không còn `enqueueLinkJobsForStory`; `QueueService` bỏ `enqueueLinkJobsForStory` + `queueKey(job, refId)`; `Dashboard` bỏ `pageName`/`pageId` khỏi queue + bỏ `queueLinkPending`/`queueMeasurePending` + bỏ `like/comment/share`; `DashboardJs` sửa cột tab Queue/Story/Reel/Stats + `JOB_LABEL` chỉ còn `STORY`/`SETUP`. Lý do: Dashboard đọc thẳng Sheet (Stats/Reel/Page) — job `MEASURE`/`LINK` chỉ là nhãn chờ agent, không cần thiết; bỏ cho gọn.
+143. **MateLogin thay GPMLogin** (15/12/2026): đã gỡ `gpmlogin` khỏi MCP **global** (`~/.config/opencode/opencode.jsonc`), lắp **project scope** `.opencode/opencode.jsonc` 2 MCP: `sheets` (google-spreadsheet-mcp, SA key `data/gcp-sa.json`) + `matelogin-mcp` (`MateLogin.exe --mcp`). `matelogin-mcp` chạy được, ~55 tool (`list_profiles`, `launch_profile`, `navigate`, `snapshot`, `click_element`, `type_text`, `press_key`, `screenshot`, `get_page_text`, `tabs`, `act`, `scroll`, `wait_for`…). Local API: `~/.matelogin/local-api.json` → port **51888**, token, instance (`GET /v1/ping`, `GET /v1/profiles`, `POST /v1/profiles/{id}/launch` → `wsUrl`, `/stop`).
+    - ⚠️ **`notes` của profile MateLogin chứa mật khẩu/2FA dạng chữ** → **không in ra log/chat**, cẩn thận khi gọi `list_profiles` (che `notes`/`proxy` trước khi in).
+    - 4 profile: *Hoàn Vi Đái* · *Võ Thanh Yến* · *Chiêm Quốc Trường* · *Jonathan Rivera* — **chưa chốt map với `Page.VIA_NAME`**, phải hỏi anh trước khi mở profile của via.
+144. **Docs v3b**: `AGENTS.md`, rules `gan-link.md`, `thong-ke.md`, `ui-trinh-duyet.md`, skills `gan-link-ui`, `thong-ke-ui`, `tao-truyen` đã cập nhật theo schema cột mới + MateLogin; `Story.LINK` = cột **G**, `Story.COMMENT` = cột **H**.
+
 
 
 

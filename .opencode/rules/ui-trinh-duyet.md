@@ -1,11 +1,11 @@
 ---
 name: Rule — UI Facebook bằng trình duyệt thật (v3)
-description: Nguyên tắc dùng UI thay Graph API — GPMLogin profile, CDP, nhịp người, kiểm chứng, các bẫy đã gặp (tham khảo MMO cũ).
+description: Nguyên tắc dùng UI thay Graph API — MateLogin profile (MCP/Local API), CDP, nhịp người, kiểm chứng, các bẫy đã gặp (tham khảo MMO cũ).
 tags:
   - mmo
   - ui
   - chrome
-  - gpmlogin
+  - matelogin
   - cdp
 paths:
   - "**/*.md"
@@ -13,7 +13,7 @@ paths:
 
 # Rule: UI Facebook bằng trình duyệt thật (v3)
 
-> **Bối cảnh (15/12/2026)**: Business/app bị Facebook hạn chế vì automation API → **bỏ hẳn Graph API** cho thao tác ghi (comment, đăng, đo view). Mọi thao tác Facebook bây giờ làm bằng **UI trên trình duyệt thật của via** (GPMLogin profile), nhịp người, số lượng nhỏ.
+> **Bối cảnh (15/12/2026)**: Business/app bị Facebook hạn chế vì automation API → **bỏ hẳn Graph API** cho thao tác ghi (comment, đăng, đo view). Mọi thao tác Facebook bây giờ làm bằng **UI trên trình duyệt thật của via** (profile **MateLogin**), nhịp người, số lượng nhỏ.
 
 ## 1. Khi nào dùng UI
 
@@ -24,14 +24,24 @@ paths:
 | Comment link dưới reel | **UI** — mở đúng profile via giữ page → comment dưới tên page → kiểm lại → `Reel.LINKED=TRUE` |
 | Đăng reel / reup | UI (chưa làm ở v3 — khi cần mới) |
 
-## 2. Profile via — quy tắc cứng
+## 2. Profile via — MateLogin (15/12/2026: thay GPMLogin)
 
-- Mỗi via = **1 profile GPMLogin** riêng + proxy riêng (xem cột `VIA_NAME` trên tab `Page` để biết page thuộc via nào).
-- Mở profile bằng **MCP `gpmlogin` → `start_profile`** (trả `websocket_debugging_url` / `remote_debugging_port`) rồi nối CDP vào cổng đó. **Không tự chạy `.exe` GPMLogin với `--remote-debugging-port`** — đã làm một via dính checkpoint.
-- **Không tự mở phiên via / không tự xác minh 2FA / không đổi via** khi anh chưa cho phép. Đây là việc anh duyệt từng lần.
-- Tiêu đề cửa sổ GPMLogin có `<pass>|<2FA>|<email>` → **không log** phần sau dấu `|`.
-- Mỗi cổng CDP chỉ 1 script/lượt. Không chạy 2 script cùng lúc trên 1 cổng.
-- Đo view (page công khai) thì **không cần** profile của via — dùng profile nào cũng được (kể cả Chrome thường), vì không cần đăng nhập.
+**Môi trường mới = MateLogin** (đã cài `%LOCALAPPDATA%\Programs\MateLogin\MateLogin.exe`, dữ liệu `%APPDATA%\matelogin`, 4 profile đang tạo: *Hoàn Vi Đái · Võ Thanh Yến · Chiêm Quốc Trường · Jonathan Rivera* — cần anh xác nhận map với `Page.VIA_NAME`).
+
+Có 2 đường điều khiển:
+
+1. **MCP `matelogin-mcp`** (đã lắp ở **project scope** `.opencode/opencode.jsonc`: `MateLogin.exe --mcp`):
+   - Tool hay dùng: `list_profiles` (có `cdp_port`), `launch_profile` (trả `wsUrl`), `stop_profile`, `navigate` / `visit_url`, `find`, `click_element`, `type_text`, `press_key`, `scroll`, `snapshot`, `get_page_text`, `screenshot`, `tabs`, `act`, `wait_for`.
+   - Workflow: `list_profiles` → `launch_profile {id}` → `navigate` → `snapshot`/`get_page_text` → `click_element`/`type_text` → `stop_profile`.
+2. **Local API** (dùng khi không tiện MCP): đọc `~/.matelogin/local-api.json` → `{ port: 51888, token, instance }`.
+   - `GET http://127.0.0.1:<port>/v1/ping` (header `Authorization: Bearer <token>`) → phải khớp `instance`.
+   - `GET /v1/profiles?page=1&page_size=100` → `{ items: [{ id, name, status, cdp_port, ... }], total }`.
+   - `POST /v1/profiles/{id}/launch` → trả `wsUrl` (CDP) — chờ tối đa ~20s; `POST /v1/profiles/{id}/stop` để đóng.
+   - Có thể attach CDP theo `cdp_port` (hoặc đọc `%APPDATA%\matelogin\profiles\<uuid>\DevToolsActivePort` — dòng 1 = port, dòng 2 = đường dẫn ws).
+   - Ghi chú: `notes` của profile trong MateLogin có thể chứa mật khẩu/2FA → **không in ra log/chat**.
+
+**Quy tắc cứng:** mỗi via = 1 profile MateLogin riêng + proxy riêng; **không tự mở phiên via / không 2FA / không đổi via** khi chưa được phép; mỗi cổng CDP 1 script/lượt; không tự chạy `MateLogin.exe` kèm `--remote-debugging-port` bằng dòng lệnh — luôn qua MCP `launch_profile` hoặc Local API `/launch`.
+Đo view (page công khai) thì **không cần** profile của via — mở bằng browser nào cũng được (Chrome thường/headless cũng OK), vì không cần đăng nhập.
 
 ## 3. Bẫy CDP/UI đã gặp (từ MMO cũ — đọc trước khi viết script mới)
 
@@ -58,9 +68,9 @@ paths:
 - Đo view: ghi xong `Stats` → đọc lại Sheet, số khớp với số vừa thấy trên UI.
 - Nếu có điều kiện, đối chiếu thêm GET Graph **chỉ để đọc lại** (không dùng để ghi) nếu còn token hợp lệ — không bắt buộc.
 
-## 6. Tham khảo code UI cũ (MMO v1)
+## 6. Tham khảo code UI cũ (MMO v1 — lịch sử, đã bỏ GPMLogin)
 
-- `..\MMO\.opencode\rules\chrome-tab-profile.md` — bản đồ cổng/CDP, GPMLogin, bẫy.
-- `..\MMO\.opencode\skills\gan-link-truyen\` — skill comment UI (cũ, dùng Graph trước đây + CDP).
-- `..\MMO\.opencode\skills\stats-fanpage\` — đo view (bản cũ dùng ChatGPT; nay thay bằng đọc UI trang công khai).
-- `..\MMO\scripts\gpm-*.js`, `cdp.js`, `sheet.js` — helper CDP/GPMLogin/Sheet cũ.
+- `..\MMO\.opencode\rules\chrome-tab-profile.md` — bản đồ cổng/CDP, bẫy (phần GPMLogin chỉ còn tính lịch sử).
+- `..\MMO\.opencode\skills\gan-link-truyen\` — skill comment UI cũ (selector/text area/kiểm chứng).
+- `..\MMO\.opencode\skills\stats-fanpage\` — đo view bản cũ (cách parse số `K/M/triệu`).
+- `..\MMO\scripts\cdp.js`, `sheet.js` — helper CDP/Sheet cũ.

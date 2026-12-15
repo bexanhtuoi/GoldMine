@@ -25,8 +25,6 @@
 
   var JOB_LABEL = {
     STORY: 'Tạo truyện',
-    LINK: 'Gắn link',
-    MEASURE: 'Đo view',
     SETUP: 'Khởi tạo'
   };
 
@@ -289,7 +287,7 @@
       '</div>';
 
     var acts = d.queue.slice(0, 6).map(function (row) {
-      var who = [jobLabel(row.job), row.pageName || (row.refId ? '#' + row.refId : '')].filter(Boolean).join(' · ');
+      var who = [jobLabel(row.job), row.refId ? 'Story #' + row.refId : ''].filter(Boolean).join(' · ');
       var note = row.error ? row.error : ((row.finishedAt ? fmtMin(row.finishedAt) : fmtMin(row.requestedAt)) + ' · ' + row.attempts + ' lần thử');
 
       return '<div class="act">' +
@@ -312,9 +310,7 @@
       ['Story có link', s.storyLinked + ' / ' + s.storyCount, ''],
       ['Reel đã gắn link', s.reelLinked + ' / ' + s.reelCount, ''],
       ['Reel có view', s.reelWithViews + ' / ' + s.reelCount, ''],
-      ['Queue STORY chờ', s.queueStoryPending, ''],
-      ['Queue LINK chờ', s.queueLinkPending, ''],
-      ['Queue MEASURE chờ', s.queueMeasurePending, ''],
+      ['Queue chờ', s.queueStoryPending, ''],
       ['Lỗi 24h', s.queueError24h ? (s.queueError24h + ' việc') : '0', s.queueError24h > 0 ? 'is-err' : ''],
       ['Hạn mức hôm nay', d.quota.usedMinutes + ' / ' + d.quota.totalMinutes + ' phút', '']
     ];
@@ -423,7 +419,6 @@
       '<div class="mcard-meta">' +
         storyDataCell(story) +
         (story.link ? '<a class="ext-link" href="' + esc(story.link) + '" target="_blank" rel="noopener">Mở link ↗</a>' : '<span>Chưa có link</span>') +
-        (story.verified ? dot('ok', 'Verified') : '') +
       '</div>' +
     '</div>';
   }
@@ -440,8 +435,6 @@
         cell: function (r) { return '<div class="truncate c-strong" title="' + esc(r.title) + '">' + esc(r.title || '—') + '</div>'; } },
       { key: 'state', label: 'Dữ liệu', w: '186px', sortable: true, sortVal: function (r) { return missingParts(r).length; },
         cell: function (r) { return storyDataCell(r); } },
-      { key: 'verified', label: 'Verified', w: '72px', sortable: true, sortVal: function (r) { return r.verified ? 1 : 0; },
-        cell: function (r) { return r.verified ? dot('ok', 'Có') : '<span class="muted">—</span>'; } },
       { key: 'link', label: 'Link', w: '64px', align: 'right', sortable: true, sortVal: function (r) { return r.link ? 1 : 0; },
         cell: function (r) { return r.link ? '<a class="ext-link" href="' + esc(r.link) + '" target="_blank" rel="noopener">Mở ↗</a>' : '<span class="muted">—</span>'; } }
     ];
@@ -492,7 +485,6 @@
       '</div>' +
       '<div class="mcard-meta">' +
         reelState(reel) +
-        '<span>Đăng ' + esc(fmtMin(reel.postedAt)) + '</span>' +
         '<span>Đo ' + esc(fmtMin(reel.lastStatsAt)) + '</span>' +
         (reel.fbId ? '<a class="ext-link" href="' + esc(reel.link) + '" target="_blank" rel="noopener">Mở reel ↗</a>' : '') +
       '</div>' +
@@ -516,8 +508,6 @@
         cell: function (r) { return '<span class="mono c-strong">' + fmtInt(r.view) + '</span>'; } },
       { key: 'state', label: 'Trạng thái', w: '112px', sortable: true, sortVal: function (r) { return r.linked ? 2 : (r.state === 'yellow' ? 1 : 0); },
         cell: function (r) { return reelState(r); } },
-      { key: 'postedAt', label: 'Đăng lúc', w: '96px', sortable: true, sortVal: function (r) { return r.postedAt; },
-        cell: function (r) { return '<span class="mono small">' + esc(fmtMin(r.postedAt)) + '</span>'; } },
       { key: 'lastStatsAt', label: 'Đo lúc', w: '96px', sortable: true, sortVal: function (r) { return r.lastStatsAt; },
         cell: function (r) { return '<span class="mono small">' + esc(fmtMin(r.lastStatsAt)) + '</span>'; } },
       { key: 'open', label: '', w: '22px',
@@ -570,9 +560,6 @@
       '</div>' +
       '<div class="mcard-meta">' +
         '<span>' + esc(fmtMin(row.at)) + '</span>' +
-        '<span>Like ' + fmtInt(row.like) + '</span>' +
-        '<span>Bình luận ' + fmtInt(row.comment) + '</span>' +
-        '<span>Chia sẻ ' + fmtInt(row.share) + '</span>' +
       '</div>' +
     '</div>';
   }
@@ -591,13 +578,7 @@
       { key: 'reelId', label: 'Reel', w: '150px', sortable: true, sortVal: function (r) { return r.reelId; },
         cell: function (r) { return '<span class="mono small muted">' + esc(r.reelId) + '</span>'; } },
       { key: 'view', label: 'View', w: '70px', align: 'right', sortable: true, sortVal: function (r) { return r.view; },
-        cell: function (r) { return '<span class="mono c-strong">' + fmtInt(r.view) + '</span>'; } },
-      { key: 'like', label: 'Like', w: '52px', align: 'right', sortable: true, sortVal: function (r) { return r.like; },
-        cell: function (r) { return '<span class="mono">' + fmtInt(r.like) + '</span>'; } },
-      { key: 'comment', label: 'Bình luận', w: '74px', align: 'right', sortable: true, sortVal: function (r) { return r.comment; },
-        cell: function (r) { return '<span class="mono">' + fmtInt(r.comment) + '</span>'; } },
-      { key: 'share', label: 'Chia sẻ', w: '62px', align: 'right', sortable: true, sortVal: function (r) { return r.share; },
-        cell: function (r) { return '<span class="mono">' + fmtInt(r.share) + '</span>'; } }
+        cell: function (r) { return '<span class="mono c-strong">' + fmtInt(r.view) + '</span>'; } }
     ];
 
     var rows = d.stats.filter(function (r) {
@@ -622,13 +603,12 @@
   function queueCard(row) {
     return '<div class="mcard">' +
       '<div class="mcard-top">' +
-        '<div class="mcard-title"><span class="mono muted">#' + esc(row.id) + '</span> ' + esc(jobLabel(row.job)) + (row.pageName ? ' <span class="m-sub">· ' + esc(row.pageName) + '</span>' : '') + '</div>' +
+        '<div class="mcard-title"><span class="mono muted">#' + esc(row.id) + '</span> ' + esc(jobLabel(row.job)) + (row.refId ? ' <span class="m-sub">· Story ' + esc(row.refId) + '</span>' : '') + '</div>' +
         statusDot(row.status) +
       '</div>' +
       '<div class="mcard-meta">' +
         '<span>' + (row.finishedAt ? 'Xong ' : 'Yêu cầu ') + esc(fmtMin(row.finishedAt || row.requestedAt)) + '</span>' +
         '<span>' + esc(row.attempts) + ' lần thử</span>' +
-        (row.refId ? '<span class="mono">' + esc(row.refId) + '</span>' : '') +
       '</div>' +
       (row.error ? '<div class="mcard-step err-text">' + esc(row.error) + '</div>' : '') +
     '</div>';
@@ -645,11 +625,8 @@
         cell: function (r) { return '<span class="mono muted">' + esc(r.id) + '</span>'; } },
       { key: 'job', label: 'Việc', w: '84px', sortable: true, sortVal: function (r) { return r.job; },
         cell: function (r) { return esc(jobLabel(r.job)); } },
-      { key: 'pageName', label: 'Page', w: 'minmax(110px, 1.2fr)', sortable: true, sortVal: function (r) { return r.pageName || ''; },
-        cell: function (r) {
-          return '<div class="c-strong truncate">' + esc(r.pageName || (r.pageId ? 'Page ' + r.pageId : '—')) + '</div>' +
-            (r.refId ? '<div class="c-sub mono">' + esc(r.refId) + '</div>' : '');
-        } },
+      { key: 'refId', label: 'Story', w: 'minmax(80px, 1fr)', sortable: true, sortVal: function (r) { return r.refId || ''; },
+        cell: function (r) { return '<span class="mono">' + esc(r.refId || '—') + '</span>'; } },
       { key: 'status', label: 'Trạng thái', w: '86px', sortable: true, sortVal: function (r) { return r.status; },
         cell: function (r) { return statusDot(r.status); } },
       { key: 'time', label: 'Thời gian', w: '92px', sortable: true, sortVal: function (r) { return r.finishedAt || r.requestedAt || ''; },
@@ -678,7 +655,7 @@
     });
 
     rows = rows.filter(function (row) {
-      return matchQuery(row, [row.id, jobLabel(row.job), row.pageName, row.refId, row.status, row.error, row.requestedAt, row.finishedAt], query);
+      return matchQuery(row, [row.id, jobLabel(row.job), row.refId, row.status, row.error, row.requestedAt, row.finishedAt], query);
     });
 
     var sorted = sortRows(rows, cols, sort);

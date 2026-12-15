@@ -81,7 +81,7 @@ function runDailyReport() {
         lines.push('📋 Việc đang chờ:');
         pending.slice(0, 8).forEach(function (row) {
           const job = String(row.job || '').toUpperCase();
-          const who = row.page_id ? 'Page ' + row.page_id : (row.ref_id ? 'Story ' + row.ref_id : '');
+          const who = row.ref_id ? 'Story ' + row.ref_id : '';
 
           lines.push('   – #' + row.id + ' ' + job + (who ? ' · ' + who : ''));
         });

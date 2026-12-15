@@ -1,7 +1,7 @@
 /**
  * JobStory — JOB=STORY: tạo ảnh bìa + truyện 5 phần trên CMS cho 1 Story,
- * ghi link vào Story!LINK (cột J), rồi xếp việc LINK (PENDING) cho agent làm bằng UI.
- * Không gọi Facebook.
+ * ghi link vào Story!LINK (cột G) và báo Telegram. Không gọi Facebook.
+ * (Việc đo view / comment link do agent làm bằng UI — không tạo job LINK nữa.)
  */
 
 function runStoryJobs(jobs, config, deadline, counts) {
@@ -14,7 +14,6 @@ function runStoryJobs(jobs, config, deadline, counts) {
 
     try {
       const result = createStoryForJob(row, config);
-      const linked = enqueueLinkJobsForStory(result.storyId);
 
       row.__status = 'DONE';
       row.__error = '';
@@ -25,8 +24,7 @@ function runStoryJobs(jobs, config, deadline, counts) {
         'Tiêu đề: ' + String(result.title || '').slice(0, 90),
         result.parts + ' phần · published',
         'Ảnh bìa: ' + result.coverName + (result.coverReused ? ' (dùng lại)' : ' (tạo mới)'),
-        result.url,
-        linked ? 'Đã xếp ' + linked + ' việc LINK (chờ làm UI)' : 'Chưa có page ACTIVE nào dùng story này'
+        result.url
       ]);
     } catch (error) {
       const message = String(error && error.message ? error.message : error);
