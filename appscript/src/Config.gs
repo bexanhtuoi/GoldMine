@@ -14,7 +14,7 @@ const APP_CONFIG = {
   IMAGE_API_BASE: 'https://argolink.io/v1',
   IMAGE_MODEL: 'seedream-5.5',
   IMAGE_ASPECT_RATIO: '16:9',
-  IMAGE_RESOLUTION: '2k',
+  IMAGE_RESOLUTION: '1k',
 
   // CMS truyện (OnePublish qua relay Cloudflare)
   CMS_BASE: 'https://familyechoes.hadu.io.vn',

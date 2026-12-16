@@ -31,7 +31,7 @@ Sửa `APP_CONFIG` trong `appscript/src/config.gs` rồi `clasp push`. Bí mật
 | `THRESHOLD_YELLOW_VIEW` | `5000` | ngưỡng "vàng" |
 | `REUP_MIN_SECONDS` / `REUP_HEAD_CUT` / `REUP_TAIL_CUT` / `REUP_MAX_TOTAL_CUT` | `15 / 1 / 2 / 3.2` | luật reup |
 | `REEL_DAILY_LIMIT` | `30` | trần reel/24h mỗi page |
-| `IMAGE_API_BASE` / `IMAGE_MODEL` / `IMAGE_ASPECT_RATIO` / `IMAGE_RESOLUTION` | Argolink / `seedream-5.5` / `16:9` / `2k` | tạo ảnh |
+| `IMAGE_API_BASE` / `IMAGE_MODEL` / `IMAGE_ASPECT_RATIO` / `IMAGE_RESOLUTION` | Argolink / `seedream-5.5` / `16:9` / `1k` | tạo ảnh |
 | `CMS_BASE` / `CMS_EXPECT_PARTS` | `familyechoes.hadu.io.vn` / `5` | tạo truyện |
 | `PAGE_BATCH` / `LINK_BATCH` | `10 / 5` | chia lô né giới hạn 6 phút |
 

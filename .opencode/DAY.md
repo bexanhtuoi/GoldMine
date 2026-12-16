@@ -150,6 +150,24 @@
 - **Luật mới (anh chốt 16/12)**: page nào **hôm nay đã đăng bài mới** (`Queue POST DONE` hôm nay) thì **không reup nữa** — `appscript/src/QueueService.gs` `dailyReupMissingPages()` coi `POST DONE` hôm nay là đã phủ (không xếp job REUP); `scripts/run-reup-batch.js` bỏ qua page có `data/via/post-done-<id>.json` hôm nay (trừ `--force`, reason "đã đăng bài mới hôm nay"). Cập nhật `rules/reup.md`, `AGENTS.md`.
 - **Gỡ Queue**: xoá 29 dòng `REUP PENDING` (ID 101..73, page 21–49) do trigger xếp chiều nay sau khi post → Queue còn 70 dòng (POST #44–#72 DONE hết); đọc lại không còn REUP PENDING nào. `clasp push -f` 29 file lúc 16:48:57 (code mới push trước khi xoá dòng).
 
+### 17:33/16/12 — Lượt automation 2 giờ (đúng 5 subagent — luật mới)
+- 48 page ACTIVE → chia **5 lô ~10 page** (1–10, 11–20, 21–30, 31–40, 41–49) = **5 subagent** `thong-ke` (không vượt 5) → **96 reel**, **0 reel mới**, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-16 17:36:00"` (1 lần, 5 file) → append `Stats` ID 829–924 (dòng 830–925), đọc lại khớp, DATE_TIME canh phải.
+- **Chưa có reel vàng** (max 2.700) → không có job LINK (Queue: không LINK, 0 PENDING) → không gắn link.
+- Top: Reel 31 page 1 = **2.700** · Reel 29 page 19 = 1.800 · Reel 50 page 1 = **646** · Reel 57 page 4 = 419 · Reel 60 page 7 = 405 · Reel 96 page 48 = 392 · page 13 375 · Reel 82 page 34 = 373. Reel mới (page 21–49) đã lên 0–392 view (page 48 392, page 34 373, page 38 327, page 44 315, page 23 310, page 41 298, page 33 294).
+- Lưu ý nhỏ: một lệnh đọc MCP `Queue` báo lỗi "không tìm thấy spreadsheet" (transient) — đọc lại 1 lần OK; file đo đặt tên `tempt/measure-1-10.json` … `measure-41-49.json` (file cũ 16h vẫn còn, sẽ dọn).
+
+### 19:33/16/12 — Lượt automation 2 giờ (đúng 5 subagent)
+- 48 page ACTIVE → 5 lô ~10 page (1–10, 11–20, 21–30, 31–40, 41–49) = **5 subagent** → **96 reel**, **0 reel mới**, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-16 19:35:00"` (1 lần, 5 file) → append `Stats` ID 925–1020 (dòng 926–1021), đọc lại khớp, DATE_TIME canh phải.
+- **Chưa có reel vàng** → không có job LINK (Queue: không LINK, 0 PENDING) → không gắn link.
+- Top: Reel 31 page 1 = **2.700** · **Reel 82 page 34 = 1.900** (từ 373) · Reel 29 page 19 = 1.800 · **Reel 86 page 38 = 1.200** (từ 327) · Reel 50 page 1 = **777** · Reel 96 page 48 = **731** · Reel 92 page 44 = 530 · Reel 57 page 4 = 476 · Reel 78 page 30 = 415 · Reel 60 page 7 = 409. Reel mới page 21–49 lên nhanh (page 34 1.900, page 38 1.200 — 2 reel đầu chạm 4 số).
+- Page 26 (view 0) — subagent chạy lại riêng + chụp ảnh xác nhận 0 thật; page 45 cũng 0 (đã chụp xác nhận).
+
+### 21:33/16/12 — Lượt automation 2 giờ (đúng 5 subagent)
+- 48 page ACTIVE → 5 lô ~10 page = **5 subagent** → **96 reel**, **0 reel mới**, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-16 21:35:00"` (1 lần, 5 file) → append `Stats` ID 1021–1116 (dòng 1022–1117), đọc lại khớp, DATE_TIME canh phải.
+- **Chưa có reel vàng** → không có job LINK (Queue: không LINK, 0 PENDING) → không gắn link.
+- Top: **Reel 82 page 34 = 4.600** (sát ngưỡng vàng 5.000!) · Reel 31 page 1 = 2.700 · Reel 29 page 19 = 1.800 · Reel 86 page 38 = **1.400** · Reel 87 page 39 = **1.000** · Reel 50 page 1 = 824 · Reel 96 page 48 = 775 · Reel 78 page 30 = 699 · Reel 92 page 44 = 562 · Reel 57 page 4 = 521.
+- ⚠️ Lưu ý: Story 34 `K LINK` đang trống (Story chỉ 1, 2, 8, 19 có LINK) — khi Reel 82 vượt 5.000, trigger 5' sẽ xếp job `STORY` (tạo ảnh + truyện) chứ chưa có job `LINK`; theo dõi lượt sau.
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: đã chuyển `PAUSED` (15/12 tối) — page chưa có bài viết/reel nào; Queue #22 REUP vẫn PENDING.
