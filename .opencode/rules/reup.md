@@ -13,6 +13,7 @@ paths:
 # Rule: Reup video lên fanpage (v3d)
 
 > ⚠️ **REUP HẰNG NGÀY (anh chốt 15/12/2026)**: mỗi page `ACTIVE` **1 video/ngày, tối đa 1 lần/ngày** (không đăng 2 video reup cùng ngày cho 1 page). Hôm nay 15/12 đã chạy 19/20 page. Cơ chế: trigger tự xếp job `REUP` mỗi ngày cho page chưa reup hôm nay (`syncDailyReupJobs`); `run-reup-batch.js` **tự bỏ qua** page đã có `done-<Page.ID>.json` của hôm nay (trừ `--force`). Page không có video (vd Osuna Gregg) → báo, giữ PENDING.
+> ✅ **Bổ sung 16/12/2026 (anh chốt)**: page nào **hôm nay đã đăng bài mới** (Queue `POST` DONE hôm nay) thì **KHÔNG reup nữa** trong ngày — `dailyReupMissingPages()` coi `POST DONE` hôm nay là đã phủ (không xếp job REUP); `run-reup-batch.js` bỏ qua page có `data/via/post-done-<Page.ID>.json` của hôm nay (trừ `--force`, báo reason "đã đăng bài mới hôm nay"). Đã gỡ 29 job REUP PENDING (page 21–49) phát sinh hôm 16/12 sau khi post.
 
 > v3c (15/12/2026): Graph API **đã bỏ** → reup cũng làm bằng **UI trình duyệt thật** (Meta Business Suite → Tạo thước phim), giống MMO v1 nhưng dùng sheet MMO-v2 (`Page` + `Story`, không có `ManagerAccount`/`FULL`). Script cũ `scripts/reup.js` (ffmpeg + Graph API) **không dùng nữa**.
 

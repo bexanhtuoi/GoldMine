@@ -258,7 +258,8 @@ function todayVnText() {
 
 /**
  * Reup hằng ngày: mỗi page ACTIVE 1 video/ngày.
- * Trả về danh sách Page.ID chưa có job REUP (PENDING/RUNNING, hoặc DONE hôm nay).
+ * Trả về danh sách Page.ID chưa có job REUP (PENDING/RUNNING, hoặc DONE hôm nay)
+ * và CHƯA đăng bài mới hôm nay (job POST DONE hôm nay → không reup nữa — anh chốt 16/12/2026).
  */
 function dailyReupMissingPages() {
   const pages = pageBriefMap();
@@ -266,6 +267,8 @@ function dailyReupMissingPages() {
   const covered = {};
 
   queueBrief().forEach(function (row) {
+    // Page vừa đăng bài mới hôm nay (POST DONE) → không xếp reup hôm nay
+    if (row.job === 'POST' && row.status === 'DONE' && String(row.finishedAt || '').slice(0, 10) === today) { covered[row.refId] = true; return; }
     if (row.job !== 'REUP') return;
     if (row.status === 'PENDING' || row.status === 'RUNNING') { covered[row.refId] = true; return; }
     if (row.status === 'DONE' && String(row.finishedAt || '').slice(0, 10) === today) covered[row.refId] = true;

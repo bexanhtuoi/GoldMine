@@ -10,7 +10,7 @@ description: Thống kê view 5 reel mới nhất của các page ACTIVE bằng 
 ## 1. Chuẩn bị (main agent)
 
 - Đọc `Page` bằng MCP `sheets`: `Page!A2:G200` → lọc `F STATUS = ACTIVE` → `{ id (A), name (C), pageId (D), link (E), via (G) }`.
-- Chia lô: **4–6 page / subagent** (vd 20 page → 4 subagent × 5 page).
+- Chia lô: **4–6 page / subagent** (vd 20 page → 4 subagent × 5 page) — ⚠️ **tối đa 5 subagent mỗi lượt** (anh chốt 16/12/2026): nhiều page hơn (vd 48 ACTIVE) thì tăng page/lô (~10 page/subagent: 1–10, 11–20, …), KHÔNG vượt 5 subagent.
 - **Browser: Chrome via Huy Hoàng** — profile `Work` ("Duy Hoàng (Work)") trong `C:\Users\PC\Downloads\MMO\data\chrome-auto`, cổng CDP **9333** (anh mở/đăng nhập). Chia tab: mỗi subagent 1 tab riêng trong Chrome đó (không 2 script cùng 1 tab); hoặc cổng riêng nếu anh cho phép.
 - **KHÔNG dùng profile clone (MateLogin) để thống kê** — clone chỉ để gắn link. Không tự mở/navigate profile via khi chưa được anh cho phép.
 - Spawn subagent (`agent: general`) theo prompt `.opencode/agents/thong-ke.md`, truyền: danh sách page của lô + cổng CDP. Có thể spawn nhiều subagent song song.

@@ -97,6 +97,18 @@ function vnNow() {
       }
     } catch (e) {}
 
+    // Page hôm nay đã đăng bài mới (POST) → không reup nữa (anh chốt 16/12/2026; trừ --force)
+    try {
+      const pj = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "via", "post-done-" + p.id + ".json"), "utf8"));
+      const pday = new Date(Date.parse(pj.at || 0) + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      if (pday === today && !FORCE) {
+        console.log("BỎ #" + id + " — đã đăng bài mới hôm nay (" + pj.at + ") → không reup");
+        results.push({ id: id, name: p.name, ok: true, skipped: true, reason: "đã đăng bài mới hôm nay" });
+        continue;
+      }
+    } catch (e) {}
+
     const port = Number(arg("port", p.via === "Hoàn Vi Đái" ? "49331" : "9333"));
     console.log("\n===== REUP #" + id + " " + p.name + " (via " + p.via + " · cổng " + port + ") =====");
     const started = Date.now();

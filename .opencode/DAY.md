@@ -136,10 +136,24 @@
 - **Sự cố & fix**: (1) page 41 lỗi `NO_BTN` do nút "Tạo thước phim" render chậm + script không parse JSON `conn.evaluate` (sửa `via-post-new.js`: chờ nút tối đa 40s, click retry 3 lần, parse JSON bằng `evalJson`); (2) `run-post-new-batch.js` lỗi `storyNum is not defined` (khai báo trong block `if(q)` nhưng dùng ngoài) → crash SAU khi đã đăng + ghi Queue/Page xong ở page 22 & 31 (subagent đã dời khai báo ra ngoài; marker `post-done-22/31.json` ghi bù tay — không đăng lại). Marker `post-done-21.json` tạo bù cho đồng bộ. Không đăng trùng page nào.
 - **Hệ quả**: trigger 5' tự xếp **REUP PENDING** cho page ACTIVE chưa reup hôm nay (28 job — page 21–49 trừ 40, lần sau bổ sung) do luật reup hằng ngày; chưa xử lý (chờ anh quyết). Page 21–49 giờ ACTIVE nên các lượt thống kê/reup sau sẽ gồm các page này.
 
+### 15:33/16/12 — Lượt automation 2 giờ (chiều 16/12) — đo cả 29 page mới 21–49
+- **48 page ACTIVE** (page 21–49 vừa đăng bài xong chuyển ACTIVE; page 18 PAUSED) → chia 2 đợt 10 subagent `thong-ke`: đợt 1 page 1–20 (4 lô), đợt 2 page 21–49 (6 lô: 21–25, 26–30, 31–35, 36–40, 41–45, 46–49). Kết quả: **96 reel**, **29 reel mới** (#69–97: mỗi page 21–49 đúng 1 reel video mới đăng, view 0–34), 0 page lỗi.
+- Page 28 reel id **17 chữ số** `29088957984119793` — vẫn ghi text đúng trong Reel/Stats, công thức VIEW khớp 0 (không bị làm tròn số).
+- `scripts/apply-measure.js --ts "2026-12-16 15:36:00"` (1 lần, 10 file) → thêm Reel ID 69–97 (kèm công thức D/F/G), append `Stats` ID 733–828 (dòng 734–829), đọc lại khớp, DATE_TIME canh phải. (File đo đặt tên `tempt/measure-21-25.json` … `measure-46-49.json`.)
+- **Chưa có reel vàng** → không có job LINK (Queue: không LINK; 24 REUP PENDING cho page 21–49 mới ACTIVE do trigger xếp — luồng reup, ngoài lượt này) → không gắn link. Top: Reel 31 page 1 = 2.600 · Reel 29 page 19 = 1.800 · Reel 60 page 7 = **401** · Reel 50 page 1 = **408** · page 13 375 · page 4 352 (mới 351) · page 7 348 · page 7 337.
+
+### 16:48/16/12 — Anh chốt: **tối đa 5 subagent mỗi lượt**
+- Đã ghi rule: `AGENTS.md` (mục LUÔN SPAWN SUBAGENT), `rules/thong-ke.md` mục 2.2, `skills/thong-ke-ui/SKILL.md` — nhiều page thì tăng page/lô (48 page → 5 subagent × ~10 page: 1–10, 11–20, 21–30, 31–40, 41–49), KHÔNG vượt 5 subagent/lượt.
+- **Tạo lại automation** (prompt cũ ghi 20 page/4 lô đã lỗi thời): xoá `aut_2794384e1001WD6x46qRfBBYrw` → tạo `aut_27e411b46001zNJenClTnvVFI5` (cron `33 1-23/2 * * *` Asia/Ho_Chi_Minh — giữ đúng khung giờ :33 cách 2 tiếng, nextDueAt 17:33 16/12; prompt mới: đọc Page ACTIVE ~48, tối đa 5 subagent, `scripts/apply-measure.js` 1 lần, có bảng via cho gan-link 21–30/31–40/41–49).
+
+### 16:50/16/12 — Gỡ job REUP PENDING của page vừa post hôm nay + sửa luật reup
+- **Luật mới (anh chốt 16/12)**: page nào **hôm nay đã đăng bài mới** (`Queue POST DONE` hôm nay) thì **không reup nữa** — `appscript/src/QueueService.gs` `dailyReupMissingPages()` coi `POST DONE` hôm nay là đã phủ (không xếp job REUP); `scripts/run-reup-batch.js` bỏ qua page có `data/via/post-done-<id>.json` hôm nay (trừ `--force`, reason "đã đăng bài mới hôm nay"). Cập nhật `rules/reup.md`, `AGENTS.md`.
+- **Gỡ Queue**: xoá 29 dòng `REUP PENDING` (ID 101..73, page 21–49) do trigger xếp chiều nay sau khi post → Queue còn 70 dòng (POST #44–#72 DONE hết); đọc lại không còn REUP PENDING nào. `clasp push -f` 29 file lúc 16:48:57 (code mới push trước khi xoá dòng).
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: đã chuyển `PAUSED` (15/12 tối) — page chưa có bài viết/reel nào; Queue #22 REUP vẫn PENDING.
 - **Reup**: 16/12 19/19 page có bài nhưng 8 page ngắn chuẩn (4,6,7,11,12,13,15,20) — chờ anh quyết giữ/xoá; script đã sửa: cắt tay kéo 2 núm về hết thanh gốc + cắt 0.7s/1.4s (dry-test page 12: outSec 27.97, `--standard` cho bản cũ).
 - **Skill `tim-story`**: scripts còn phụ thuộc bridge/sheet-bg của MMO — cần adapt sang HOANGSHEET + CDP 9333.
 - Chưa test luồng trigger tạo job LINK thật (hiện chưa có reel nào > 5.000 view).
-- **Đăng bài mới (job `POST`)**: **xong 29/29 page 21–49** (16/12; Queue #44–#72 DONE; Page 21–49 ACTIVE, page 50 `Lucila Cordelia` vẫn `PAUSED` — chưa có story/video); Story 21–49 `DOC_CHECK` chờ trigger 1h điền; 28 job REUP PENDING do trigger tự xếp cho page 21–49 mới ACTIVE (chờ anh quyết giữ/xoá).
+- **Đăng bài mới (job `POST`)**: **xong 29/29 page 21–49** (16/12; Queue #44–#72 DONE; Page 21–49 ACTIVE, page 50 `Lucila Cordelia` vẫn `PAUSED` — chưa có story/video); Story 21–49 `DOC_CHECK` chờ trigger 1h điền; **đã gỡ 29 job REUP PENDING** (page 21–49) theo luật mới: hôm nay post thì không reup nữa.

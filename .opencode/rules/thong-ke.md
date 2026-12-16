@@ -30,7 +30,7 @@ Tab `Page` (Sheet `HOANGSHEET`, id `1kzmjMfG8X4hHpPOyRUAJbzt1xzdq3mKYyYsmI8Ikg-U
 ## 2. Chia lô + chuẩn bị browser (main agent)
 
 1. Đọc page ACTIVE bằng MCP `sheets` (`read-values Page!A2:G200`).
-2. Chia lô: mỗi subagent **4–6 page** (mặc định 5) → 20 page = 4 subagent.
+2. Chia lô: mỗi subagent **4–6 page** (mặc định 5) → 20 page = 4 subagent. ⚠️ **Tối đa 5 subagent mỗi lượt** (anh chốt 16/12/2026): page nhiều hơn (vd 48 ACTIVE) thì tăng page/lô (48 → 5 subagent × ~10 page: 1–10, 11–20, 21–30, 31–40, 41–49), **KHÔNG vượt 5 subagent**.
 3. Browser: dùng **Chrome via Huy Hoàng (cổng 9333)** — có thể mở nhiều **tab** trong Chrome đó (mỗi subagent 1 tab riêng, không 2 script trên cùng 1 tab), hoặc cổng riêng nếu anh cho phép. KHÔNG dùng profile clone.
 4. Spawn subagent (`general` hoặc theo `.opencode/agents/thong-ke.md`) — prompt phải có: vai trò, danh sách page (ID nội bộ + NAME + PAGE_ID), cổng CDP, định dạng JSON trả về, mốc dừng báo cáo. **Không tự chạy khi chưa được anh cho phép rõ.**
 
