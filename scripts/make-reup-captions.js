@@ -17,7 +17,11 @@ async function token() {
   return (await r.json()).access_token;
 }
 
-/** Lược caption: bỏ header PART 1 (2 dòng đầu), cắt từ dòng PART 2 đứng riêng hoặc tiêu đề PART 2:/CHAPTER 2: (KHÔNG cắt dòng hook PART 2 IS READY) */
+/**
+ * Lược caption: bỏ header PART 1 (2 dòng đầu), cắt từ dòng PART 2 đứng riêng hoặc tiêu đề PART 2:/CHAPTER 2:
+ * - KHÔNG cắt dòng hook PART 2 IS READY (hook thường nằm trước PART 2).
+ * - Nếu caption gốc đặt hook/CTA ở CUỐI (sau phần PART 2 — vd Story 46, 47) → giữ lại khối hook + CTA ở cuối caption.
+ */
 function trimCaption(raw) {
   let text = String(raw || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
   const lines = text.split("\n");
@@ -29,14 +33,20 @@ function trimCaption(raw) {
     if (/^\s*part\s*1\s*[:\-]\s*\S/i.test(lines[i])) { start = i + 1; break; }
   }
 
+  const hookIdx = lines.findIndex((l) => /PART\s*2\s*IS\s*READY/i.test(l));
   const out = [];
+  let cutIdx = -1;
   for (let i = start; i < lines.length; i++) {
     const line = lines[i];
-    if (/^\s*part\s*2\s*$/i.test(line)) break;
-    if (/^\s*(part|chapter)\s*2\s*[:\-]/i.test(line)) break;
+    if (/^\s*part\s*2\s*$/i.test(line)) { cutIdx = i; break; }
+    if (/^\s*(part|chapter)\s*2\s*[:\-]/i.test(line)) { cutIdx = i; break; }
     out.push(line);
   }
-  return out.join("\n").trim();
+  let result = out.join("\n").trim();
+  if (cutIdx >= 0 && hookIdx > cutIdx && !/PART\s*2\s*IS\s*READY/i.test(result)) {
+    result += "\n\n" + lines.slice(hookIdx).join("\n").trim();
+  }
+  return result;
 }
 
 (async () => {

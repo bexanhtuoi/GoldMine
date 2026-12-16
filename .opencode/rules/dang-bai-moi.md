@@ -48,6 +48,8 @@ paths:
 9. Ghi Queue POST `DONE` + `FINISHED_AT` + `NOTE {"stt":496,"storyId":21,"sec":31,"link":"…","note":"…"}`.
 
 Script: `node scripts/via-post-new.js --page 21 --story 21 --asset <PAGE_ID> --port <CDP> [--publish]` (mặc định chạy khô tới tab Chia sẻ).
+Chạy lô (có verify + tự cập nhật Queue/Page): `node scripts/run-post-new-batch.js --pages 22-30 --port <CDP> --publish --stop-on-error --gap 25`.
+✅ **Trạng thái 16/12/2026**: đã đăng xong toàn bộ **page 21–49** (29/29 bài, verify OK, Queue #44–#72 DONE, Page 21–49 ACTIVE; page 50 `Lucila Cordelia` vẫn PAUSED vì chưa có story/video).
 
 ## 3. Nguyên tắc bắt buộc
 

@@ -118,9 +118,9 @@ function findBtnExpr(testRegex, opts) {
     })()`);
     await G.sleep(1000);
 
-    // 2) bấm Tạo thước phim (chọn nút đang nằm trong viewport; click element như reup)
-    const tạo = await conn.evaluate(`(async () => {
-      ${HELPERS}
+    // 2) chờ nút "Tạo thước phim" xuất hiện (tối đa 40s; có page render chậm) → bấm → chờ composer
+    const findMakeBtn = () => conn.evalJson(`(() => {
+      const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
       const btns = [...document.querySelectorAll('[role="button"], button')].filter((e) => {
         const r = e.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && /^tạo thước phim$/i.test(norm(e.innerText));
@@ -128,21 +128,48 @@ function findBtnExpr(testRegex, opts) {
       if (!btns.length) return JSON.stringify({ err: 'NO_BTN' });
       const vis = btns.find((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight && r.left >= 0 && r.left < window.innerWidth; }) || btns[0];
       const r = vis.getBoundingClientRect();
-      clickEl(vis);
-      await sleep(900);
       return JSON.stringify({ ok: true, n: btns.length, y: Math.round(r.top), x: Math.round(r.left), w: Math.round(r.width) });
     })()`);
-    console.log('1) bấm "Tạo thước phim": ' + JSON.stringify(tạo));
-    if (tạo.err) { console.log('DỪNG: không thấy nút Tạo thước phim'); await conn.screenshot(path.join(OUT, DIV + '-fail-open.png')); await stop(2); }
 
-    // chờ composer
+    let makeBtn = { err: 'NO_BTN' };
+    for (let i = 0; i < 40; i++) {
+      await conn.evaluate(`(async () => {
+        ${HELPERS}
+        for (const d of [...document.querySelectorAll('[role="dialog"]')]) {
+          const x = allBtns(d).find((o) => /^(đóng|close|fermer)$/i.test(o.t));
+          if (x) { clickEl(x.e); await sleep(250); }
+        }
+        return 'ok';
+      })()`).catch(() => null);
+      makeBtn = await findMakeBtn();
+      if (!makeBtn.err) break;
+      await G.sleep(1000);
+    }
+    console.log('1) nút "Tạo thước phim": ' + JSON.stringify(makeBtn));
+    if (makeBtn.err) { console.log('DỪNG: không thấy nút Tạo thước phim sau 40s'); await conn.screenshot(path.join(OUT, DIV + '-fail-open.png')); await stop(2); }
+
     let st = null;
     let reached = false;
-    for (let i = 0; i < 40; i++) {
-      await G.sleep(1000);
-      st = await conn.evalJson(STATE);
-      if (i % 5 === 0) console.log('   chờ composer ' + (i + 1) + 's: url=' + st.url.slice(0, 80));
-      if (st.url.indexOf('reels_composer') >= 0 && st.btns.some((b) => /^thêm video$/i.test(b.t))) { reached = true; break; }
+    for (let attempt = 0; attempt < 3 && !reached; attempt++) {
+      const clickRes = await conn.evalJson(`(async () => {
+        ${HELPERS}
+        const btns = [...document.querySelectorAll('[role="button"], button')].filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && /^tạo thước phim$/i.test(norm(e.innerText));
+        });
+        const vis = btns.find((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight && r.left >= 0 && r.left < window.innerWidth; }) || btns[0];
+        if (!vis) return JSON.stringify({ err: 'NO_BTN' });
+        clickEl(vis);
+        await sleep(800);
+        return JSON.stringify({ ok: true, n: btns.length });
+      })()`);
+      console.log('   bấm "Tạo thước phim" (lần ' + (attempt + 1) + '): ' + JSON.stringify(clickRes));
+      if (clickRes.err) { await G.sleep(1500); continue; }
+      for (let i = 0; i < 15; i++) {
+        await G.sleep(1000);
+        st = await conn.evalJson(STATE);
+        if (st.url.indexOf('reels_composer') >= 0 && st.btns.some((b) => /^thêm video$/i.test(b.t))) { reached = true; break; }
+      }
     }
     if (!reached) { console.log('DỪNG: không tới được reels_composer (url=' + (st ? st.url : '?') + ')'); await conn.screenshot(path.join(OUT, DIV + '-fail-composer.png')); await stop(2); }
     console.log('2) composer: ' + st.url.slice(0, 90));
@@ -175,7 +202,7 @@ function findBtnExpr(testRegex, opts) {
     await conn.screenshot(path.join(OUT, DIV + '-uploaded.png'));
 
     // 4) nhập Mô tả (contenteditable)
-    const focusRes = await conn.evaluate(`(() => {
+    const focusRes = await conn.evalJson(`(() => {
       const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
       const eds = [...document.querySelectorAll('[contenteditable="true"]')].filter((e) => e.getBoundingClientRect().width > 0);
       const el = eds.find((e) => /viết vào ô hộp thoại|thêm văn bản vào bài viết|mô tả/i.test(norm(e.getAttribute('aria-label')) + ' ' + norm(e.getAttribute('data-placeholder')) + ' ' + norm(e.getAttribute('placeholder')))) || eds[0];
@@ -188,17 +215,17 @@ function findBtnExpr(testRegex, opts) {
     if (focusRes.err) { await conn.screenshot(path.join(OUT, DIV + '-fail-editor.png')); await stop(5); }
     await conn.rpc('Input.insertText', { text: CAPTION });
     await G.sleep(1500);
-    let after = await conn.evaluate(`(() => {
+    let after = await conn.evalJson(`(() => {
       const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
       const eds = [...document.querySelectorAll('[contenteditable="true"]')].filter((e) => e.getBoundingClientRect().width > 0);
       const el = eds.find((e) => /viết vào ô hộp thoại|thêm văn bản vào bài viết|mô tả/i.test(norm(e.getAttribute('aria-label')) + ' ' + norm(e.getAttribute('data-placeholder')))) || eds[0];
       return el ? JSON.stringify({ len: (el.innerText || '').length, head: norm(el.innerText).slice(0, 80), tail: norm(el.innerText).slice(-80) }) : JSON.stringify({ err: 'NO_EDITOR_AFTER' });
     })()`);
-    console.log('   sau khi chèn (Input.insertText): ' + after);
+    console.log('   sau khi chèn (Input.insertText): ' + JSON.stringify(after));
     // nếu chưa khớp độ dài → thử execCommand('insertText') trên editor
     if (after.len < CAPTION.length * 0.9) {
       console.log('   insertText chưa ăn → thử execCommand');
-      const fb = await conn.evaluate(`(() => {
+      const fb = await conn.evalJson(`(() => {
         const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
         const eds = [...document.querySelectorAll('[contenteditable="true"]')].filter((e) => e.getBoundingClientRect().width > 0);
         const el = eds.find((e) => /viết vào ô hộp thoại|thêm văn bản vào bài viết|mô tả/i.test(norm(e.getAttribute('aria-label')) + ' ' + norm(e.getAttribute('data-placeholder')))) || eds[0];
@@ -208,17 +235,17 @@ function findBtnExpr(testRegex, opts) {
         document.execCommand('insertText', false, text);
         return JSON.stringify({ len: (el.innerText || '').length });
       })()`);
-      console.log('   execCommand: ' + fb);
+      console.log('   execCommand: ' + JSON.stringify(fb));
       await G.sleep(1000);
-      after = await conn.evaluate(`(() => {
+      after = await conn.evalJson(`(() => {
         const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
         const eds = [...document.querySelectorAll('[contenteditable="true"]')].filter((e) => e.getBoundingClientRect().width > 0);
         const el = eds.find((e) => /viết vào ô hộp thoại|thêm văn bản vào bài viết|mô tả/i.test(norm(e.getAttribute('aria-label')) + ' ' + norm(e.getAttribute('data-placeholder')))) || eds[0];
         return el ? JSON.stringify({ len: (el.innerText || '').length, head: norm(el.innerText).slice(0, 80), tail: norm(el.innerText).slice(-80) }) : JSON.stringify({ err: 'NO_EDITOR_AFTER' });
       })()`);
-      console.log('   sau execCommand: ' + after);
+      console.log('   sau execCommand: ' + JSON.stringify(after));
     }
-    if (after.len < CAPTION.length * 0.9) { console.log('DỪNG: caption không vào ô mô tả'); await conn.screenshot(path.join(OUT, DIV + '-fail-caption.png')); await stop(6); }
+    if (after.err || after.len < CAPTION.length * 0.9) { console.log('DỪNG: caption không vào ô mô tả'); await conn.screenshot(path.join(OUT, DIV + '-fail-caption.png')); await stop(6); }
     await conn.screenshot(path.join(OUT, DIV + '-caption.png'));
 
     // 6) Tiếp
