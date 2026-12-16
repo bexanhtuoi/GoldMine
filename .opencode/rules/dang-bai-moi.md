@@ -1,0 +1,52 @@
+---
+name: Rule — Đăng bài mới (job POST) video mới lên page mới bằng UI
+description: Quy tắc đăng video mới (không phải reup) lên fanpage mới bằng UI trình duyệt thật — nguồn C:\Users\PC\Downloads\story-video-2\<STT>.mp4, Page 21–49 ↔ Story 21–49 ↔ STT 496–524, Queue POST (REF_ID=Page.ID) → DONE → Telegram. UI chi tiết chờ anh hướng dẫn (16/12/2026).
+tags:
+  - mmo
+  - post
+  - ui
+paths:
+  - "**/*.md"
+---
+
+# Rule: Đăng bài mới (POST)
+
+> 16/12/2026: `POST` = job đăng **video mới** lên page mới (khác `REUP` = đăng lại video cũ của page).
+> ⚠️ **Thao tác UI cụ thể sẽ bổ sung theo hướng dẫn của anh** (anh sẽ hướng dẫn cách đăng video mới sau). Phần dưới là khung dữ liệu + quy tắc đã chốt.
+
+## 1. Nguồn dữ liệu
+
+- **Page mới** trong `HOANGSHEET / Page`: ID **21–50** (thêm 16/12/2026 từ `Page CTV / s_a.boutique1` STT 121–150, dòng 122–151):
+  - 21–30 via **`Võ Thanh Yến`** · 31–40 via **`Chiêm Quốc Trường`** · 41–50 via **`Huy Hoàng`**.
+  - `STORY_ID`: page 21→story 21 … page 49→story 49; page 50 (`Lucila Cordelia`) chưa có story (trống, chờ video sau).
+  - ⚠️ **STATUS = `PAUSED` tạm** (anh chốt 16/12: chờ đăng xong mới chuyển `ACTIVE`) → ngoại lệ so với luật “chỉ page ACTIVE” của reup/link; **chưa tự chuyển ACTIVE**, chờ anh.
+- **Story mới**: `Story` ID **21–49** ← `AdsconeTan / StoryNew` STT **496–524**; story cũ 21–116 dời thành 50–145.
+- **Video**: `C:\Users\PC\Downloads\story-video-2\<STT>.mp4` (`496.mp4` … `524.mp4`) — mỗi STT 1 video.
+- **Caption**: `Story.CAPTION_FACEBOOK` (cột G) của đúng story; cách lược/chỉnh caption theo hướng dẫn của anh.
+- **Via → profile**: `Võ Thanh Yến` = MateLogin `2. Võ Thanh Yến` · `Chiêm Quốc Trường` = MateLogin `3. Chiêm Quốc Trường` · `Huy Hoàng` = Chrome profile `Work` (cổng CDP **9333**). Không tự mở/đổi/đăng nhập via khi chưa được phép; không đụng profile clone bằng navigate/test lạ.
+
+## 2. Job `POST` (Queue)
+
+- `Queue`: `JOB=POST`, `REF_ID = Page.ID`, `STATUS=PENDING` (đặt trước khi đăng).
+- Đăng xong page nào → cập nhật job đó (đọc lại Sheet kiểm chứng):
+  - `STATUS = DONE`
+  - `FINISHED_AT = now` (giờ VN `yyyy-MM-dd HH:mm:ss`)
+  - `NOTE = JSON` `{"stt": <STT>, "link": "<link bài đăng>", "note": "<ghi chú>"}`
+- **Trigger 5 phút** gửi Telegram `📝 Đã đăng bài xong N page` (mỗi job 1 lần — id đã báo lưu Script Property `LINK_NOTIFIED`), kèm tên page `#Page.ID`, `📖 Story STT`, `🔗 Mở bài`, `📝 note`.
+- Lỗi → giữ `PENDING` + ghi `ERROR` ngắn; không đăng lại lần 2 khi chưa kiểm tra bài đã lên hay chưa.
+
+## 3. Nguyên tắc bắt buộc
+
+1. **Đăng 1 lần** (không bấm Đăng lần 2); xong phải **kiểm chứng đọc lại** danh sách bài đã đăng của page (thấy video mới, đúng thời lượng/ngày giờ) rồi mới đánh `DONE`.
+2. Đúng page, đúng via (theo `Page.VIA_NAME` + `STORY_ID` → STT → file video), đúng caption.
+3. Không dùng Graph API, không ffmpeg — chỉ UI trình duyệt thật (Meta Business Suite / trang page).
+4. Gặp checkpoint / UI lạ / nút lạ / trang bảo mật → **dừng ngay**, chụp ảnh, báo anh.
+5. Chia lô + subagent `post-new` (mỗi subagent 1 cổng/profile riêng); subagent trả JSON, **main agent ghi Sheet** (tránh đua).
+6. Sau khi đăng xong hết (hoặc theo lệnh anh) mới chuyển page `ACTIVE` + báo anh.
+
+## 4. Không được làm
+
+- Không đăng 2 lần cho cùng page/STT; không xoá/đổi bài khi chưa được phép.
+- Không tự đổi `VIA_NAME`, không mở/đổi profile via, không 2FA.
+- Không tự chuyển page `PAUSED → ACTIVE` khi chưa xong post/chưa được anh cho phép.
+- Không dùng Graph API để đăng/upload.

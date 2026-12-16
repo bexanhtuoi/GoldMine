@@ -17,7 +17,7 @@ paths:
 
 - **Nguồn việc**: `Queue` có job **`JOB = LINK`**, `STATUS = PENDING`, `REF_ID = Reel.ID` (id nội bộ trong tab `Reel`) — do trigger 5 phút tự xếp khi thống kê xong thấy reel đủ view (> ngưỡng) mà chưa gắn link & `Story.LINK` đã có. (Nếu chưa có job mà anh chỉ định trực tiếp → làm theo chỉ định.)
 - Page `STATUS = ACTIVE` (tab `Page`), biết `VIA_NAME` (cột G) để mở đúng profile via.
-- `Story.LINK` (cột **J**) đã có link truyện (trigger STORY ghi xong).
+- `Story.LINK` (cột **K**) đã có link truyện (trigger STORY ghi xong).
 - Reel mục tiêu: dòng `Reel` có `ID = Queue.REF_ID`, **chưa** `LINKED = TRUE` (cột **E**).
 - **Chỉ làm phần UI** (chuyển page → mở reel → comment). Không tạo ảnh/truyện ở đây — trigger lo (nếu thiếu link, trigger đã xếp job STORY trước).
 
@@ -25,11 +25,11 @@ paths:
 
 | `Page.VIA_NAME` | Page hiện tại | Profile |
 |---|---|---|
-| `Huy Hoàng` | 1–10 | Chrome profile **`Work`** ("Duy Hoàng (Work)") — `C:\Users\PC\Downloads\MMO\data\chrome-auto`, cổng CDP **9333** (anh mở sẵn; này cũng là via dùng cho **thống kê**) |
+| `Huy Hoàng` | 1–10 · 41–50 | Chrome profile **`Work`** ("Duy Hoàng (Work)") — `C:\Users\PC\Downloads\MMO\data\chrome-auto`, cổng CDP **9333** (anh mở sẵn; này cũng là via dùng cho **thống kê**) |
 | `Hoàn Vi Đái` | 11–20 | MateLogin `1. Hoàn Vi Đái` (id `68ce868d…`, clone — chỉ dùng gắn link) |
-| `Võ Thanh Yến` (chưa có page) | — | MateLogin `2. Võ Thanh Yến` (`4f0ceb9d…`) |
-| `Chiêm Quốc Trường` (chưa có page) | — | MateLogin `3. Chiêm Quốc Trường` (`b3f136ec…`) |
-| `Jonathan Rivera` (chưa có page) | — | MateLogin `4. Jonathan Rivera` (`8c23b0e3…`) |
+| `Võ Thanh Yến` | 21–30 *(PAUSED tạm 16/12)* | MateLogin `2. Võ Thanh Yến` (`4f0ceb9d…`) |
+| `Chiêm Quốc Trường` | 31–40 *(PAUSED tạm 16/12)* | MateLogin `3. Chiêm Quốc Trường` (`b3f136ec…`) |
+| `Jonathan Rivera` | — | MateLogin `4. Jonathan Rivera` (`8c23b0e3…`) |
 
 Chưa rõ map → **hỏi anh**, không tự đoán/mở profile khác. **Via clone chỉ dùng để gắn link** — không dùng để thống kê/test (die via 15/12/2026).
 

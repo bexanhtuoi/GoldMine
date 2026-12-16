@@ -24,13 +24,13 @@ const TAB_VALIDATION = {
   Page: { STATUS: ['ACTIVE', 'PAUSED', 'STOPPED'] },
   Story: { STORY_VERIFIED: 'CHECKBOX' },
   Reel: { LINKED: 'CHECKBOX' },
-  Queue: { JOB: ['STORY', 'LINK', 'REUP', 'CLEAN', 'REPORT'], STATUS: ['PENDING', 'RUNNING', 'DONE', 'ERROR'] }
+  Queue: { JOB: ['STORY', 'LINK', 'REUP', 'POST', 'CLEAN', 'REPORT'], STATUS: ['PENDING', 'RUNNING', 'DONE', 'ERROR'] }
 };
 
 const TAB_COLORS = {
   Page: { STATUS: { ACTIVE: '#D9EAD3', PAUSED: '#FFF2CC', STOPPED: '#F4CCCC' } },
   Reel: { STATUS: { '🟡': '#FFF2CC', '✅': '#D9EAD3' } },
-  Queue: { STATUS: { PENDING: '#FFF2CC', RUNNING: '#CFE2F3', DONE: '#D9EAD3', ERROR: '#F4CCCC' }, JOB: { STORY: '#CFE2F3', LINK: '#EAD1DC', REUP: '#FCE5CD', CLEAN: '#D9D2E9', REPORT: '#D0E0E3' } }
+  Queue: { STATUS: { PENDING: '#FFF2CC', RUNNING: '#CFE2F3', DONE: '#D9EAD3', ERROR: '#F4CCCC' }, JOB: { STORY: '#CFE2F3', LINK: '#EAD1DC', REUP: '#FCE5CD', POST: '#E2F0D9', CLEAN: '#D9D2E9', REPORT: '#D0E0E3' } }
 };
 
 const COLUMN_WIDTHS = {
@@ -43,7 +43,7 @@ const COLUMN_WIDTHS = {
 };
 
 const HEADER_BACKGROUND = '#1F4E79';
-const LAYOUT_VERSION = 13;
+const LAYOUT_VERSION = 14;
 
 // Định dạng số cho từng cột: '@' = text (id dài), '0' = số nguyên
 const NUM_FORMATS = {

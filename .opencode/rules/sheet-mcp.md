@@ -25,7 +25,7 @@ paths:
 | `Story` | A ID · B STORY_SOURCE · C STORY_SAMPLE · D STORY_VERIFIED · E FULL_STORY_LINK · **F DOC_CHECK** *(trigger 1 giờ ghi)* · G CAPTION_FACEBOOK · H VIDEO_PROMPT_20S · I VIDEO_PROMPT_30S · J IMAGE_PROMPT · **K LINK** · **L COMMENT** |
 | `Reel` | A ID · B PAGE_ID (Page.ID nội bộ) · C LINK · D VIEW *(công thức)* · E LINKED *(checkbox)* · F LAST_STATIS_AT *(công thức)* · G STATUS *(công thức)* |
 | `Stats` | A ID · B PAGE_ID (nội bộ) · C REEL_ID (id reel FB, text) · D VIEW · E STATIS_AT |
-| `Queue` | A ID · B JOB (`STORY` · `LINK`) · C REF_ID (`STORY` → Story ID · `LINK` → Reel.ID) · D STATUS · E ATTEMPTS · F REQUESTED_AT · G STARTED_AT · H FINISHED_AT · I ERROR · J NOTE |
+| `Queue` | A ID · B JOB (`STORY` · `LINK` · `REUP` · `POST` · `CLEAN` · `REPORT`) · C REF_ID (`STORY` → Story ID · `LINK` → Reel.ID · `REUP`/`POST` → Page.ID) · D STATUS · E ATTEMPTS · F REQUESTED_AT · G STARTED_AT · H FINISHED_AT · I ERROR · J NOTE |
 | `ENV` / `Config` | chỉ đọc — không ghi bằng MCP |
 
 `Story.DOC_CHECK` (F) do trigger 1 giờ tự kiểm tra khi còn trống (hoặc ❌): `✅ 5/5 chương · C1 2.023 từ · C2 3.863 từ · … · tổng 17.231 từ` / `⚠ x/5 chương · …` / `❌ Lỗi: …`. Muốn kiểm lại → xoá ô F (hoặc menu Job → **Kiểm tra doc Story**). Không sửa tay cột này.
@@ -55,8 +55,15 @@ Công thức `Reel` (mỗi dòng 2..n — script `tempt/v3-set-reel-formulas.js`
 - Không sửa cột khác của `Reel`; không sửa job LINK khác.
 
 ### 2d. Thêm Page / Story mới (khi anh gửi)
-- `Page`: thêm dòng `[ID, STORY_ID, NAME, PAGE_ID, LINK, STATUS, VIA_NAME]` — `PAGE_ID` là chuỗi text 15–16 số, `STATUS = ACTIVE`, `VIA_NAME` đúng tên via anh đưa.
+- `Page`: thêm dòng `[ID, STORY_ID, NAME, PAGE_ID, LINK, STATUS, VIA_NAME]` — `PAGE_ID` là chuỗi text 15–16 số, `STATUS = ACTIVE`, `VIA_NAME` đúng tên via anh đưa. (16/12/2026: đã thêm `Page` 21–50 từ `Page CTV / s_a.boutique1` STT 121–150 — `STATUS = PAUSED` tạm chờ đăng xong mới ACTIVE, `STORY_ID` 21–49, page 50 `Lucila Cordelia` trống.)
 - `Story`: thêm `[ID, STORY_SOURCE, STORY_SAMPLE, false, FULL_STORY_LINK, '', CAPTION_FACEBOOK, VIDEO_PROMPT_20S, VIDEO_PROMPT_30S, IMAGE_PROMPT, '', '']`. Cột `F DOC_CHECK` để trống (trigger 1 giờ sẽ tự kiểm tra + ghi). Cột `L COMMENT` là **công thức từng dòng** (không tự điền khi thêm dòng) → nếu thêm Story giữa bảng phải chép công thức từ dòng trên xuống (như `Reel`) — nhớ công thức L tham chiếu `K{r}` (LINK).
+- (16/12/2026) Đã chèn `Story` ID 21–49 (từ `AdsconeTan / StoryNew` STT 496–524) ở giữa bảng: story cũ 21–116 dời thành 50–145; dùng Sheets API `insertDimension` (dòng 22) + đổi ID + công thức L theo dòng.
+
+### 2e. Đăng bài mới (POST) — 16/12/2026
+- Job: `Queue` dòng mới `[ID max+1, 'POST', Page.ID, 'PENDING', 0, now, '', '', '', '']` — đặt lên **đầu** bảng như 2a (Queue xếp ID giảm dần).
+- Đăng xong page: `STATUS = DONE`, `FINISHED_AT = now` (giờ VN), `NOTE = JSON` `{"stt":496,"link":"https://www.facebook.com/reel/…","note":""}` → **trigger 5 phút gửi Telegram** `📝 Đã đăng bài xong N page` (1 lần/job nhờ Script Property `LINK_NOTIFIED`).
+- Nguồn: `Page` 21–49 (`STORY_ID` 21–49) → `Story` 21–49 → `story-video-2\<STT>.mp4` (STT 496–524) — xem `rules/dang-bai-moi.md`.
+- Chi tiết UI + chia lô: `skills/dang-bai-moi/SKILL.md` + subagent `post-new`.
 
 ## 3. Nguyên tắc bắt buộc
 

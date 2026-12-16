@@ -314,16 +314,17 @@ function notifiedLinkIds() {
 /** Trạng thái gọn để trigger quyết định có cần chạy tiếp hay không (không đọc cả bảng) */
 function queueWorkState() {
   const notified = notifiedLinkIds();
-  const state = { storyPending: 0, linkPending: 0, reupPending: 0, actionPending: 0, unnotified: 0 };
+  const state = { storyPending: 0, linkPending: 0, reupPending: 0, postPending: 0, actionPending: 0, unnotified: 0 };
 
   queueBrief().forEach(function (row) {
     if (row.status === 'PENDING') {
       if (row.job === 'STORY') state.storyPending++;
       else if (row.job === 'LINK') state.linkPending++;
       else if (row.job === 'REUP') state.reupPending++;
+      else if (row.job === 'POST') state.postPending++;
       else state.actionPending++;
     }
-    if ((row.job === 'LINK' || row.job === 'REUP') && row.status === 'DONE' && notified.indexOf(row.id) < 0) state.unnotified++;
+    if ((row.job === 'LINK' || row.job === 'REUP' || row.job === 'POST') && row.status === 'DONE' && notified.indexOf(row.id) < 0) state.unnotified++;
   });
 
   return state;
@@ -450,10 +451,10 @@ function syncReelJobs() {
   return { stories: candidates.storyIds.length, links: candidates.linkIds.length, added: added };
 }
 
-/** Job LINK / REUP vừa được đánh DONE → báo Telegram 1 lần cho từng job (id đã báo lưu Script Properties) */
+/** Job LINK / REUP / POST vừa được đánh DONE → báo Telegram 1 lần cho từng job (id đã báo lưu Script Properties) */
 function notifyDoneLinkJobs() {
   const done = queueBrief().filter(function (row) {
-    return (row.job === 'LINK' || row.job === 'REUP') && row.status === 'DONE';
+    return (row.job === 'LINK' || row.job === 'REUP' || row.job === 'POST') && row.status === 'DONE';
   });
   if (!done.length) return 0;
 
@@ -468,6 +469,7 @@ function notifyDoneLinkJobs() {
 
   const linkRows = fresh.filter(function (row) { return row.job === 'LINK'; });
   const reupRows = fresh.filter(function (row) { return row.job === 'REUP'; });
+  const postRows = fresh.filter(function (row) { return row.job === 'POST'; });
 
   if (linkRows.length) {
     let html = '🔗 <b>Đã gắn link ' + linkRows.length + ' reel</b>';
@@ -501,6 +503,22 @@ function notifyDoneLinkJobs() {
 
       html += '\n\n<b>' + (index + 1) + '.</b> <b>' + escapeHtml(page ? page.name : ('Page #' + row.refId)) + '</b>' + (page ? ' <code>#' + escapeHtml(row.refId) + '</code>' : '');
       if (bits.length) html += '\n' + bits.join(' · ');
+      if (info.link) html += '\n🔗 <a href="' + escapeHtml(info.link) + '">Mở bài</a>';
+      if (info.note) html += '\n📝 ' + escapeHtml(String(info.note));
+    });
+
+    telegram(html);
+  }
+
+  if (postRows.length) {
+    let html = '📝 <b>Đã đăng bài xong ' + postRows.length + ' page</b>';
+
+    postRows.forEach(function (row, index) {
+      const page = pages[row.refId];
+      const info = parseNoteInfo(row.note);
+
+      html += '\n\n<b>' + (index + 1) + '.</b> <b>' + escapeHtml(page ? page.name : ('Page #' + row.refId)) + '</b>' + (page ? ' <code>#' + escapeHtml(row.refId) + '</code>' : '');
+      if (info.stt) html += '\n📖 Story STT ' + escapeHtml(String(info.stt));
       if (info.link) html += '\n🔗 <a href="' + escapeHtml(info.link) + '">Mở bài</a>';
       if (info.note) html += '\n📝 ' + escapeHtml(String(info.note));
     });
@@ -574,8 +592,10 @@ function jobProcessQueue(ctx) {
   });
 
   const notified = notifyDoneLinkJobs();
-  const linkJobs = queueRows('PENDING').filter(function (row) { return String(row.job || '').toUpperCase() === 'LINK'; }).length;
-  const remaining = queueRows('PENDING').length;
+  const pendingNow = queueRows('PENDING');
+  const linkJobs = pendingNow.filter(function (row) { return String(row.job || '').toUpperCase() === 'LINK'; }).length;
+  const postJobs = pendingNow.filter(function (row) { return String(row.job || '').toUpperCase() === 'POST'; }).length;
+  const remaining = pendingNow.length;
 
   return {
     processed: counts.processed,
@@ -584,7 +604,8 @@ function jobProcessQueue(ctx) {
     queuedStory: synced.stories,
     queuedLink: synced.links,
     linkPending: linkJobs,
+    postPending: postJobs,
     remaining: remaining,
-    note: 'Còn ' + remaining + ' việc chờ' + (linkJobs ? ' (' + linkJobs + ' LINK chờ gắn)' : '')
+    note: 'Còn ' + remaining + ' việc chờ' + (linkJobs ? ' (' + linkJobs + ' LINK chờ gắn)' : '') + (postJobs ? ' (' + postJobs + ' POST chờ đăng)' : '')
   };
 }

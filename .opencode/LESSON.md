@@ -40,6 +40,9 @@
 - Switch vào trigger không mở popup được; việc hẹn giờ phải có hàm riêng + Telegram.
 - Google bug: mở web app `/exec` bằng tài khoản Google có thể lỗi Drive → dashboard gửi báo cáo là bản tĩnh **GitHub Pages** (`docs/dashboard.html`) fetch JSON `?api=json` (CORS `*`) từ web app. Deploy: `node tempt/update-dashboard-deploy.js`; build tĩnh: `node tempt/build-static-dashboard.js`.
 - Dashboard (Apple HIG): tokens sáng/tối tự động, tab bar nổi mobile, sort = header cột + popover "Sắp xếp" (chiều gọi tên theo loại cột), `aria-sort`/live region. Không dùng font/ảnh ngoài. Tương phản ≥4.5:1.
+- **Chèn dòng giữa bảng (16/12)**: dùng Sheets API `insertDimension` (startIndex 0-based → dòng 22 = index 21), công thức tự dịch theo dòng nhưng cột ID tĩnh phải tự đổi lại. Số dòng cũ cần dời = tổng − số dòng đứng trước (116 − 20 = **96**, không phải 116 → lần đầu PUT `A51:A146` báo 400 "tried writing to row 147"). Luôn backup values + formulas ra `tempt/` trước, verify đọc lại + so backup.
+- **Job POST (16/12)**: thêm `POST` vào `SheetSchema` (validation JOB + màu + bump `LAYOUT_VERSION` 14) và `QueueService`: `queueWorkState` tách `postPending` khỏi `actionPending` (POST PENDING không kéo trigger chạy mỗi 5'), thêm POST DONE vào `unnotified` + nhánh `notifyDoneLinkJobs`; chạy `ensureAllTabs` qua admin action tạm `?api=admin-layout` (15.9s) rồi gỡ + deploy lại.
+- **Cột `Story` sau khi thêm `DOC_CHECK`**: `K LINK` / `L COMMENT` — rule/doc cũ nhắc "cột J" là lệch, đọc kỹ kẻo ghi nhầm.
 
 ## 5. UI / CDP / MateLogin / Chrome
 - **Đo view**: `node scripts/measure-reels.js --port 9333 --pages 1-10 --out ...` (~3s/page). ⚠️ URL phải `facebook.com/profile.php?id=<PAGE_ID>&sk=reels_tab` — `PAGE_ID` sheet là id cũ, FB redirect sang id mới; `/<id>/reels/` → "Trang này không hiển thị".
