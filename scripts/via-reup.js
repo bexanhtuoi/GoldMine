@@ -189,7 +189,7 @@ const TRIM = (skipDrop) => `(async () => {
 
     const labelVal = () => {
       const t = norm((DLG() || document.body).innerText);
-      const m = t.match(/tự động:?\s*(\d+(?:[.,]\d+)?)/i) || t.match(/automatique\s*:?\s*(\d+(?:[.,]\d+)?)/i);
+      const m = t.match(/tự động:?\\s*([0-9]+(?:[.,][0-9]+)?)/i) || t.match(/automatique\\s*:?\\s*([0-9]+(?:[.,][0-9]+)?)/i);
       return m ? Number(m[1].replace(',', '.')) : 0;
     };
 

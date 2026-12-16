@@ -189,7 +189,7 @@ const TRIM = (skipDrop, manualLong) => `(async () => {
 
     const labelVal = () => {
       const t = norm((DLG() || document.body).innerText);
-      const m = t.match(/tự động:?\s*(\d+(?:[.,]\d+)?)/i) || t.match(/automatique\s*:?\s*(\d+(?:[.,]\d+)?)/i);
+      const m = t.match(/tự động:?\\s*([0-9]+(?:[.,][0-9]+)?)/i) || t.match(/automatique\\s*:?\\s*([0-9]+(?:[.,][0-9]+)?)/i);
       return m ? Number(m[1].replace(',', '.')) : 0;
     };
 
@@ -328,10 +328,20 @@ const TRIM = (skipDrop, manualLong) => `(async () => {
   }
   // Thanh thời gian có thể bị ZOOM theo "Thời lượng gợi ý tự động" (vd gợi ý 23s cho video 30s → track chỉ 23s)
   // → phải quy đổi theo độ dài cửa sổ đang hiển thị (windowSec), KHÔNG dùng duration gốc.
+  // LƯU Ý: đây là template string gửi sang CDP → KHÔNG dùng \d,\s (bị cắt thành 'd','s'), chỉ dùng [0-9] hoặc \\d.
+  // So khớp không dấu (bỏ dấu tiếng Việt) để tránh lệch Unicode NFC/NFD của DOM.
+  const asc = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   const dlgEl = DLG() || document.body;
-  const dlgTxt = norm(dlgEl.innerText) + ' ' + norm([...dlgEl.querySelectorAll('input, textarea, select, [aria-label], [role="button"]')].map((e) => (e.value || '') + ' ' + (e.getAttribute('aria-label') || '')).join(' '));
-  const sm = dlgTxt.match(/(?:g[ợo]i ý tự động|automatique|automatic)[^0-9]{0,6}(\d+(?:[.,]\d+)?)/i);
+  const dlgTxt = asc(dlgEl.innerText) + ' | ' + asc([...dlgEl.querySelectorAll('input, textarea, select, [aria-label], [role="button"]')].map((e) => (e.value || '') + ' ' + (e.getAttribute('aria-label') || '')).join(' | '));
+  // "Thời lượng gợi ý tự động: 22.5" — KHÔNG match mỗi "tự động" (mô tả có chữ "tạo tự động" + timestamp 00:00:02 ngay sau → bắt nhầm)
+  const sm = dlgTxt.match(/(?:thoi luong goi y|automatique|automatic)[^0-9]{0,20}([0-9]+(?:[.,][0-9]+)?)/);
   const windowSec = sm ? Number(sm[1].replace(',', '.')) : 0;
+
+  // Không đọc được nhãn mà thanh lại hẹp bất thường (px/s thấp) → không đoán, DỪNG
+  if (!(windowSec > 0) && (reset.trackW / duration) < 14.5) {
+    return JSON.stringify({ err: 'WINDOW_UNKNOWN', duration: Math.round(duration * 100) / 100, trackW: Math.round(reset.trackW), pxPerSec: Math.round((reset.trackW / duration) * 100) / 100, dbgHead: dlgTxt.slice(0, 260), dbgLabel: (dlgTxt.match(/.{0,30}(?:dong|automat).{0,40}/) || [''])[0], note: 'thanh thoi gian bi zoom nhung khong doc duoc "Thoi luong goi y" -> DUNG, khong dang' });
+  }
+
   const span = (windowSec > 0 && windowSec < duration) ? windowSec : duration;
   const pps = reset.trackW / span;
 

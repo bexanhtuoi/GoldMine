@@ -91,15 +91,16 @@
 - **Chưa có reel vàng** (max Reel 31 page 1 = **2.600** view; Reel 29 page 19 = 1.800; page 13 375 · page 4 352 · page 7 343) → không có job LINK → không gắn link.
 - Queue: không có job LINK; REUP 16/12 đang chạy song song (DONE sáng nay: page 16, 14, 12, 9, 8…; nhiều page PENDING lỗi outSec/NO_OPTION_LONG/NO_DURATION — luồng reup xử lý, ngoài lượt này).
 
-### Reup 16/12 — kết quả & lỗi trackW manual
-- **11/19 page ĐẠT chuẩn** (verify hôm nay): 1(0:26) · 2(0:27) · 3(0:28) · 5(0:27) · 8(0:26) · 9(0:26) · 10(0:27) · 14(0:26, manual) · 16(0:17) · 17(0:26) · 19(0:25).
-- **7 page đã đăng nhưng NGẮN CHUẨN** (bản lỗi): 4(0:21) · 6(0:19) · 7(0:19) · 12(0:21) · 13(0:25) · 15(0:21) · 20(0:24) — do `via-reup-manual.js` đo `trackW/duration gốc` trong khi thanh thời gian bị **zoom theo gợi ý Meta** (gợi ý 22.5s cho gốc 30s): kéo tay chỉ trong cửa sổ gợi ý → thực ngắn hơn `outSec` tính sai. Đã sửa: đọc độ dài "Thời lượng gợi ý tự động" (kể cả input/aria) làm `span`, `pps=trackW/span`; cần dry-test lại trước khi dùng.
-- **Page 11**: `NO_DURATION` (dialog chậm) — vẫn PENDING, chưa đăng. Page 18 PAUSED. Không xoá/đăng lại 7 page lỗi (chờ anh quyết); đã ghi NOTE thật (sec thực + cảnh báo) cho 7 job.
-- Bug phụ đã sửa: `run-reup-batch.js` map nhầm job DONE 15/12 khi trùng REF_ID → ưu tiên job PENDING mới nhất; đã hoàn nguyên job 15/12 bị ghi đè (ID 7/12/13/20) và xoá ERROR sót.
+### Reup 16/12 — kết quả & lỗi đo trackW (cửa sổ gợi ý Meta bị zoom)
+- **19/19 page có bài** (page 18 PAUSED) — **11 page ĐẠT chuẩn** (verify danh sách "Đã đăng"): 1(0:26) · 2(0:27) · 3(0:28) · 5(0:27) · 8(0:26) · 9(0:26) · 10(0:27) · 14(0:26, manual) · 16(0:17) · 17(0:26) · 19(0:25).
+- **8 page đăng NGẮN CHUẨN** (bản lỗi): 4(0:21) · 6(0:19) · 7(0:19) · **11(0:20)** · 12(0:21) · 13(0:25) · 15(0:21) · 20(0:24) — nguyên nhân: video gốc 30s bị Meta tự thu khung cắt theo "Thời lượng gợi ý tự động" (21.5–26.7s) → thanh thời gian chỉ dài cỡ cửa sổ gợi ý; kéo tay 3.5%/6% ra đúng ~20–24s thật nhưng script đo `trackW/duration gốc` nên tưởng 27.2s. Đã ghi NOTE thật (sec hiển thị thật + cảnh báo) 8 job; **chưa xoá/đăng lại** (chờ anh quyết).
+- **Sửa `via-reup-manual.js` (đã dry-test page 12)**: đọc nhãn "Thời lượng gợi ý tự động" từ DOM (bỏ dấu tiếng Việt + normalize NFD vì template CDP) → `windowSec`; `span=windowSec` nếu < duration; `pps=trackW/span`; thêm guard `pxPerSec<14.5` mà không đọc được nhãn → `WINDOW_UNKNOWN` DỪNG. Test page 12: windowSec 22.5 · zoomed true · outSec 20.4 → ngoài khoảng [26.9–29.3] → DỪNG, không đăng.
+- **Bài học code**: regex trong template string gửi CDP bị cắt `\d`→`d` (phải dùng `[0-9]`); đừng match mỗi "tự động" (mô tả dialog có "tạo tự động" + timestamp 00:00:02) → match cả cụm "thoi luong goi y". Page 11 đăng bù 10:17 ra 0:20 vì lần chạy trước còn dính lỗi này (dry 26.95s tưởng đạt) — đã ghi NOTE thật 0:20 + gửi Telegram đính chính.
+- Bug phụ đã sửa: `run-reup-batch.js` map nhầm job DONE 15/12 khi trùng REF_ID → ưu tiên job PENDING mới nhất; đã hoàn nguyên job 15/12 bị ghi đè (ID 7/12/13/20) và xoá ERROR sót. Job REUP 16/12 (ID 25–43) tất cả DONE (19/19) kèm NOTE.
 
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: đã chuyển `PAUSED` (15/12 tối) — page chưa có bài viết/reel nào; Queue #22 REUP vẫn PENDING.
-- **Reup**: đang chạy hằng ngày (15/12: 19/20 page; sáng 16/12 đang chạy tiếp — nhiều job PENDING do lỗi outSec/NO_OPTION_LONG/NO_DURATION).
+- **Reup**: 16/12 19/19 page có bài nhưng 8 page ngắn chuẩn (4,6,7,11,12,13,15,20) — chờ anh quyết giữ/xoá; từ 17/12 script manual đã sửa đo đúng cửa sổ gợi ý (dry-test page 12 DỪNG đúng).
 - **Skill `tim-story`**: scripts còn phụ thuộc bridge/sheet-bg của MMO — cần adapt sang HOANGSHEET + CDP 9333.
 - Chưa test luồng trigger tạo job LINK thật (hiện chưa có reel nào > 5.000 view).
