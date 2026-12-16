@@ -69,9 +69,37 @@
 - **Chỉ đo tối đa 5 reel mới nhất** (anh chốt): revert `scripts/measure-reels.js` về bản cũ (không cuộn lấy hết, bỏ `--limit`); reel cũ để nguyên, không đo lại; vẫn giữ `scripts/apply-measure.js`.
 - **Đã push + deploy**: `clasp push -f` (29 file), deployment web app **v30**; `docs/dashboard.html` build lại (Page mở rộng reel); commit + push GitHub (repo public, Pages từ /docs).
 
+### 19:33/15/12 — Lượt automation 2 giờ đầu tiên (thống kê + gắn link)
+- Automation `aut_2794384e1001WD6x46qRfBBYrw` chạy: 4 subagent `thong-ke` (cổng 9333) đo 20 page ACTIVE → **48 reel**, **0 reel mới**; page 18 vẫn 0 reel (không có tab Reels/bài viết).
+- `scripts/apply-measure.js --ts "2026-12-15 19:35:30"` → append `Stats` ID 401–448 (dòng 402–449), đọc lại khớp 48/48 (script vẫn in "LỆCH" do so serial với chuỗi — serial 46371.8163 = 19:35:30, DATE_TIME canh phải OK).
+- **Chưa có reel vàng** (max 1.700 view — Reel 29 page 19) → **không có job LINK** → không gắn link. Đáng chú ý: Reel 31 (page 1) tăng 359 → **1.300 view** (+941).
+
+### 21:33/15/12 — Lượt automation 2 giờ thứ 2
+- **Page 18 Osuna Gregg → `PAUSED`** (anh đổi trên tab Page) → còn **19 page ACTIVE**; lượt này đo 19 page = **48 reel**, **0 reel mới**, 0 page lỗi (script `measure-reels.js` tự lọc ACTIVE).
+- `scripts/apply-measure.js --ts "2026-12-15 21:35:30"` → append `Stats` ID 449–496 (dòng 450–497), đọc lại khớp 48/48; ngày giờ DATE_TIME canh phải OK. (Script vẫn in "LỆCH" do so serial với chuỗi — bỏ qua, serial 46371.8997 = 21:35:30.)
+- **Chưa có reel vàng** (max vẫn Reel 29 page 19 = 1.700 view) → không có job LINK → không gắn link. **Reel 31 (page 1) tăng 1.300 → 2.000 view** (+700, đang lên nhanh); kế: page 13 372 · page 4 350 · page 7 335 · page 9 335.
+- Queue #22 (`REUP` page 18) vẫn `PENDING` (ERROR "Page chưa có video nào để reup") dù page 18 đã PAUSED — để nguyên, chờ anh quyết định.
+
+### 23:33/15/12 — Lượt automation 2 giờ thứ 3
+- 19 page ACTIVE → **48 reel**, **0 reel mới**, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-15 23:35:30"` → append `Stats` ID 497–544 (dòng 498–545), đọc lại khớp; ngày giờ DATE_TIME canh phải.
+- **Chưa có reel vàng** → không có job LINK → không gắn link. **Reel 31 (page 1) 2.000 → 2.200 view**; **Reel 29 (page 19) 1.700 → 1.800**; kế: page 13 374 · page 4 350 · page 7 335 · page 9 335.
+
+### 09:33/16/12 — Lượt automation 2 giờ (sáng 16/12)
+- 19 page ACTIVE → **54 reel** (**6 reel mới** từ video reup sáng nay: #50 page 1, #51 page 3, #52 page 8, #53 page 9, #54 page 14, #55 page 16 — đều 0 view lúc đo), 0 page lỗi.
+- `scripts/apply-measure.js --ts "2026-12-16 09:35:00"` → thêm Reel ID 50–55 (kèm công thức D/F/G), append `Stats` ID 545–598 (dòng 546–599).
+- ⚠️ **Lỗi thao tác**: chạy script 2 lần trong 1 lệnh (dùng `Select-Object -First` rồi `Select-Object -Last` đều chạy node) → Stats bị ghi trùng 54 dòng (ID 599–652, dòng 600–653). Đã kiểm tra bản trùng khớp bản gốc (mismatch 0) rồi `deleteDimension` xoá dòng 600–653 (`tempt/fix-stats-dup.js`, đã xoá script); đọc lại Stats hết dòng 599 (ID 598) — sạch. **Rút kinh nghiệm: chỉ chạy node 1 lần, muốn lấy head/tail thì redirect ra file rồi mới cắt — không chạy lại lệnh.**
+- **Chưa có reel vàng** (max Reel 31 page 1 = **2.600** view; Reel 29 page 19 = 1.800; page 13 375 · page 4 352 · page 7 343) → không có job LINK → không gắn link.
+- Queue: không có job LINK; REUP 16/12 đang chạy song song (DONE sáng nay: page 16, 14, 12, 9, 8…; nhiều page PENDING lỗi outSec/NO_OPTION_LONG/NO_DURATION — luồng reup xử lý, ngoài lượt này).
+
+### Reup 16/12 — kết quả & lỗi trackW manual
+- **11/19 page ĐẠT chuẩn** (verify hôm nay): 1(0:26) · 2(0:27) · 3(0:28) · 5(0:27) · 8(0:26) · 9(0:26) · 10(0:27) · 14(0:26, manual) · 16(0:17) · 17(0:26) · 19(0:25).
+- **7 page đã đăng nhưng NGẮN CHUẨN** (bản lỗi): 4(0:21) · 6(0:19) · 7(0:19) · 12(0:21) · 13(0:25) · 15(0:21) · 20(0:24) — do `via-reup-manual.js` đo `trackW/duration gốc` trong khi thanh thời gian bị **zoom theo gợi ý Meta** (gợi ý 22.5s cho gốc 30s): kéo tay chỉ trong cửa sổ gợi ý → thực ngắn hơn `outSec` tính sai. Đã sửa: đọc độ dài "Thời lượng gợi ý tự động" (kể cả input/aria) làm `span`, `pps=trackW/span`; cần dry-test lại trước khi dùng.
+- **Page 11**: `NO_DURATION` (dialog chậm) — vẫn PENDING, chưa đăng. Page 18 PAUSED. Không xoá/đăng lại 7 page lỗi (chờ anh quyết); đã ghi NOTE thật (sec thực + cảnh báo) cho 7 job.
+- Bug phụ đã sửa: `run-reup-batch.js` map nhầm job DONE 15/12 khi trùng REF_ID → ưu tiên job PENDING mới nhất; đã hoàn nguyên job 15/12 bị ghi đè (ID 7/12/13/20) và xoá ERROR sót.
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
-- **Page 18 Osuna Gregg**: xác nhận 17:25/15/12 page chưa có bài viết/reel nào (không có tab Reels) → không có reel để đo/reup; theo dõi khi page có bài.
-- **Reup**: mới có rule/skill/agent, **chưa chạy thật**; cần test dry 1 page.
+- **Page 18 Osuna Gregg**: đã chuyển `PAUSED` (15/12 tối) — page chưa có bài viết/reel nào; Queue #22 REUP vẫn PENDING.
+- **Reup**: đang chạy hằng ngày (15/12: 19/20 page; sáng 16/12 đang chạy tiếp — nhiều job PENDING do lỗi outSec/NO_OPTION_LONG/NO_DURATION).
 - **Skill `tim-story`**: scripts còn phụ thuộc bridge/sheet-bg của MMO — cần adapt sang HOANGSHEET + CDP 9333.
 - Chưa test luồng trigger tạo job LINK thật (hiện chưa có reel nào > 5.000 view).

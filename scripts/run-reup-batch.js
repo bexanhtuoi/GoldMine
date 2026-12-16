@@ -23,6 +23,7 @@ function arg(name, fallback) {
 }
 const PUBLISH = process.argv.includes("--publish");
 const FORCE = process.argv.includes("--force");
+const MANUAL = process.argv.includes("--manual");
 const GAP = Number(arg("gap", "20"));
 
 function parseIds(spec) {
@@ -61,8 +62,20 @@ function vnNow() {
 
   const ids = parseIds(arg("pages", ""));
   const queue = (await getVals("Queue!A2:I300")).filter((r) => String(r[0] || "").trim() !== "");
+  // Chọn đúng job REUP của hôm nay: ưu tiên STATUS=PENDING, cùng hạng thì ID lớn hơn (tránh đụng job DONE cũ hôm qua)
   const qByPage = {};
-  queue.forEach((r, i) => { if (String(r[1]).toUpperCase() === "REUP") qByPage[String(r[2]).trim()] = { rowNum: i + 2, id: r[0] }; });
+  const qRank = {};
+  queue.forEach((r, i) => {
+    if (String(r[1]).toUpperCase() !== "REUP") return;
+    const ref = String(r[2]).trim();
+    const status = String(r[3] || "").toUpperCase();
+    const id = Number(r[0]) || 0;
+    const rank = (status === "PENDING" ? 1000000 : 0) + id;
+    if (!qByPage[ref] || rank > qRank[ref]) {
+      qByPage[ref] = { rowNum: i + 2, id: r[0], status: status };
+      qRank[ref] = rank;
+    }
+  });
 
   const results = [];
   for (const id of ids) {
@@ -85,7 +98,7 @@ function vnNow() {
     const port = Number(arg("port", p.via === "Hoàn Vi Đái" ? "49331" : "9333"));
     console.log("\n===== REUP #" + id + " " + p.name + " (via " + p.via + " · cổng " + port + ") =====");
     const started = Date.now();
-    const args = ["scripts/via-reup.js", "--stt", p.id, "--asset", p.asset, "--port", String(port)];
+    const args = [MANUAL ? "scripts/via-reup-manual.js" : "scripts/via-reup.js", "--stt", p.id, "--asset", p.asset, "--port", String(port)];
     if (PUBLISH) args.push("--publish");
     const res = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", timeout: 180000, env: Object.assign({}, process.env, { NODE_NO_WARNINGS: "1" }) });
     const out = ((res.stdout || "") + "\n" + (res.stderr || "")).trim();
