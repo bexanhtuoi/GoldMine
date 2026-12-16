@@ -10,8 +10,8 @@ const PORT = Number(arg('port', 9334));
 const STT = String(arg('stt', ''));
 const ASSET = String(arg('asset', ''));
 const PUBLISH = process.argv.includes('--publish');
-const HEAD_PCT = Number(arg('head', 3.5));
-const TAIL_PCT = Number(arg('tail', 6));
+const HEAD_SEC = Number(arg('headsec', 0.7));
+const TAIL_SEC = Number(arg('tailsec', 1.4));
 const OUT = path.join(__dirname, '..', 'data', 'via');
 
 const CAP_FILE = path.join(OUT, 'cap-' + STT + '.txt');
@@ -255,17 +255,35 @@ const TRIM = (skipDrop, manualLong) => `(async () => {
   let hs = cols();
   if (hs.length < 2) return JSON.stringify({ err: 'NO_HANDLES', n: hs.length });
 
-  let trackEl = hs[0].parentElement;
+  let selEl = hs[0].parentElement;
 
-  for (let i = 0; i < 6 && trackEl; i++) {
-    const n = [...trackEl.querySelectorAll('div')].filter((e) => getComputedStyle(e).cursor === 'col-resize' && e.getBoundingClientRect().width > 8).length;
+  for (let i = 0; i < 6 && selEl; i++) {
+    const n = [...selEl.querySelectorAll('div')].filter((e) => getComputedStyle(e).cursor === 'col-resize' && e.getBoundingClientRect().width > 8).length;
     if (n >= 2) break;
-    trackEl = trackEl.parentElement;
+    selEl = selEl.parentElement;
   }
 
-  if (!trackEl) return JSON.stringify({ err: 'NO_TRACK' });
+  if (!selEl) return JSON.stringify({ err: 'NO_TRACK' });
+
+  // Khi Meta thu khung theo "Thời lượng gợi ý tự động" (vd gợi ý 23s cho video 30s) thì khung chứa 2 núm
+  // chỉ rộng bằng cửa sổ gợi ý (vd 395px) nằm trong thanh thời gian thật (vd 485px).
+  // Phải leo lên ô cha rộng hơn hẳn (≥20px, <200px) để lấy thanh đầy đủ → kéo 2 núm ra hết thanh = về video gốc.
+  let trackEl = selEl;
+
+  let probeEl = selEl;
+
+  for (let i = 0; i < 5 && probeEl && probeEl.parentElement; i++) {
+    const p = probeEl.parentElement;
+    const w0 = selEl.getBoundingClientRect().width;
+    const w1 = p.getBoundingClientRect().width;
+    if (w1 > w0 + 20 && w1 < w0 + 200) { trackEl = p; break; }
+    if (w1 > w0 + 200) break;
+    probeEl = p;
+  }
 
   const tr = trackEl.getBoundingClientRect();
+
+  const trackFull = trackEl !== selEl;
 
   const drag = async (el, dx) => {
     const r = el.getBoundingClientRect();
@@ -311,8 +329,9 @@ const TRIM = (skipDrop, manualLong) => `(async () => {
   if (!reset) return JSON.stringify({ err: 'MEASURE_FAIL' });
   if (Math.abs(reset.trackLeft - reset.left) > 2 || Math.abs(reset.trackRight - reset.right) > 2) return JSON.stringify({ err: 'RESET_NOT_EXACT', reset });
 
-  const headPx = Math.round(reset.trackW * ${HEAD_PCT} / 100);
-  const tailPx = Math.round(reset.trackW * ${TAIL_PCT} / 100);
+  const secPps = reset.trackW / duration;
+  const headPx = Math.round(${HEAD_SEC} * secPps);
+  const tailPx = Math.round(${TAIL_SEC} * secPps);
 
   // video >22s: Meta xuat theo do dai goi y -> KHONG cat them (tranh cat chong, mat 2-3s)
   const NO_CUT = ${skipDrop};
@@ -326,30 +345,31 @@ const TRIM = (skipDrop, manualLong) => `(async () => {
     await sleep(600);
     fin = measure();
   }
-  // Thanh thời gian có thể bị ZOOM theo "Thời lượng gợi ý tự động" (vd gợi ý 23s cho video 30s → track chỉ 23s)
-  // → phải quy đổi theo độ dài cửa sổ đang hiển thị (windowSec), KHÔNG dùng duration gốc.
+  // Nhãn Meta: "Thời lượng gợi ý tự động: 22.5" (Meta gõ sai thành "gơi ý") — bỏ dấu tiếng Việt + normalize NFD để so khớp.
   // LƯU Ý: đây là template string gửi sang CDP → KHÔNG dùng \d,\s (bị cắt thành 'd','s'), chỉ dùng [0-9] hoặc \\d.
-  // So khớp không dấu (bỏ dấu tiếng Việt) để tránh lệch Unicode NFC/NFD của DOM.
   const asc = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   const dlgEl = DLG() || document.body;
   const dlgTxt = asc(dlgEl.innerText) + ' | ' + asc([...dlgEl.querySelectorAll('input, textarea, select, [aria-label], [role="button"]')].map((e) => (e.value || '') + ' ' + (e.getAttribute('aria-label') || '')).join(' | '));
-  // "Thời lượng gợi ý tự động: 22.5" — KHÔNG match mỗi "tự động" (mô tả có chữ "tạo tự động" + timestamp 00:00:02 ngay sau → bắt nhầm)
   const sm = dlgTxt.match(/(?:thoi luong goi y|automatique|automatic)[^0-9]{0,20}([0-9]+(?:[.,][0-9]+)?)/);
   const windowSec = sm ? Number(sm[1].replace(',', '.')) : 0;
+  const wasZoomed = windowSec > 0 && windowSec < duration - 0.5;
+  const pxPerSec = reset.trackW / duration;
 
-  // Không đọc được nhãn mà thanh lại hẹp bất thường (px/s thấp) → không đoán, DỪNG
-  if (!(windowSec > 0) && (reset.trackW / duration) < 14.5) {
-    return JSON.stringify({ err: 'WINDOW_UNKNOWN', duration: Math.round(duration * 100) / 100, trackW: Math.round(reset.trackW), pxPerSec: Math.round((reset.trackW / duration) * 100) / 100, dbgHead: dlgTxt.slice(0, 260), dbgLabel: (dlgTxt.match(/.{0,30}(?:dong|automat).{0,40}/) || [''])[0], note: 'thanh thoi gian bi zoom nhung khong doc duoc "Thoi luong goi y" -> DUNG, khong dang' });
+  // Khung chọn vẫn bị thu theo gợi ý mà không tìm/kéo giãn được về thanh đầy đủ → DỪNG (không đoán, không đăng bản ngắn)
+  if (!trackFull && (wasZoomed || pxPerSec < 14.5)) {
+    return JSON.stringify({ err: 'WINDOW_UNKNOWN', duration: Math.round(duration * 100) / 100, trackW: Math.round(reset.trackW), pxPerSec: Math.round(pxPerSec * 100) / 100, windowSec, trackFull, note: 'khung chon bi thu theo goi y nhung khong tim duoc thanh thoi gian day du -> DUNG, khong dang' });
   }
 
-  const span = (windowSec > 0 && windowSec < duration) ? windowSec : duration;
+  // Bước reset ở trên đã kéo 2 núm về hết thanh thật (trackEl) → thang thời gian là duration gốc
+  const span = duration;
   const pps = reset.trackW / span;
 
   return JSON.stringify({
     ok: true,
     duration: Math.round(duration * 100) / 100,
     windowSec: Math.round((windowSec || duration) * 100) / 100,
-    zoomed: windowSec > 0 && windowSec < duration,
+    zoomed: wasZoomed,
+    trackFull,
     pickedDur,
     trackW: Math.round(reset.trackW),
     headPx, tailPx,

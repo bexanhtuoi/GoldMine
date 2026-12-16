@@ -23,7 +23,9 @@ function arg(name, fallback) {
 }
 const PUBLISH = process.argv.includes("--publish");
 const FORCE = process.argv.includes("--force");
-const MANUAL = process.argv.includes("--manual");
+// Mặc định dùng via-reup-manual.js (kéo tay về hết thanh gốc + cắt 0,7s/1,4s — 16/12/2026: an toàn cho MỌI video, không bỏ page vì gợi ý Meta ngắn).
+// Thêm --standard nếu muốn chạy bản cũ (chọn dropdown gợi ý cho video >22s).
+const MANUAL = !process.argv.includes("--standard");
 const GAP = Number(arg("gap", "20"));
 
 function parseIds(spec) {

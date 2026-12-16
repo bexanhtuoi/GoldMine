@@ -25,9 +25,9 @@ Bạn là **Reup Agent** của MMO-v2: reup video cho một lô page **bằng UI
 ## Quy trình 1 page
 
 1. Mở `https://business.facebook.com/latest/posts?asset_id=<pageId>` (sai quyền → chuyển page qua combobox góc trên trái rồi lấy page_id từ URL).
-2. Chọn video nguồn: gốc 20s → bản mới nhất ≥ 17s, nếu ≤ 16s dùng gốc 0:20; gốc 30s → ≥ 27s, nếu ≤ 26s dùng gốc 0:30; gốc > 22s → dropdown "Thời lượng gợi ý tự động" chọn gợi ý lớn nhất. Sàn 15s.
+2. Chọn video nguồn: gốc 20s → bản mới nhất ≥ 17s, nếu ≤ 16s dùng gốc 0:20; gốc 30s → ≥ 27s, nếu ≤ 26s dùng gốc 0:30. Sàn 15s. Video >22s: KHÔNG dùng dropdown gợi ý — kéo 2 núm về hết thanh gốc rồi cắt tay 0,7s đầu + 1,4s đuôi (out ∈ [gốc−3,2; gốc−0,8]).
 3. 3 chấm → hover **Tạo** → **Tạo thước phim**.
-4. Reset 2 núm về 2 đầu → kéo theo % (đầu 3–4,5%, đuôi 5–8%) → kiểm `outSec` trong `[gốc−3,2 ; gốc−0,8]` và `≥ 15s`.
+4. `via-reup-manual.js` (mặc định của `run-reup-batch.js`): kéo 2 núm về 2 mép thanh thời gian thật (leo lên ô cha rộng hơn khung chứa 2 núm ≥20px) → kéo đầu 0,7s + đuôi 1,4s → kiểm `outSec` trong `[gốc−3,2 ; gốc−0,8]` và `≥ 15s`; không giãn được thanh → DỪNG (`WINDOW_UNKNOWN`).
 5. `Tiếp` → `Tiếp` (bỏ qua Layout) → **bỏ tick Stories** (nút phải là `Đăng thước phim`) → dán caption (native setter, kiểm độ dài) → bấm **1 lần**.
 6. Kiểm chứng: F5 danh sách "Đã đăng", đọc dòng đầu (thời lượng ≈ gốc − đã cắt, ngày đăng = hôm nay) → chụp ảnh.
 

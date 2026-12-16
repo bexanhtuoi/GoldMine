@@ -31,17 +31,25 @@ LUÔN lấy VIDEO MỚI NHẤT trước; kiểm tra có dưới sàn không → 
 Video gốc 20s (sàn 17s): bản mới nhất ≥ 17s → reup chính nó; ≤ 16s → dùng VIDEO GỐC 0:20
 Video gốc 30s (sàn 27s): bản mới nhất ≥ 27s → reup chính nó; ≤ 26s → dùng VIDEO GỐC 0:30
 Tổng quát: ngưỡng = gốc − 4s (bản mới nhất > ngưỡng → dùng bản mới nhất; ngược lại → video gốc).
-Gốc > 22s: vẫn làm, không bỏ page (chọn gợi ý LỚN NHẤT trong dropdown "Thời lượng gợi ý tự động",
-           nhưng gợi ý lớn nhất phải nằm trong [gốc−3,2 ; gốc−0,8] — không thì DỪNG, không đăng bản ngắn).
+Gốc > 22s: UI Meta mở sẵn "Thời lượng gợi ý tự động" (vd 23s cho video 30s) — KHÔNG dùng gợi ý đó;
+           KÉO 2 NÚM RA HẾT THANH THỜI GIAN (về video gốc) rồi cắt tay 0,7s đầu + 1,4s đuôi (mục 2b).
 Khi lấy VIDEO GỐC: page nhiều video đẩy video gốc xuống ĐÁY danh sách → PHẢI scroll xuống dưới cùng
            (script cuộn đáy nhiều vòng lúc nạp danh sách + cuộn đáy lần nữa trước khi chọn gốc).
 SÀN thấp nhất 15s chỉ cho video gốc ngắn; gốc cũng < 15s → bỏ page, báo anh.
 ```
 
 - Thời lượng phải lấy từ **UI** (hoặc API GET chỉ để đọc nếu còn token) — bảng hiển thị làm tròn lên → trừ hao ~0,7s khi tính sàn.
-- Cắt: **đầu 0,5–1s**, **đuôi 1–2s**; **`outSec` bắt buộc nằm trong `[gốc − 3,2 ; gốc − 0,8]` cho MỌI video** → gốc 20s ra ~16,8–19,2s · gốc 30s ra ~26,8–29,2s. Ngoài khoảng → **không đăng** (kể cả nhánh >22s chọn gợi ý Meta: gợi ý lớn nhất < gốc−3,2 thì DỪNG, không đăng bản ngắn).
+- Cắt: **cắt tay 0,7s đầu + 1,4s đuôi** (kéo 2 núm ra hết thanh thời gian thật trước — xem 2b); **`outSec` bắt buộc nằm trong `[gốc − 3,2 ; gốc − 0,8]` cho MỌI video** → gốc 20s ra ~17,9s · gốc 30s ra ~27,9s. Ngoài khoảng → **không đăng**.
 - **Sàn 15s** chỉ là chốt cuối cho video gốc ngắn (~20s); **không phải** cho phép gốc 30s mà reup còn 20–22s (đã sai ở 15/12: page 2,4,5,6,7,10,12,13,15,20 — script đã sửa để chặn).
-- Chi tiết thao tác UI (nút 3 chấm → Tạo → Tạo thước phim, kéo núm cắt theo %, bỏ tick Stories…): xem **skill MMO cũ** `..\MMO\.opencode\skills\reup-video\SKILL.md` (bước 2–9) — UI Meta gần như giữ nguyên.
+- Chi tiết thao tác UI (nút 3 chấm → Tạo → Tạo thước phim, kéo núm cắt, bỏ tick Stories…): xem **skill MMO cũ** `..\MMO\.opencode\skills\reup-video\SKILL.md` (bước 2–9) — UI Meta gần như giữ nguyên.
+
+### 2b. Cắt tay đúng cách (đã kiểm chứng UI 16/12/2026 — script `via-reup-manual.js`)
+
+- "Thời lượng gợi ý tự động" chỉ là **preset gợi ý**, KHÔNG khoá: kéo 2 núm ra 2 mép thanh thời gian thì khung chọn giãn hết video gốc (bước Layout hiện "Reels · 29 seconds" cho video 30.08s).
+- ⚠️ **Bẫy DOM**: khi có gợi ý, khung chứa 2 núm (div cha gần nhất có 2 `cursor: col-resize`) chỉ rộng bằng **cửa sổ gợi ý** (vd 395px), nằm trong **thanh thời gian thật** (vd 485px). Script phải **leo lên ô cha rộng hơn ≥20px (~<200px)** (`trackFull = true`) rồi kéo 2 núm về 2 mép thanh thật → `span = duration` gốc (KHÔNG dùng thang cửa sổ gợi ý).
+- Nếu không giãn được về thanh thật (`trackFull=false`) mà khung bị thu (đọc nhãn "Thời lượng gợi ý" hoặc `px/s < 14.5`) → **DỪNG** (`WINDOW_UNKNOWN`), không đăng.
+- Cắt: `headPx = 0.7 * pps`, `tailPx = 1.4 * pps` với `pps = trackW / duration` (`--headsec`, `--tailsec` đổi được). Kiểm `outSec ∈ [duration−3,2; duration−0,8]` mới đăng.
+- `run-reup-batch.js` **mặc định** chạy `via-reup-manual.js` (thêm `--standard` mới dùng `via-reup.js` cũ).
 
 ## 3. Caption để đăng reup
 
@@ -61,7 +69,7 @@ Lấy `Story.CAPTION_FACEBOOK` (cột G) → lược:
 - Mỗi subagent nhận: danh sách page (ID, NAME, PAGE_ID, STORY_ID, via), cổng CDP, **được publish hay chạy khô**; trả báo cáo **đọc lại dữ liệu thật** sau mỗi mốc.
 - Chia vòng dừng báo cáo (rule `giam-sat.md`): (a) chuẩn bị xong — dừng trước khi đăng; (b) **page đầu tiên** đăng xong — kèm bằng chứng đọc lại dòng đầu danh sách bài (thời lượng + giờ đăng); (c) mỗi **3–4 page** một lần; (d) cuối lượt kiểm chứng tất cả.
 - **Luôn spawn subagent `reup`** theo lô; subagent vừa làm vừa kiểm chứng (verify từng page, thấy "bài mới đã lên" mới đánh DONE); subagent xong → **main agent kiểm chứng lại** (đọc Queue/Reel hoặc verify độc lập) trước khi báo anh.
-- ⚠️ Video gốc >22s: Meta chỉ cho cắt theo **mốc "Thời lượng gợi ý tự động"** (vài mốc tùy video: 28.2s / 23.4s / 20s / 7.4s…) → script chọn gợi ý lớn nhất; vì vậy có page gốc 28–30s nhưng bản reup chỉ còn 20–21.5s (vd page 6, 7, 10 hôm 15/12). Vẫn ≥ sàn 15s. Nếu muốn dài hơn → phải test kéo tay không dùng gợi ý (chưa chứng minh UI cho phép).
+- ✅ **KÉO TAY VỀ GỐC ĐƯỢC (đã kiểm chứng 16/12/2026)**: "Thời lượng gợi ý tự động" chỉ là preset, không khoá; kéo 2 núm ra 2 mép thanh thật → khung giãn hết video gốc. (Ghi chú cũ "chưa chứng minh UI cho phép" đã bị thay thế.)
 - Không 2 subagent dùng chung 1 cổng; không 2 subagent ghi cùng vùng sheet.
 
 ## 5. Đăng và kiểm chứng

@@ -98,9 +98,16 @@
 - **Bài học code**: regex trong template string gửi CDP bị cắt `\d`→`d` (phải dùng `[0-9]`); đừng match mỗi "tự động" (mô tả dialog có "tạo tự động" + timestamp 00:00:02) → match cả cụm "thoi luong goi y". Page 11 đăng bù 10:17 ra 0:20 vì lần chạy trước còn dính lỗi này (dry 26.95s tưởng đạt) — đã ghi NOTE thật 0:20 + gửi Telegram đính chính.
 - Bug phụ đã sửa: `run-reup-batch.js` map nhầm job DONE 15/12 khi trùng REF_ID → ưu tiên job PENDING mới nhất; đã hoàn nguyên job 15/12 bị ghi đè (ID 7/12/13/20) và xoá ERROR sót. Job REUP 16/12 (ID 25–43) tất cả DONE (19/19) kèm NOTE.
 
+### Reup 16/12 (chiều) — sửa dứt điểm: kéo tay về gốc được
+- Anh chỉ ra: trên UI kéo "Thời lượng gợi ý tự động" về gốc được. Em mở thử UI page 4 (video 0:31, gợi ý 23; Chrome 9333, không đăng): kéo 2 núm ra 2 mép **thanh thật** → khung giãn hết video → Tiếp → Layout hiện `Reels · 29 seconds`; kéo về gốc + cắt 0.7s/1.4s → `Reels · 27 seconds`.
+- **Nguyên nhân gốc**: script lấy `hs[0].parentElement` = khung chứa 2 núm (chỉ rộng bằng **cửa sổ gợi ý**, vd 395px) làm thanh thời gian; thanh thật là ô cha rộng hơn (vd 485px) → bước reset chỉ kéo núm về 2 đầu khung gợi ý chứ không về gốc.
+- **Đã sửa `via-reup-manual.js`**: leo lên ô cha rộng hơn ≥20px (<200px) → `trackFull`; reset kéo 2 núm về hết thanh thật; `span = duration` gốc; cắt `HEAD_SEC=0.7s` + `TAIL_SEC=1.4s` (đổi bằng `--headsec/--tailsec`); nếu `!trackFull` mà bị thu (windowSec<duration −0.5 hoặc px/s<14.5) → `WINDOW_UNKNOWN` DỪNG. Dry-test page 12: `windowSec 22.5 · zoomed true · trackFull true · trackW 473 · outSec 27.97` → qua kiểm tra range → tới bước share, dừng trước Đăng (chưa publish).
+- `run-reup-batch.js` **mặc định** chạy `via-reup-manual.js` (thêm `--standard` mới dùng `via-reup.js` cũ). Cập nhật `rules/reup.md` (mục 2 + 2b + 4), `skills/reup-video/SKILL.md`, `agents/reup.md`, `LESSON.md`.
+- Vẫn giữ nguyên 8 page đăng ngắn hôm nay (4,6,7,11,12,13,15,20) — chờ anh quyết giữ/xoá; từ 17/12 chạy theo cách mới cho mọi video.
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: đã chuyển `PAUSED` (15/12 tối) — page chưa có bài viết/reel nào; Queue #22 REUP vẫn PENDING.
-- **Reup**: 16/12 19/19 page có bài nhưng 8 page ngắn chuẩn (4,6,7,11,12,13,15,20) — chờ anh quyết giữ/xoá; từ 17/12 script manual đã sửa đo đúng cửa sổ gợi ý (dry-test page 12 DỪNG đúng).
+- **Reup**: 16/12 19/19 page có bài nhưng 8 page ngắn chuẩn (4,6,7,11,12,13,15,20) — chờ anh quyết giữ/xoá; script đã sửa: cắt tay kéo 2 núm về hết thanh gốc + cắt 0.7s/1.4s (dry-test page 12: outSec 27.97, `--standard` cho bản cũ).
 - **Skill `tim-story`**: scripts còn phụ thuộc bridge/sheet-bg của MMO — cần adapt sang HOANGSHEET + CDP 9333.
 - Chưa test luồng trigger tạo job LINK thật (hiện chưa có reel nào > 5.000 view).

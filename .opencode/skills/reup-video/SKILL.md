@@ -29,10 +29,10 @@ description: Reup (đăng lại) video có sẵn của fanpage lên đúng page 
 3. **Chọn video nguồn** (đọc thời lượng trên listing):
    - Gốc 20s: bản mới nhất ≥ 17s → reup nó; ≤ 16s → dùng gốc 0:20.
    - Gốc 30s: bản mới nhất ≥ 27s → reup nó; ≤ 26s → dùng gốc 0:30.
-   - Gốc > 22s: vẫn làm — dropdown "Thời lượng gợi ý tự động" chọn gợi ý **lớn nhất** rồi kéo núm về 2 đầu.
-   - **Bắt buộc** `outSec` trong `[gốc − 3,2 ; gốc − 0,8]` (gốc 20s → ~17–19s; gốc 30s → ~27–29s); ngoài khoảng → **không đăng**. Sàn 15s chỉ là chốt cuối cho video gốc ngắn — không áp cho gốc 30s. Video >22s: gợi ý Meta lớn nhất phải ≥ gốc−3,2, không thì dừng/báo, không đăng bản 20–22s.
+   - Gốc > 22s: bỏ qua dropdown "Thời lượng gợi ý tự động" — kéo 2 núm ra **hết thanh thời gian thật** (về gốc) rồi cắt tay 0,7s đầu + 1,4s đuôi (mục 2b rule reup).
+   - **Bắt buộc** `outSec` trong `[gốc − 3,2 ; gốc − 0,8]` (gốc 20s → ~17–19s; gốc 30s → ~27–29s); ngoài khoảng → **không đăng**. Sàn 15s chỉ là chốt cuối cho video gốc ngắn — không áp cho gốc 30s.
 4. **Tạo thước phim**: nút 3 chấm dòng video → hover `Tạo` (dispatch mouseover/mouseenter/mousemove) → `Tạo thước phim`.
-5. **Cắt**: reset 2 núm về 2 đầu; đo `track.width` + `duration`; kéo **theo %** thanh trượt: đầu 3–4,5%, đuôi 5–8% (≈0,5–1s / 1–2s với video 20s); kiểm `outSec = duration − cutSec` trong `[duration − 3,2 ; duration − 0,8]` và `≥ 15s`; không đạt → **không đăng**.
+5. **Cắt** (`scripts/via-reup-manual.js`, mặc định của `run-reup-batch.js`): tìm 2 núm `cursor: col-resize` → leo lên ô cha rộng hơn khung chứa 2 núm ≥20px (thanh thật, vd 485px so với khung gợi ý 395px) → kéo 2 núm về 2 mép thanh thật (về gốc) → đo `trackW` + `duration` → kéo đầu 0,7s + đuôi 1,4s → `outSec ≈ duration − 2,1s`; kiểm trong `[duration − 3,2 ; duration − 0,8]` và `≥ 15s`; không đạt/không giãn được thanh → **không đăng**.
 6. **Tiếp** (bỏ qua Layout) → **Tiếp**.
 7. **Chia sẻ**: giữ tick Reels, **bỏ tick Stories** (nút phải thành `Đăng thước phim`, nếu còn `Đăng cả hai` là chưa bỏ) → dán caption (native setter, kiểm độ dài) → bấm **`Đăng thước phim` 1 lần**.
 8. **Kiểm chứng**: chờ 2–5 phút, F5 danh sách "Đã đăng", đọc **dòng đầu**: thời lượng ≈ gốc − đã cắt, ngày đăng = hôm nay. Chưa thấy → chờ/F5, **không đăng lần 2**. Chụp ảnh ở mốc kiểm chứng.
