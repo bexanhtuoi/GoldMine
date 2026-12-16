@@ -104,7 +104,7 @@ Công thức trong `Reel` (đã cài sẵn, `tempt/v3-set-reel-formulas.js` đ�
       Page mới 21–49 (PAUSED tạm, `STORY_ID` 21–49) ↔ Story 21–49 (từ StoryNew STT 496–524) ↔ video `C:\Users\PC\Downloads\story-video-2\<STT>.mp4`
       → đăng UI đúng via (Võ Thanh Yến/Chiêm Quốc Trường/Huy Hoàng), caption Story.CAPTION_FACEBOOK, 1 lần → kiểm chứng
       → Queue POST `DONE` + `FINISHED_AT` + `NOTE {stt, link, note}` → trigger báo Telegram `📝 Đã đăng bài xong N page`
-      (chi tiết UI chờ anh hướng dẫn; page 50 Lucila Cordelia chưa có story)
+      (chi tiết UI + script: `rules/dang-bai-moi.md` mục 3b · `scripts/via-post-new.js` · `scripts/make-post-captions.js` · verify `scripts/via-verify.js`; đã chạy thật page 21 16/12 13:51 — page 50 Lucila Cordelia chưa có story)
 ```
 
 Trigger mỗi lượt: tối đa `STORY_BATCH_PER_RUN` (2) truyện, dừng ở `TIME_BUDGET_SECONDS` (240s); lỗi thì tăng ATTEMPTS, ≥3 → ERROR + Telegram.

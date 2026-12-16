@@ -49,6 +49,7 @@ async function connectNew(port, url) {
 async function attach(page) {
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   const waiters = new Map();
+  const eventHandlers = new Map();
   let seq = 1;
 
   const rpc = (method, params, timeout) => new Promise((resolve, reject) => {
@@ -68,6 +69,11 @@ async function attach(page) {
 
     if (m.method === 'Page.javascriptDialogOpening') {
       ws.send(JSON.stringify({ id: seq++, method: 'Page.handleJavaScriptDialog', params: { accept: true } }));
+      return;
+    }
+
+    if (m.method && eventHandlers.has(m.method)) {
+      try { eventHandlers.get(m.method)(m.params); } catch (e) {}
       return;
     }
 
@@ -129,7 +135,10 @@ async function attach(page) {
     return file;
   };
 
-  return { rpc, evaluate, evalJson, click, hover, key, screenshot, url: page.url, tabId: page.id, close: () => { try { ws.close(); } catch (e) {} } };
+  const onEvent = (method, fn) => eventHandlers.set(method, fn);
+  const offEvent = (method) => eventHandlers.delete(method);
+
+  return { rpc, evaluate, evalJson, click, hover, key, screenshot, onEvent, offEvent, url: page.url, tabId: page.id, close: () => { try { ws.close(); } catch (e) {} } };
 }
 
 module.exports = { sleep, focusWindow, listPages, connect, connectNew, attach };

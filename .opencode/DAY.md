@@ -117,10 +117,22 @@
 - **Rule / skill / agent**: `rules/dang-bai-moi.md` · `skills/dang-bai-moi/SKILL.md` · `agents/post-new.md` (khung dữ liệu + quy tắc + Queue POST; **chi tiết UI chờ anh hướng dẫn bước sau**); cập nhật `rules/sheet-mcp.md` (POST + mục 2e), `rules/gan-link.md` (bảng via + LINK cột K), `AGENTS.md`.
 - **Chưa tạo job POST** — page 21–50 đang `PAUSED` nên trigger không xếp REUP/đo view; Story 21–49 `F DOC_CHECK` trống → trigger 1h sẽ tự kiểm 29 doc.
 
+### 13:33/16/12 — Lượt automation 2 giờ (chiều 16/12)
+- 19 page ACTIVE (page 21–50 mới đang PAUSED, không đo) → **67 reel**, **0 reel mới**, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-16 13:35:00"` (1 lần) → append `Stats` ID 666–732 (dòng 667–733), đọc lại khớp, DATE_TIME canh phải.
+- **Chưa có reel vàng** → không có job LINK (Queue: không LINK, không POST, 0 PENDING) → không gắn link. Top: Reel 31 page 1 = 2.600 · Reel 29 page 19 = 1.800 · Reel 24 page 13 = 375 · **Reel 60 page 7 = 375** (mới, từ 36) · Reel 50 page 1 = **374** · Reel 8 page 4 = 352 · Reel 37 page 7 = 348 · Reel 14 page 7 = 335.
+
+### 13:44–13:55/16/12 — Thử đăng bài mới (POST) page 21: THÀNH CÔNG
+- **Đổi tên video** `C:\Users\PC\Downloads\story-video-2`: 496..524.mp4 → **21..49.mp4** (đúng ID Story, 29 file, không trùng).
+- **Caption page 21**: lược từ `Story 21 CAPTION_FACEBOOK` (10.805 → **6.121 ký**, bỏ header `PART 1`, cắt từ `PART 2`, còn hook `🔥 PART 2 IS READY!`) → `data/via/cap-21.txt`; thêm script `scripts/make-post-captions.js --pages 21-49` (sinh đủ 29 caption; #46, #47 không có hook `PART 2 IS READY` trong caption gốc — lưu ý khi đăng).
+- **Queue #44**: tạo `POST` / REF_ID `21` / PENDING lúc 13:47:47 (chèn lên đầu bảng) → sau khi đăng xong cập nhật `DONE`, `FINISHED_AT 2026-12-16 13:53:36`, `NOTE {"stt":496,"storyId":21,"sec":31,"link":"https://www.facebook.com/1483043031560821","note":"Story #21 · video 21.mp4 · 0:31 · verify 13:51 16/12"}` → trigger 5' sẽ gửi Telegram `📝 Đã đăng bài xong 1 page`.
+- **Đăng thật** page 21 Karma Dana (via Võ Thanh Yến — MateLogin profile `2. Võ Thanh Yến`, CDP **53241**, asset 1483043031560821) bằng script mới **`scripts/via-post-new.js`** (`--page 21 --story 21 --asset … --port 53241 --publish`): `business.facebook.com/latest/posts` → **Tạo thước phim** → `reels_composer` → **Thêm video** (CDP `Page.setInterceptFileChooserDialog` + `Page.fileChooserOpened` → `DOM.setFileInputFiles` file `21.mp4` 40MB) → chờ **100% + "Video của bạn an toàn để đăng"** (~30–45s) → **Mô tả** (contenteditable, `Input.insertText`, khớp 6.121 ký) → **Tiếp** → **Tiếp** → tab **Chia sẻ** → bấm nút **Chia sẻ** 1 lần → dialog "Đang xử lý thước phim". (Dry-run trước đó dừng ở tab Chia sẻ OK; sửa `gpm-cdp.js` thêm `onEvent/offEvent` để bắt fileChooserOpened.)
+- **Kiểm chứng** `node scripts/via-verify.js --stt 21 --asset 1483043031560821 --port 53241`: danh sách "Đã đăng" dòng đầu **`0:31 | 16 Tháng 12 13:51 | "Get on your knees." My husband…`** → **BÀI MỚI ĐÃ LÊN**. Ảnh: `data/via/verify-21-1797403988852.png`, `post-21-share.png`, `post-21-after-publish.png`.
+- **Lưu ý**: Page 21 vẫn `STATUS = PAUSED` (theo anh: tạm pause chờ đăng xong mới ACTIVE) — chưa chuyển; rule/skill/agent `dang-bai-moi`/`post-new` đã cập nhật quy trình UI thật.
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: đã chuyển `PAUSED` (15/12 tối) — page chưa có bài viết/reel nào; Queue #22 REUP vẫn PENDING.
 - **Reup**: 16/12 19/19 page có bài nhưng 8 page ngắn chuẩn (4,6,7,11,12,13,15,20) — chờ anh quyết giữ/xoá; script đã sửa: cắt tay kéo 2 núm về hết thanh gốc + cắt 0.7s/1.4s (dry-test page 12: outSec 27.97, `--standard` cho bản cũ).
 - **Skill `tim-story`**: scripts còn phụ thuộc bridge/sheet-bg của MMO — cần adapt sang HOANGSHEET + CDP 9333.
 - Chưa test luồng trigger tạo job LINK thật (hiện chưa có reel nào > 5.000 view).
-- **Đăng bài mới (job `POST`)**: đã có job/notify/rule/skill/agent `post-new` + data page 21–50 (PAUSED tạm) + story 21–49 (STT 496–524 ↔ `story-video-2/<STT>.mp4`) — chờ anh hướng dẫn cách đăng video mới; page 50 `Lucila Cordelia` chưa có story; Story 21–49 `DOC_CHECK` chờ trigger 1h điền.
+- **Đăng bài mới (job `POST`)**: đã chạy thật thành công **page 21** (16/12 13:51, 0:31, Queue #44 DONE) — còn page 22–49 (mỗi page 1 video `story-video-2\<StoryID>.mp4`, caption `data/via/cap-<PageID>.txt`); page 50 `Lucila Cordelia` chưa có story; page 21–50 vẫn `PAUSED` chờ anh cho chuyển `ACTIVE`; Story 21–49 `DOC_CHECK` chờ trigger 1h điền.

@@ -23,12 +23,13 @@ Bạn là **Post-New Agent** của MMO-v2: đăng **video mới** (job Queue `PO
 4. Gặp checkpoint / UI lạ / thiếu nút / lỗi → **dừng**, chụp ảnh, báo.
 5. Không tự đổi via, không mở/đăng nhập profile khác, không 2FA.
 
-## Quy trình 1 page — KHUNG (chờ anh hướng dẫn UI chi tiết 16/12/2026)
+## Quy trình 1 page (đã kiểm chứng page 21 — 16/12/2026)
 
-1. Mở đúng page bằng profile via đúng (theo `via` trong prompt).
-2. Kiểm tra video `story-video-2\<STT>.mp4` tồn tại + caption đúng.
-3. Đăng video lên page theo hướng dẫn UI của anh (đính kèm/thêm video mới → caption → đăng 1 lần).
-4. Kiểm chứng đọc lại (bài mới xuất hiện, đúng thời lượng/ngày giờ) → chụp ảnh.
+1. Mở đúng page bằng profile via đúng (theo `via` trong prompt); lấy `cdp_port` từ MateLogin Local API (không in token/notes).
+2. Kiểm tra video `story-video-2\<StoryID>.mp4` tồn tại + caption `data/via/cap-<Page.ID>.txt` (`node scripts/make-post-captions.js --pages 21-49`).
+3. Chạy `node scripts/via-post-new.js --page <Page.ID> --story <StoryID> --asset <PAGE_ID> --port <CDP>` (thêm `--publish` để đăng thật; mặc định chạy khô tới tab Chia sẻ).
+   Script: mở trang business → bấm **Tạo thước phim** → composer `reels_composer` → **Thêm video** (file chooser CDP) → chờ **100%** + "Video của bạn an toàn để đăng" → nhập **Mô tả** (caption đã lược) → **Tiếp** → **Tiếp** → tab **Chia sẻ** → bấm nút **Chia sẻ** (dưới cùng phải) **1 lần**.
+4. Kiểm chứng đọc lại: `node scripts/via-verify.js --stt <StoryID> --asset <PAGE_ID> --port <CDP>` → dòng đầu là bài hôm nay, đúng thời lượng/ngày giờ → chụp ảnh.
 5. Trả JSON kết quả; **không tự ghi Sheet**.
 
 ## Định dạng trả về
