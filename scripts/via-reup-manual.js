@@ -12,6 +12,7 @@ const ASSET = String(arg('asset', ''));
 const PUBLISH = process.argv.includes('--publish');
 const HEAD_SEC = Number(arg('headsec', 0.7));
 const TAIL_SEC = Number(arg('tailsec', 1.4));
+const SRCDUR = Number(arg('srcdur', 0));
 const OUT = path.join(__dirname, '..', 'data', 'via');
 
 const CAP_FILE = path.join(OUT, 'cap-' + STT + '.txt');
@@ -558,6 +559,16 @@ function focusByPort(port) {
       floorNote = 'SAN 15s: clip tu ban moi nhat chi ~' + estOut(newest.dur) + 's -> quay ve VIDEO GOC' + (orig.dur > 22 ? ' (gioi han: >22s)' : '');
       target = orig;
       why = 'SAN 15s (ban moi nhat ' + newest.dur + 's chi ra ~' + estOut(newest.dur) + 's) -> dung VIDEO GOC ' + orig.dur + 's';
+    }
+
+    // Override nguồn theo --srcdur (fallback khi nguồn mặc định bị Meta "nuốt" đăng nhiều lần)
+    if (SRCDUR > 0) {
+      const pick = before.find((r) => r.dur === SRCDUR);
+
+      if (!pick) { console.log('KHONG co video dur=' + SRCDUR + ' trong danh sach -> bo qua'); await stop(4); }
+
+      target = pick;
+      why = 'OVERRIDE --srcdur=' + SRCDUR + ' (bo qua quy tac nguon mac dinh)';
     }
 
     if (!target) { console.log('KHONG co video phu hop -> bo qua page'); await stop(4); }

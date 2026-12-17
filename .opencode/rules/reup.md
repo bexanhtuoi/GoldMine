@@ -51,6 +51,7 @@ SÀN thấp nhất 15s chỉ cho video gốc ngắn; gốc cũng < 15s → bỏ 
 - Script: kéo 2 núm về 2 mép `selEl.parentElement`; nếu sau 3 lượt vẫn lệch >2px → **DỪNG** (`RESET_NOT_EXACT`); đạt thì `span = duration` gốc (KHÔNG dùng thang cửa sổ gợi ý).
 - Nếu sau 3 lượt kéo mà 2 núm vẫn lệch >2px so với 2 mép thanh → **DỪNG** (`RESET_NOT_EXACT`), không đăng.
 - Cắt: `headPx = 0.7 * pps`, `tailPx = 1.4 * pps` với `pps = trackW / duration` (`--headsec`, `--tailsec` đổi được). Kiểm `outSec ∈ [duration−3,2; duration−0,8]` mới đăng.
+- `--srcdur <dur>`: override chọn đúng video nguồn theo duration hiển thị (vd 28) — fallback ngoài luồng batch khi nguồn mặc định bị "nuốt" nhiều lần; nhớ kiểm outSec theo duration của video đó.
 - `run-reup-batch.js` **mặc định** chạy `via-reup-manual.js` (thêm `--standard` mới dùng `via-reup.js` cũ). Ghi DONE chỉ PUT cột D (+H, I:J) — không đụng E/F/G (F `REQUESTED_AT` giữ nguyên; đã sửa 17/12).
 - ⚠️ **Meta thinh thoảng "nuốt" lệnh đăng**: click `Đăng thước phim` xong URL đổi sang `published_posts` nhưng **không có bài nào lên** (đã gặp page 12, 14, 17 ngày 17/12). Khi verify fail: kiểm thêm `reels` công khai của page + tab Bản nháp/Đã lên lịch; nếu chắc chắn không có bài → được phép bấm lại **1 lần** (page 12, 14 OK sau khi đăng lại; page 17 fail 3 lần → DỪNG, giữ PENDING báo anh). Không bao giờ đăng khi chưa xác nhận không có bài cũ.
 
