@@ -151,7 +151,7 @@ function vnNow() {
           note.src = Number((j.source || {}).dur || 0) || 0;
           note.note = String(trim.note || "");
         } catch (e) {}
-        await fetch(`${base}/values/${encodeURIComponent("Queue!D" + q.rowNum + ":G" + q.rowNum)}?valueInputOption=RAW`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [["DONE", 0, "", ""]] }) });
+        await fetch(`${base}/values/${encodeURIComponent("Queue!D" + q.rowNum)}?valueInputOption=RAW`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [["DONE"]] }) });
         await fetch(`${base}/values/${encodeURIComponent("Queue!H" + q.rowNum)}?valueInputOption=USER_ENTERED`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [[vnNow()]] }) });
         await fetch(`${base}/values/${encodeURIComponent("Queue!I" + q.rowNum + ":J" + q.rowNum)}?valueInputOption=RAW`, { method: "PUT", headers: auth, body: JSON.stringify({ values: [["", JSON.stringify(note)]] }) });
       } else if (!ok) {

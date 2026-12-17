@@ -47,10 +47,12 @@ SÀN thấp nhất 15s chỉ cho video gốc ngắn; gốc cũng < 15s → bỏ 
 ### 2b. Cắt tay đúng cách (đã kiểm chứng UI 16/12/2026 — script `via-reup-manual.js`)
 
 - "Thời lượng gợi ý tự động" chỉ là **preset gợi ý**, KHÔNG khoá: kéo 2 núm ra 2 mép thanh thời gian thì khung chọn giãn hết video gốc (bước Layout hiện "Reels · 29 seconds" cho video 30.08s).
-- ⚠️ **Bẫy DOM**: khi có gợi ý, khung chứa 2 núm (div cha gần nhất có 2 `cursor: col-resize`) chỉ rộng bằng **cửa sổ gợi ý** (vd 395px), nằm trong **thanh thời gian thật** (vd 485px). Script phải **leo lên ô cha rộng hơn ≥20px (~<200px)** (`trackFull = true`) rồi kéo 2 núm về 2 mép thanh thật → `span = duration` gốc (KHÔNG dùng thang cửa sổ gợi ý).
-- Nếu không giãn được về thanh thật (`trackFull=false`) mà khung bị thu (đọc nhãn "Thời lượng gợi ý" hoặc `px/s < 14.5`) → **DỪNG** (`WINDOW_UNKNOWN`), không đăng.
+- ⚠️ **Bẫy DOM (chốt 17/12/2026 — bản 16/12 sai)**: khung chứa 2 núm (`selEl`) KHÔNG phải thanh thời gian; **thanh thật = `selEl.parentElement`** (cha trực tiếp, luôn 485px cho video 30.08s; khung chọn có thể 395px khi gợi ý 23s, hoặc 498px khi gợi ý 29.4s do 2 núm tràn). Đừng leo thêm cấp (517px chỉ là wrapper → `RESET_NOT_EXACT`).
+- Script: kéo 2 núm về 2 mép `selEl.parentElement`; nếu sau 3 lượt vẫn lệch >2px → **DỪNG** (`RESET_NOT_EXACT`); đạt thì `span = duration` gốc (KHÔNG dùng thang cửa sổ gợi ý).
+- Nếu sau 3 lượt kéo mà 2 núm vẫn lệch >2px so với 2 mép thanh → **DỪNG** (`RESET_NOT_EXACT`), không đăng.
 - Cắt: `headPx = 0.7 * pps`, `tailPx = 1.4 * pps` với `pps = trackW / duration` (`--headsec`, `--tailsec` đổi được). Kiểm `outSec ∈ [duration−3,2; duration−0,8]` mới đăng.
-- `run-reup-batch.js` **mặc định** chạy `via-reup-manual.js` (thêm `--standard` mới dùng `via-reup.js` cũ).
+- `run-reup-batch.js` **mặc định** chạy `via-reup-manual.js` (thêm `--standard` mới dùng `via-reup.js` cũ). Ghi DONE chỉ PUT cột D (+H, I:J) — không đụng E/F/G (F `REQUESTED_AT` giữ nguyên; đã sửa 17/12).
+- ⚠️ **Meta thinh thoảng "nuốt" lệnh đăng**: click `Đăng thước phim` xong URL đổi sang `published_posts` nhưng **không có bài nào lên** (đã gặp page 12, 14, 17 ngày 17/12). Khi verify fail: kiểm thêm `reels` công khai của page + tab Bản nháp/Đã lên lịch; nếu chắc chắn không có bài → được phép bấm lại **1 lần** (page 12, 14 OK sau khi đăng lại; page 17 fail 3 lần → DỪNG, giữ PENDING báo anh). Không bao giờ đăng khi chưa xác nhận không có bài cũ.
 
 ## 3. Caption để đăng reup
 

@@ -265,25 +265,14 @@ const TRIM = (skipDrop, manualLong) => `(async () => {
 
   if (!selEl) return JSON.stringify({ err: 'NO_TRACK' });
 
-  // Khi Meta thu khung theo "Thời lượng gợi ý tự động" (vd gợi ý 23s cho video 30s) thì khung chứa 2 núm
-  // chỉ rộng bằng cửa sổ gợi ý (vd 395px) nằm trong thanh thời gian thật (vd 485px).
-  // Phải leo lên ô cha rộng hơn hẳn (≥20px, <200px) để lấy thanh đầy đủ → kéo 2 núm ra hết thanh = về video gốc.
-  let trackEl = selEl;
+  // Thanh thời gian THẬT = cha trực tiếp của khung chọn. (Kiểm chứng 17/12 cả 2 kiểu:
+  // gợi ý 23s → khung chọn 395px, cha 485px; gợi ý 29.4s → khung chọn 498px (2 núm tràn nhẹ), cha vẫn 485px = track 30.08s.
+  // Ô cha nữa (517px) chỉ là wrapper của panel → KHÔNG leo quá 1 cấp.)
+  const trackEl = selEl.parentElement;
 
-  let probeEl = selEl;
-
-  for (let i = 0; i < 5 && probeEl && probeEl.parentElement; i++) {
-    const p = probeEl.parentElement;
-    const w0 = selEl.getBoundingClientRect().width;
-    const w1 = p.getBoundingClientRect().width;
-    if (w1 > w0 + 20 && w1 < w0 + 200) { trackEl = p; break; }
-    if (w1 > w0 + 200) break;
-    probeEl = p;
-  }
+  if (!trackEl) return JSON.stringify({ err: 'NO_TRACK' });
 
   const tr = trackEl.getBoundingClientRect();
-
-  const trackFull = trackEl !== selEl;
 
   const drag = async (el, dx) => {
     const r = el.getBoundingClientRect();
@@ -353,14 +342,9 @@ const TRIM = (skipDrop, manualLong) => `(async () => {
   const sm = dlgTxt.match(/(?:thoi luong goi y|automatique|automatic)[^0-9]{0,20}([0-9]+(?:[.,][0-9]+)?)/);
   const windowSec = sm ? Number(sm[1].replace(',', '.')) : 0;
   const wasZoomed = windowSec > 0 && windowSec < duration - 0.5;
-  const pxPerSec = reset.trackW / duration;
 
-  // Khung chọn vẫn bị thu theo gợi ý mà không tìm/kéo giãn được về thanh đầy đủ → DỪNG (không đoán, không đăng bản ngắn)
-  if (!trackFull && (wasZoomed || pxPerSec < 14.5)) {
-    return JSON.stringify({ err: 'WINDOW_UNKNOWN', duration: Math.round(duration * 100) / 100, trackW: Math.round(reset.trackW), pxPerSec: Math.round(pxPerSec * 100) / 100, windowSec, trackFull, note: 'khung chon bi thu theo goi y nhung khong tim duoc thanh thoi gian day du -> DUNG, khong dang' });
-  }
-
-  // Bước reset ở trên đã kéo 2 núm về hết thanh thật (trackEl) → thang thời gian là duration gốc
+  // Bước reset ở trên đã kéo 2 núm về hết thanh thật (cha của khung chọn) → thang thời gian là duration gốc.
+  // (Nếu kéo không tới 2 mép thanh thì đã bị chặn ở RESET_NOT_EXACT phía trên rồi.)
   const span = duration;
   const pps = reset.trackW / span;
 
@@ -369,7 +353,6 @@ const TRIM = (skipDrop, manualLong) => `(async () => {
     duration: Math.round(duration * 100) / 100,
     windowSec: Math.round((windowSec || duration) * 100) / 100,
     zoomed: wasZoomed,
-    trackFull,
     pickedDur,
     trackW: Math.round(reset.trackW),
     headPx, tailPx,

@@ -168,10 +168,54 @@
 - Top: **Reel 82 page 34 = 4.600** (sát ngưỡng vàng 5.000!) · Reel 31 page 1 = 2.700 · Reel 29 page 19 = 1.800 · Reel 86 page 38 = **1.400** · Reel 87 page 39 = **1.000** · Reel 50 page 1 = 824 · Reel 96 page 48 = 775 · Reel 78 page 30 = 699 · Reel 92 page 44 = 562 · Reel 57 page 4 = 521.
 - ⚠️ Lưu ý: Story 34 `K LINK` đang trống (Story chỉ 1, 2, 8, 19 có LINK) — khi Reel 82 vượt 5.000, trigger 5' sẽ xếp job `STORY` (tạo ảnh + truyện) chứ chưa có job `LINK`; theo dõi lượt sau.
 
+### 23:33/16/12 — Lượt automation 2 giờ: **REEL VÀNG ĐẦU TIÊN** (Reel 82 page 34 = 13.000 view)
+- 48 page ACTIVE → 5 subagent → **96 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-16 23:35:00"` (1 lần, 5 file) → append `Stats` ID 1117–1212 (dòng 1118–1213), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, reel `1185994180625556`) = 13.000 view → 🟡** (lượt trước 4.600; subagent verify lúc 23:36 thấy UI hiện `14K`). Top: Reel 31 page 1 = 2.700 · Reel 87 page 39 = **1.900** · Reel 29 page 19 = 1.800 · Reel 86 page 38 = **1.500** · Reel 50 = 856 · Reel 96 = 788 · Reel 78 = 704 · Reel 92 = 565 · Reel 57 = 557.
+- **Trigger 5' tự chạy**: Queue **#73 STORY 34** PENDING→DONE lúc 23:39:22→23:40:17 (tạo ảnh bìa + truyện 5 phần → ghi `Story 34 K LINK` = `.../my-six-year-old-niece-screamed-that-my-bride-had-locked-her-mother-away-then-she-handed-me-the-key`, `L COMMENT` đã có) → **#74 LINK 82 PENDING** (REF_ID 82, 16/12) → đã **spawn subagent `gan-link`** (via Chiêm Quốc Trường = MateLogin `3. Chiêm Quốc Trường`, profile `b3f136ec…`, đang stopped → launch qua `matelogin-mcp`, cdp 54117).
+- **GẮN LINK XONG (23:46)**: subagent chuyển page Kortney Dale → kiểm tra chưa có comment (trang "Chưa có bình luận nào") → comment 309 ký tự đúng nguyên văn `Story 34 COMMENT` dưới tên **Kortney Dale** (1 phút · Tác giả, có preview card FAMILYECHOES.HADU.IO.VN) → F5 vẫn thấy, reel 1 bình luận → ảnh `tempt/link-shot-1185994180625556(.png/‑verify.png)` (đã xem); **main kiểm chứng độc lập** trên Chrome 9333 (via Huy Hoàng — khác via đã comment): mở reel → "Bình luận, 1 bình luận" → text có `NEXT PART 2` + `familyechoes.hadu.io.vn` + Kortney Dale → OK → ghi `Reel!E83=TRUE` (Reel 82 → STATUS ✅), `Queue!D2=DONE` + `H2=2026-12-16 23:48:57` (USER_ENTERED), đọc lại xác nhận; trigger 5' sẽ gửi Telegram "✅ Đã gắn link". Đã `stop_profile` sau khi xong.
+
+### 01:33/17/12 — Lượt automation 2 giờ (đầu ngày 17/12)
+- 48 page ACTIVE → 5 subagent → **96 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 01:35:00"` (1 lần, 5 file) → append `Stats` ID 1213–1308 (dòng 1214–1309), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, đã gắn link ✅) = 67.000 view** (23:35 là 13.000 → **lên 5x trong 2 giờ**; subagent chụp ảnh xác nhận UI hiện `67K`). Top khác: Reel 31 page 1 = 2.700 · **Reel 87 page 39 = 2.600** (từ 1.900) · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500 · Reel 50 = 863 · Reel 96 = 807 · Reel 78 = 707.
+- Không còn reel 🟡 (Reel 82 đã ✅) → **không có job LINK/STORY PENDING** → không gắn link. Queue có 48 job `REUP` PENDING (daily reup 17/12, trigger xếp 00:04 — luồng reup, ngoài lượt này).
+
+### 03:33/17/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **96 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 03:35:00"` (1 lần, 5 file) → append `Stats` ID 1309–1404 (dòng 1310–1405), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 124.000 view** (01:35 là 67.000 → gần gấp đôi nữa). Top khác: **Reel 87 page 39 = 3.000** (từ 2.600) · Reel 31 page 1 = 2.700 · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500 · Reel 50 = 888 · Reel 96 = 817 · Reel 78 = 707.
+- Không có reel 🟡 → **không có job LINK/STORY PENDING** → không gắn link. Queue vẫn 48 job `REUP` PENDING (daily reup 17/12 — luồng reup, ngoài lượt này).
+
+### 05:33/17/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **96 reel**, 0 reel mới (reel `1057503837381663` page 1 đã có sẵn ID 2, không phải mới), 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 05:35:00"` (1 lần, 5 file) → append `Stats` ID 1405–1500 (dòng 1406–1501), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 163.000 view** (03:35: 124.000, +39k). Top khác: **Reel 87 page 39 = 3.300** (từ 3.000) · Reel 31 page 1 = 2.700 · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500 · Reel 50 = 902 · Reel 96 = 830 · Reel 78 = 708.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue vẫn 48 REUP PENDING (17/12 — luồng reup, ngoài lượt này).
+
+### 07:33/17/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **96 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 07:35:00"` (1 lần, 5 file) → append `Stats` ID 1501–1596 (dòng 1502–1597), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 307.000 view** (05:35: 163.000 → +144k/2h). Top khác: **Reel 87 page 39 = 3.500** (từ 3.300 — chưa vượt 5.000) · Reel 31 page 1 = 2.700 · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500 · Reel 50 = 903 · Reel 96 = 831 · Reel 78 = 708. (Page 24 lên 637 từ 462.)
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue vẫn 48 REUP PENDING (17/12 — luồng reup, ngoài lượt này).
+
+### 09:33/17/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **96 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 09:35:00"` (1 lần, 5 file) → append `Stats` ID 1597–1692 (dòng 1598–1693), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 328.000 view** (07:35: 307.000, +21k). Top khác: **Reel 87 page 39 = 3.600** (từ 3.500 — chưa vượt 5.000) · Reel 31 page 1 = 2.700 · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500 · **Reel 72 page 24 = 1.000** (từ 637) · Reel 50 = 903 · Reel 96 = 831.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue vẫn 48 REUP PENDING (17/12 — luồng reup, ngoài lượt này).
+
+### 11:33/17/12 — Lượt automation 2 giờ (nhiều reel mới từ reup 17/12)
+- 48 page ACTIVE → 5 subagent → **132 reel**, **36 reel mới** (#98–133: reel reup 17/12, view 0–83 — pages 1–9, 11–13, 15–16, 19–21…40), 0 page lỗi. Page 9 có reel mới xuất hiện giữa lúc đo → subagent chạy lại riêng `tempt/measure-1-10-page9.json` (5 reel) → gộp file khi ghi. `scripts/apply-measure.js --ts "2026-12-17 11:35:00"` (1 lần, 6 file) → thêm Reel ID 98–133 (kèm công thức), append `Stats` ID 1693–1824 (dòng 1694–1825), đọc lại khớp, DATE_TIME canh phải. Reel rows = 133.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 334.000 view** (09:35: 328.000, +6k — đang chậm lại). Top khác: **Reel 87 page 39 = 3.600** (đứng yên — chưa vượt 5.000) · Reel 31 page 1 = 2.700 · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500 · Reel 72 page 24 = 1.100 · Reel 50 = 903 · Reel 96 = 831.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue còn 13 REUP PENDING (reup 17/12 đang chạy — luồng reup, ngoài lượt này; trước lượt là 15).
+
+### 12:00–12:30/17/12 — Reup hằng ngày 48 page (manual) — 47/48 DONE, page 17 lỗi "Meta nuốt lệnh đăng"
+- **Chuẩn bị**: 48 page ACTIVE → 48 job REUP PENDING (ID 75–122, trigger 00:04:19); `make-reup-captions.js` 48/48 sạch (hook=true, bad2=0); launch 3 profile MateLogin: Hoàn Vi Đái **54374**, Võ Thanh Yến **60353**, Chiêm Quốc Trường **55109**; Chrome Huy Hoàng **9333**.
+- **Chạy 4 lô + bù** (≤5 subagent): 1–10 (9333), 11–17/19/20 (54374), 21–30 (60353), 31–40 (55109), bù 1–10+41–49 (9333), retry 23/29 & 12/14/17.
+- **Lỗi 1 — track sai (đã sửa)**: bản 16/12 leo lên ô cha rộng hơn ≥20px → trúng wrapper 517px → `RESET_NOT_EXACT` (page 1,3,9,14,17,23,29) hoặc `WINDOW_UNKNOWN` (page 2,5,10 do gợi ý 29.4s: selEl 498px mà cha 485px chênh <20px). **Sửa 17/12: `trackEl = selEl.parentElement`** (cha trực tiếp luôn 485px = track 30.08s; đã dựng lại DOM xác nhận cả kiểu gợi ý 23s lẫn 29.4s). Dry-test page 1,2: `trackW 473 · outSec 27.99/27.98 · zoomed=true`. Xong, các page fail chạy bù đều OK.
+- **Lỗi 2 — Meta thỉnh thoảng "nuốt" lệnh đăng**: click `Đăng thước phim` → URL đổi sang `published_posts` nhưng danh sách không có bài (page 12 lần 1 11:02; page 14 lần 1 11:35; page 17 cả 3 lần 11:40/11:52/12:09). Đã kiểm chứng không có bài bằng 3 nguồn: Business Suite "Đã đăng", public reels (`measure-reels` vẫn đúng 3 reel cũ), các tab Bản nháp/Đã lên lịch/Sắp hết hạn. 12 & 14 đăng lại 1 lần → OK. **Page 17: 3 lần fail → DỪNG, giữ PENDING #91, không đăng lần 4 — chờ anh quyết.**
+- **Kết quả (main tự verify `data/via/verify-<id>.json`)**: 47 page có **đúng 1 dòng 17 Tháng 12** (0:27–0:28; page 3/16/45: 0:25/0:18/0:25), 0 dòng trùng; Queue: 47 DONE + 1 PENDING (#91 page 17); job 16/12/15/12 & POST/STORY/LINK nguyên vẹn.
+- **Fix phụ**: (a) `run-reup-batch.js` ghi DONE trước đây PUT D:G → xoá cột F `REQUESTED_AT`; đã sửa chỉ PUT D (+H, I:J) và khôi phục F=`2026-12-17 00:04:19` cho 48 job 17/12; (b) lô bù 9333 run1 chết `LOI: fetch failed` khi PUT Queue page 9 → bài page 9 đã đăng 11:35:28 + verify OK nhưng job #83 còn PENDING; đã tự ghi #83 DONE 11:38:10 + NOTE sec 28.02; (c) cập nhật rules/reup.md 2b, skills/reup-video, agents/reup, LESSON.
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: đã chuyển `PAUSED` (15/12 tối) — page chưa có bài viết/reel nào; Queue #22 REUP vẫn PENDING.
-- **Reup**: 16/12 19/19 page có bài nhưng 8 page ngắn chuẩn (4,6,7,11,12,13,15,20) — chờ anh quyết giữ/xoá; script đã sửa: cắt tay kéo 2 núm về hết thanh gốc + cắt 0.7s/1.4s (dry-test page 12: outSec 27.97, `--standard` cho bản cũ).
+- **Reup 17/12**: 47/48 page DONE (verify đủ 1 bài 17/12/page); **page 17** PENDING (#91) — 3 lần bấm Đăng (11:40, 11:52, 12:09) không tạo ra bài (Meta nuốt lệnh đăng; đã kiểm Business Suite + reels công khai + Bản nháp/lên lịch); chờ anh quyết (thử lại sau / đổi nguồn / bỏ). Script đã sửa track = cha trực tiếp (`via-reup-manual.js`) + không xoá cột F (`run-reup-batch.js`).
 - **Skill `tim-story`**: scripts còn phụ thuộc bridge/sheet-bg của MMO — cần adapt sang HOANGSHEET + CDP 9333.
 - Chưa test luồng trigger tạo job LINK thật (hiện chưa có reel nào > 5.000 view).
 - **Đăng bài mới (job `POST`)**: **xong 29/29 page 21–49** (16/12; Queue #44–#72 DONE; Page 21–49 ACTIVE, page 50 `Lucila Cordelia` vẫn `PAUSED` — chưa có story/video); Story 21–49 `DOC_CHECK` chờ trigger 1h điền; **đã gỡ 29 job REUP PENDING** (page 21–49) theo luật mới: hôm nay post thì không reup nữa.
