@@ -16,6 +16,8 @@ const CONFIG_NOTES = {
   CMS_RELAY_KEY: 'Khoá X-Relay-Key của Worker',
   STORY_BATCH_PER_RUN: 'Số truyện tối đa mỗi lượt trigger 5 phút',
   TIME_BUDGET_SECONDS: 'Dừng lượt chạy sau bao nhiêu giây',
+  CLEANUP_KEEP_DAYS_QUEUE: 'Dọn Queue: giữ các dòng trong bao nhiêu ngày (PENDING/RUNNING luôn giữ)',
+  CLEANUP_KEEP_DAYS_STATS: 'Dọn Stats: giữ các dòng đo trong bao nhiêu ngày (mặc định 5)',
   DASHBOARD_URL: 'Link Dashboard tĩnh gửi kèm báo cáo 07:00',
   TELEGRAM_ENABLED: 'true = gửi thông báo Telegram'
 };

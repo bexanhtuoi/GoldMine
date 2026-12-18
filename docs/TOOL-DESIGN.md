@@ -278,6 +278,6 @@ Cập nhật là đường duy nhất cần dùng khi thêm/sửa/xoá cột ho�
 |---|---|---|
 | Log | 3 ngày | xoá dòng cũ hơn 3 ngày |
 | Queue | 3 ngày | luôn giữ PENDING/RUNNING, còn lại xoá theo FINISHED_AT |
-| Stats | 30 ngày | xoá theo STATIS_AT |
+| Stats | 5 ngày | xoá theo STATIS_AT |
 
 Trigger unCleanupTrigger chạy 03:00; dọn bằng cách lọc rồi ghi lại 1 lần (1 lần đọc + 1 lần ghi).

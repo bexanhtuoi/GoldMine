@@ -41,7 +41,7 @@ MMO-v2/
 │       ├── StoryService.gs      # storyById · commentTextFor
 │       ├── QueueService.gs      # hàng đợi: enqueueJob · saveQueueRows (tìm dòng theo ID) · jobProcessQueue chỉ chạy STORY
 │       ├── JobStory.gs          # JOB=STORY: ảnh + truyện CMS + ghi Story!LINK + Telegram
-│       ├── JobCleanup.gs        # dọn Queue 3 ngày · Stats 30 ngày
+│       ├── JobCleanup.gs        # dọn Queue 3 ngày · Stats 5 ngày (CLEANUP_KEEP_DAYS_* trong Config)
 │       ├── DocCheck.gs          # kiểm tra FULL_STORY_LINK: đủ 5 chương + số từ mỗi chương → Story.DOC_CHECK (F); trigger 1 giờ
 │       ├── Setup.gs             # seed tab + key ENV + seed Config
 │       ├── MenuSetup.gs         # Khởi tạo / Cập nhật Sheet
@@ -77,9 +77,9 @@ ID: `1kzmjMfG8X4hHpPOyRUAJbzt1xzdq3mKYyYsmI8Ikg-U`
 | `Stats` | ID · PAGE_ID · REEL_ID · VIEW · STATIS_AT | `REEL_ID` = id reel FB (TEXT); agent ghi mỗi lần đo |
 | `Queue` | ID · JOB · REF_ID · STATUS · ATTEMPTS · REQUESTED_AT · STARTED_AT · FINISHED_AT · ERROR | **JOB**: `STORY` (REF_ID = Story ID; trigger tạo ảnh+truyện) · `LINK` (REF_ID = Reel.ID; trigger xếp khi reel vàng; agent gắn link → `DONE` → trigger báo Telegram) · `REUP` (REF_ID = Page.ID; agent reup UI → `DONE` → trigger báo Telegram) · **`POST`** (REF_ID = Page.ID; agent đăng video mới UI → `DONE` + `NOTE {stt, link, note}` → trigger báo Telegram `📝 Đã đăng bài xong`) · `CLEAN` / `REPORT` (trigger chạy dọn dữ liệu / báo cáo 07:00 khi PENDING — cũng có trigger riêng 03:00/07:00) · ID lớn (mới nhất) luôn ở trên |
 
-Công thức trong `Reel` (đã cài sẵn, `tempt/v3-set-reel-formulas.js` đặt lại):
-- `D2` (VIEW): `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$10000=REGEXEXTRACT($C2;"/reel/([0-9]+)"));Stats!$D$2:$D$10000));"")`
-- `F2` (LAST_STATIS_AT): tương tự nhưng `Stats!$E$2:$E$10000` (`STATIS_AT` = cột E)
+Công thức trong `Reel` (đã cài sẵn, `tempt/v3-set-reel-formulas.js` đặt lại — 18/12 nâng range lên 100.000 dòng):
+- `D2` (VIEW): `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$100000=REGEXEXTRACT($C2;"/reel/([0-9]+)"));Stats!$D$2:$D$100000));"")`
+- `F2` (LAST_STATIS_AT): tương tự nhưng `Stats!$E$2:$E$100000` (`STATIS_AT` = cột E)
 - `G2` (STATUS): `=IF($E2=TRUE;"✅";IF(N($D2)>5000;"🟡";""))`
 
 **Format**: chuẩn nằm ở `SheetSchema.gs` + `SheetLayout.gs` (header, width, banding, validation, CF, số). Đã áp lại toàn bộ ngày 15/12 (`resetLayoutAll()`); muốn sửa format = sửa `SheetSchema` + bump `LAYOUT_VERSION` → push → chạy `resetLayoutAll()` (không dùng MCP sheets sửa format).

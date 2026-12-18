@@ -50,7 +50,7 @@ Chi tiết DOM + snippet: `skills/thong-ke-ui/SKILL.md`. Nguyên tắc kiểm ch
 
 - **Chỉ đo tối đa 5 reel mới nhất** mỗi page — **KHÔNG cuộn xuống lấy reel cũ**. Reel cũ để nguyên trong tab `Reel`, không đo lại (giữ số cuối; `LAST_STATIS_AT` là lần cuối đo được), không xoá dòng.
 - **Tab `Reel`**: 1 reel = 1 dòng; reel mới (chưa có trong tab Reel) → thêm dòng cuối bảng (`ID` = max+1, `PAGE_ID` nội bộ, `LINK` = `https://www.facebook.com/reel/<fbId>`, `LINKED` = FALSE, công thức D/F/G). Reel cũ giữ nguyên dòng — `VIEW`/`LAST_STATIS_AT`/`STATUS` tự cập nhật khi có dòng `Stats` mới cho nó.
-- **Tab `Stats`**: mỗi lần đo 1 reel = 1 dòng append cuối, giữ 30 ngày (JobCleanup). Mỗi lượt 5 reel × 20 page × 2 lượt/ngày ≈ 200 dòng/ngày ≈ 6.000 dòng/30 ngày (vẫn trong giới hạn 10.000 dòng của công thức `Reel`).
+- **Tab `Stats`**: mỗi lần đo 1 reel = 1 dòng append cuối, giữ **5 ngày** (JobCleanup — config `CLEANUP_KEEP_DAYS_STATS`; anh chốt 18/12/2026). Công thức `Reel` quét `Stats` tới **100.000 dòng** (`$C$2:$C$100000`, nâng 18/12/2026) nên không còn trần 10.000. Lưu ý: reel không còn dòng `Stats` trong 5 ngày sẽ trắng `VIEW`/`LAST_STATIS_AT` (bình thường với reel cũ).
 - Ghi Sheet 1 lần cho cả lượt: `node scripts/apply-measure.js --files <measure-*.json>` (`--dry` xem trước, `--skip-same` bỏ reel cũ không đổi view, `--fix-formulas` đặt lại công thức toàn bộ) — script thêm Reel mới + công thức D/F/G, append Stats (USER_ENTERED, giờ VN) rồi đọc lại kiểm chứng.
 
 ## 4. Main agent ghi Sheet (MCP `sheets`)
@@ -63,8 +63,8 @@ Chi tiết DOM + snippet: `skills/thong-ke-ui/SKILL.md`. Nguyên tắc kiểm ch
 
 ## 5. Công thức `Reel` (v3c)
 
-- `D` (VIEW): `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$10000=REGEXEXTRACT($C2;"/reel/([0-9]+)"));Stats!$D$2:$D$10000));"")`
-- `F` (LAST_STATIS_AT): tương tự với `Stats!$E$2:$E$10000` (`STATIS_AT` = cột E)
+- `D` (VIEW): `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$100000=REGEXEXTRACT($C2;"/reel/([0-9]+)"));Stats!$D$2:$D$100000));"")`
+- `F` (LAST_STATIS_AT): tương tự với `Stats!$E$2:$E$100000` (`STATIS_AT` = cột E)
 - `G` (STATUS): `=IF($E2=TRUE;"✅";IF(N($D2)>5000;"🟡";""))` — ngưỡng vàng **> 5.000 view** (đúng 5.000 là ❌).
 
 ## 6. Không được làm

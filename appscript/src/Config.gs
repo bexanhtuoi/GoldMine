@@ -29,6 +29,10 @@ const APP_CONFIG = {
   STORY_BATCH_PER_RUN: 2,
   TIME_BUDGET_SECONDS: 240,
 
+  // Dọn dữ liệu cũ (JobCleanup): số ngày giữ lại mỗi tab, dòng cũ hơn thì xoá
+  CLEANUP_KEEP_DAYS_QUEUE: 3,
+  CLEANUP_KEEP_DAYS_STATS: 5,
+
   // Dashboard tĩnh (GitHub Pages) — gửi kèm báo cáo Telegram 07:00
   DASHBOARD_URL: 'https://bexanhtuoi.github.io/GoldMine/dashboard.html',
 

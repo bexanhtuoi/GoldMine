@@ -31,8 +31,8 @@ paths:
 `Story.DOC_CHECK` (F) do trigger 1 giờ tự kiểm tra khi còn trống (hoặc ❌): `✅ 5/5 chương · C1 2.023 từ · C2 3.863 từ · … · tổng 17.231 từ` / `⚠ x/5 chương · …` / `❌ Lỗi: …`. Muốn kiểm lại → xoá ô F (hoặc menu Job → **Kiểm tra doc Story**). Không sửa tay cột này.
 
 Công thức `Reel` (mỗi dòng 2..n — script `tempt/v3-set-reel-formulas.js` đặt lại toàn bộ):
-- `D{r}`: `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$10000=REGEXEXTRACT($C{r};"/reel/([0-9]+)"));Stats!$D$2:$D$10000));"")`
-- `F{r}`: tương tự nhưng lấy `Stats!$E$2:$E$10000`
+- `D{r}`: `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$100000=REGEXEXTRACT($C{r};"/reel/([0-9]+)"));Stats!$D$2:$D$100000));"")`
+- `F{r}`: tương tự nhưng lấy `Stats!$E$2:$E$100000`
 - `G{r}`: `=IF($E{r}=TRUE;"✅";IF(N($D{r})>5000;"🟡";""))`
 
 ## 2. Việc thường làm bằng MCP sheets

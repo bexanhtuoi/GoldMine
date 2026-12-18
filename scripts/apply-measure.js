@@ -48,8 +48,8 @@ function nowVN() {
   return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
 }
 
-const VIEW_F = (r) => `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$10000=REGEXEXTRACT($C${r};"/reel/([0-9]+)"));Stats!$D$2:$D$10000));"")`;
-const LAST_F = (r) => `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$10000=REGEXEXTRACT($C${r};"/reel/([0-9]+)"));Stats!$E$2:$E$10000));"")`;
+const VIEW_F = (r) => `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$100000=REGEXEXTRACT($C${r};"/reel/([0-9]+)"));Stats!$D$2:$D$100000));"")`;
+const LAST_F = (r) => `=IFERROR(ARRAYFORMULA(LOOKUP(2;1/(Stats!$C$2:$C$100000=REGEXEXTRACT($C${r};"/reel/([0-9]+)"));Stats!$E$2:$E$100000));"")`;
 const STATUS_F = (r) => `=IF($E${r}=TRUE;"✅";IF(N($D${r})>5000;"🟡";""))`;
 
 (async () => {

@@ -20,7 +20,7 @@ Tool tự động hoá việc nuôi fanpage: **đo reel → tìm reel vàng → 
 | **Gắn link** | Reel > 5.000 view mà chưa có link → tạo ảnh bìa → tạo truyện 5 phần trên CMS → ghi link vào cột `J` → comment dưới tên page |
 | **Queue** | Mọi việc đi qua 1 hàng đợi (tab `Queue`), trigger 5 phút bốc ra chạy, lỗi tạm thời thì tự chạy lại (tối đa 3 lần) |
 | **Báo cáo** | Telegram: báo cáo từng lượt chạy + báo cáo ngày 07:00 (theo từng tab, reel đã gắn link, hạn mức đã dùng) |
-| **Dọn dữ liệu** | Tự xoá Log 3 ngày, Queue 3 ngày, Stats 30 ngày |
+| **Dọn dữ liệu** | Tự xoá Log 3 ngày, Queue 3 ngày, Stats 5 ngày |
 
 ---
 
@@ -293,7 +293,7 @@ Quy ước:
 | `Page` | page + `STORY_ID`, `PAGE_ID`, `VIA_NAME`, `STATUS` | |
 | `Story` | truyện; **chỉ tool ghi cột `LINK`, các cột khác read-only** | |
 | `Reel` | reel, `VIEW`, `LINKED`, `STATUS` (✅ đã gắn · 🟡 vàng chưa gắn) | khoá chống trùng là `LINK` |
-| `Stats` | lịch sử đo, `REEL_ID` = id Facebook của reel | giữ 30 ngày |
+| `Stats` | lịch sử đo, `REEL_ID` = id Facebook của reel | giữ 5 ngày |
 | `Queue` | 1 dòng = 1 việc, **mới nhất ở trên** | giữ 3 ngày |
 | `Log` | nhật ký, **mới nhất ở trên** | giữ 3 ngày |
 

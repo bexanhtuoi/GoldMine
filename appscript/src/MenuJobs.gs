@@ -105,7 +105,7 @@ function runQueueTrigger() {
   });
 }
 
-/** Trigger-safe: dọn dữ liệu cũ hằng ngày (Queue 3 ngày, Stats 30 ngày) */
+/** Trigger-safe: dọn dữ liệu cũ hằng ngày (Queue 3 ngày, Stats 5 ngày) */
 function runCleanupTrigger() {
   withScriptLock(function () {
     try {
