@@ -63,6 +63,7 @@ SÀN thấp nhất 15s chỉ cho video gốc ngắn; gốc cũng < 15s → bỏ 
   4. Kiểm chứng: mở lại "Chỉnh sửa thước phim" → switch `aria-checked=true` ✓.
   (UI 2 kiểu chip "Nhãn AI đang tắt": nếu gặp → mở chip → bật nhãn AI → Tiếp → lưu.)
 - Kiểm chứng: thấy "Nhãn AI đang bật" / toggle on. Gặp UI lạ/không có nút nhãn → chụp ảnh, dừng, báo.
+- **Thông báo Telegram (anh chốt 18/12/2026 — áp dụng từ 19/12)**: **gộp 1 list theo thứ tự ID giảm dần (Queue từ trên xuống dưới)**, KHÔNG xé lẻ theo từng đợt. Quy trình: subagent chỉ ghi NOTE / trả số liệu (KHÔNG tự đánh DONE Queue); **main đánh DONE toàn bộ vào cuối lượt** (tất cả subagent xong) → trigger gửi 1 tin `🎬 Đã reup xong N page` liệt kê theo ID từ trên xuống. Code: `notifyDoneLinkJobs` sort `fresh` theo ID giảm dần + `Notify.telegramListChunks(title, items)` (chia tin < 3.400 ký tự nếu dài).
 - **Hôm nay 18/12/2026 (một lần duy nhất)**: gắn cho **5 reel gần nhất mỗi page** (bù các hôm trước chưa gắn). **Từ 19/12**: chỉ gắn reel vừa đăng trong ngày.
 - `--srcdur <dur>`: override chọn đúng video nguồn theo duration hiển thị (vd 28) — fallback ngoài luồng batch khi nguồn mặc định bị "nuốt" nhiều lần; nhớ kiểm outSec theo duration của video đó.
 - `run-reup-batch.js` **mặc định** chạy `via-reup-manual.js` (thêm `--standard` mới dùng `via-reup.js` cũ). Ghi DONE chỉ PUT cột D (+H, I:J) — không đụng E/F/G (F `REQUESTED_AT` giữ nguyên; đã sửa 17/12).

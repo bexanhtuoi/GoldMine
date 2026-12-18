@@ -464,6 +464,8 @@ function notifyDoneLinkJobs() {
   const notified = notifiedLinkIds();
   const fresh = done.filter(function (row) { return notified.indexOf(row.id) < 0; });
   if (!fresh.length) return 0;
+  // Thứ tự theo ID từ trên xuống dưới (Queue xếp ID giảm dần) — anh chốt 18/12/2026
+  fresh.sort(function (a, b) { return (Number(b.id) || 0) - (Number(a.id) || 0); });
 
   const pages = pageBriefMap();
   const stories = storyLinkMap();
@@ -494,23 +496,24 @@ function notifyDoneLinkJobs() {
   }
 
   if (reupRows.length) {
-    let html = '🎬 <b>Đã reup xong ' + reupRows.length + ' page</b>';
+    const items = [];
 
     reupRows.forEach(function (row, index) {
       const page = pages[row.refId];
       const info = parseNoteInfo(row.note);
       const bits = [];
+      let item = '\n\n<b>' + (index + 1) + '.</b> <b>' + escapeHtml(page ? page.name : ('Page #' + row.refId)) + '</b>' + (page ? ' <code>#' + escapeHtml(row.refId) + '</code>' : '');
 
       if (info.sec) bits.push('⏱ ' + secText(info.sec));
       if (info.src) bits.push('📥 nguồn ' + secText(info.src));
+      if (bits.length) item += '\n' + bits.join(' · ');
+      if (info.link) item += '\n🔗 <a href="' + escapeHtml(info.link) + '">Mở bài</a>';
+      if (info.note) item += '\n📝 ' + escapeHtml(String(info.note));
 
-      html += '\n\n<b>' + (index + 1) + '.</b> <b>' + escapeHtml(page ? page.name : ('Page #' + row.refId)) + '</b>' + (page ? ' <code>#' + escapeHtml(row.refId) + '</code>' : '');
-      if (bits.length) html += '\n' + bits.join(' · ');
-      if (info.link) html += '\n🔗 <a href="' + escapeHtml(info.link) + '">Mở bài</a>';
-      if (info.note) html += '\n📝 ' + escapeHtml(String(info.note));
+      items.push(item);
     });
 
-    telegram(html);
+    telegramListChunks('🎬 <b>Đã reup xong ' + reupRows.length + ' page</b>', items);
   }
 
   if (postRows.length) {

@@ -52,6 +52,34 @@ function sendTelegram(botToken, chatId, text, parseMode) {
   }
 }
 
+/**
+ * Gửi danh sách mục (đã là HTML) dạng 1 list: tự chia tin (< 3.400 ký tự/tin), giữ thứ tự.
+ * Dùng cho thông báo nhiều page (reup/post/link) — anh chốt 18/12/2026: gộp 1 list theo ID thay vì xé lẻ.
+ */
+function telegramListChunks(title, items) {
+  const chunks = [];
+  let cur = '';
+  let size = 0;
+
+  (items || []).forEach(function (piece) {
+    const text = String(piece || '');
+    if (cur && size + text.length > 3400) { chunks.push(cur); cur = ''; size = 0; }
+    cur += text;
+    size += text.length;
+  });
+
+  if (cur) chunks.push(cur);
+
+  const total = chunks.length;
+
+  chunks.forEach(function (chunk, index) {
+    const head = index === 0 ? title : (title + ' (tiếp ' + (index + 1) + '/' + total + ')');
+    telegram(head + chunk);
+  });
+
+  return total;
+}
+
 /** Gộp nhiều dòng thành 1 tin gọn */
 function telegramLines(title, lines) {
   const body = lines.filter(Boolean).join('\n');

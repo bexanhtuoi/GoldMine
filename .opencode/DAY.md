@@ -302,6 +302,12 @@
 - Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: **34 REUP PENDING** (daily reup 18/12 đang chạy — 13:33 là 48, đã DONE thêm 14 job trong giờ), LINK #74 DONE + STORY #73 DONE. `Stats` hiện **3.982 dòng** (trần 10.000 của công thức `Reel` → còn ~2–3 ngày).
 - ⚠️ Lúc dọn `tempt/` lỡ tay xoá `verify-25-run3-fail.json` của luồng reup (file tạm verify, không phải dữ liệu Sheet).
 
+### 17:33/18/12 — Lượt automation 2 giờ (reup 18/12 đã phủ gần hết page)
+- 48 page ACTIVE → 5 subagent → **180 reel**, **26 reel mới** (#165–190: page 10, 16, 20, 24–31, 33–40, 43–49 — reel reup 18/12, view 0–288), 0 page lỗi, không page nào rỗng (lần này cổng 9333 chạy êm, 5 file chính đủ). `scripts/apply-measure.js --files tempt/measure-*.json --ts "2026-12-18 17:35:00"` (1 lần) → thêm `Reel` **#165–190** (dòng 166–191, kèm công thức D/F/G), append `Stats` **ID 3982–4161** (dòng 3983–4162), đọc lại khớp 180/180, DATE_TIME canh phải. Reel rows = **190** (ID 1–190 liền mạch, VIEW trống 0).
+- **Reel 82 (page 34, ✅) = 362.000** (đứng yên). Top: **Reel 132 page 39 (reup 17/12) = 4.400** (đứng yên — chưa vượt 5.000) · **Reel 87 page 39 = 3.700** · **Reel 130 page 37 (reup) = 2.900** (từ 2.800) · Reel 31 page 1 = 2.700 · Reel 127 page 34 (reup) = 2.700 · Reel 116 page 23 (reup) = 2.200 · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500 · Reel 72 page 24 = 1.200 · Reel 50 page 1 = 909 · Reel 98 page 1 = 899 · Reel 117 page 24 = 856 · Reel 136 page 41 = 850.
+- Reel reup 18/12 mới đã lên view: #177 page 34 (116) · #168 page 24 (71) · #189 page 48 (288) · #190 page 49 (242) · #185 page 44 (26) · #184 page 43 (1) … (đa số 0–15).
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: REUP DONE 132, còn **1 REUP PENDING (#123 page 17)** — luồng reup, ngoài lượt này. `Stats` hiện **4.162 dòng** (trần 10.000 của công thức `Reel` → còn ~2 ngày).
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: đã chuyển `PAUSED` (15/12 tối) — page chưa có bài viết/reel nào; Queue #22 REUP vẫn PENDING.
