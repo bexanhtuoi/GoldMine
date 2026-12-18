@@ -296,6 +296,12 @@
 - Reel reup khác: page 24 #117 856 · page 48 #96 840 · page 41 #136 792 · page 40 #133 734 · page 30 #123 713 · page 4 #101 644 · page 38 #86 1.500.
 - Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: 48 REUP PENDING (daily reup 18/12 — luồng reup, ngoài lượt này), LINK #74 DONE + STORY #73 DONE. `Stats` hiện 3.827 dòng (nhắc anh ngưỡng 10.000 dòng công thức Reel — mục 19:33 17/12).
 
+### 15:33/18/12 — Lượt automation 2 giờ (có 20 reel mới từ reup 18/12)
+- 48 page ACTIVE → 5 subagent → **155 reel**, **20 reel mới** (#145–164: page 1–6, 8, 9, 11–15, 19, 21–23, 32, 41, 42 — reel reup 18/12 vừa đăng, view 0–100), 0 page lỗi. ⚠️ Cổng 9333 nghẽn đầu lượt (5 subagent cùng lúc + mạng chập chờn 15:35–15:41) → **17 page** (5–8, 12–16, 32–35, 43–46) lần chạy chính trả `reels: []` im lặng (bug `if (!data.ids)` không bắt mảng rỗng) → subagent chạy lại riêng từng page (file phụ `measure-<lô>-<page>.json`), gộp 22 file thành 1 file 155 reel rồi mới ghi. `scripts/apply-measure.js --files tempt/measure-all-1533.json --ts "2026-12-18 15:35:00"` (1 lần) → thêm `Reel` **#145–164** (dòng 146–165, kèm công thức D/F/G), append `Stats` **ID 3827–3981** (dòng 3828–3982), đọc lại khớp 155/155, DATE_TIME canh phải. Reel rows = 164 (ID 1–164 liền mạch, VIEW trống 0).
+- **Reel 82 (page 34 Kortney Dale, ✅) = 362.000** (đứng yên). Top: **Reel 132 page 39 (reup 17/12) = 4.400** (đứng yên — chưa vượt 5.000) · **Reel 87 page 39 = 3.700** · Reel 130 page 37 (reup) = 2.800 · Reel 31 page 1 = 2.700 · Reel 127 page 34 (reup) = 2.700 · **Reel 116 page 23 (reup) = 2.200** (từ 2.100) · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500 · Reel 72 page 24 = 1.200.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: **34 REUP PENDING** (daily reup 18/12 đang chạy — 13:33 là 48, đã DONE thêm 14 job trong giờ), LINK #74 DONE + STORY #73 DONE. `Stats` hiện **3.982 dòng** (trần 10.000 của công thức `Reel` → còn ~2–3 ngày).
+- ⚠️ Lúc dọn `tempt/` lỡ tay xoá `verify-25-run3-fail.json` của luồng reup (file tạm verify, không phải dữ liệu Sheet).
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: đã chuyển `PAUSED` (15/12 tối) — page chưa có bài viết/reel nào; Queue #22 REUP vẫn PENDING.

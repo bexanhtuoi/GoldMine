@@ -56,9 +56,12 @@ SÀN thấp nhất 15s chỉ cho video gốc ngắn; gốc cũng < 15s → bỏ 
 
 - Sau khi reup xong **phải gắn nhãn AI** cho reel vừa đăng (không gắn dễ bị bóp xu hướng/view không lên).
 - ⚠️ **CHỈ dùng profile Huy Hoàng — Chrome CDP 9333** để gắn nhãn. **TUYỆT ĐỐI KHÔNG dùng profile via clone** (MateLogin: Hoàn Vi Đái, Võ Thanh Yến, Chiêm Quốc Trường) — dễ die via.
-- Cách làm: vào từng page đã reup → mở đúng reel vừa reup → bấm **3 chấm** → **Chỉnh sửa thước phim** → bật nhãn AI → lưu. Có 2 kiểu UI:
-  - **UI 1** (hộp "Chỉnh sửa bài viết"): mục **"Thêm nhãn AI"** toggle đang tắt → bật → **Lưu**.
-  - **UI 2** (chip **"Nhãn AI đang tắt"**): mở chip → chọn bật nhãn AI → **Tiếp** → lưu.
+- **Đã kiểm chứng UI 18/12/2026 (page 8 Roxanne Solorio, reel 1892169185158233)**:
+  1. Chrome 9333 → menu tài khoản (aria "Tài khoản, trang cá nhân của bạn") → chuyển sang **đúng danh tính page** (bấm tên page trong menu hoặc "Xem tất cả trang cá nhân"). Nếu còn danh tính cá nhân Huy Hoàng → menu 3 chấm reel KHÔNG có "Chỉnh sửa thước phim".
+  2. Mở reel: `https://www.facebook.com/reel/<reelId>` → nút **3 chấm (aria "Lựa chọn khác" — chọn nút đang hiển thị trong viewport, có toast/menu `role=menu`)** → bấm **"Chỉnh sửa thước phim"**.
+  3. Trang "Chỉnh sửa bài viết" (UI 1): công tắc `role=switch` **"Thêm nhãn AI"** đang `aria-checked=false` → bật → `aria-checked=true` → bấm **"Lưu"**.
+  4. Kiểm chứng: mở lại "Chỉnh sửa thước phim" → switch `aria-checked=true` ✓.
+  (UI 2 kiểu chip "Nhãn AI đang tắt": nếu gặp → mở chip → bật nhãn AI → Tiếp → lưu.)
 - Kiểm chứng: thấy "Nhãn AI đang bật" / toggle on. Gặp UI lạ/không có nút nhãn → chụp ảnh, dừng, báo.
 - **Hôm nay 18/12/2026 (một lần duy nhất)**: gắn cho **5 reel gần nhất mỗi page** (bù các hôm trước chưa gắn). **Từ 19/12**: chỉ gắn reel vừa đăng trong ngày.
 - `--srcdur <dur>`: override chọn đúng video nguồn theo duration hiển thị (vd 28) — fallback ngoài luồng batch khi nguồn mặc định bị "nuốt" nhiều lần; nhớ kiểm outSec theo duration của video đó.

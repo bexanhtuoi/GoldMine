@@ -114,7 +114,7 @@ const OPEN_CREATE = (dur) => `(async () => {
 
   let d = DLG();
 
-  for (let i = 0; i < 8 && !d; i++) {
+  for (let i = 0; i < 16 && !d; i++) {
     await sleep(1500);
     d = DLG();
   }
@@ -170,11 +170,11 @@ const TRIM = (skipDrop, manualLong, headSec, tailSec) => `(async () => {
 
   let duration = 0;
 
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 45; i++) {
     const dd = DLG();
     duration = dd ? Math.max(...[...dd.querySelectorAll('video')].map((v) => v.duration || 0), 0) : 0;
     if (duration > 0) break;
-    await sleep(700);
+    await sleep(800);
   }
 
   if (!duration) return JSON.stringify({ err: 'NO_DURATION' });
@@ -533,6 +533,14 @@ function focusByPort(port) {
 
     before = await conn.evalJson(ROWS);
 
+    // Mạng chậm: bảng "Đã đăng" có thể chưa render (0 dòng) → chờ thêm rồi đọc lại; vẫn 0 thì bỏ page (tránh crash 'dur' undefined)
+    for (let k = 0; k < 6 && !before.length; k++) {
+      await G.sleep(3000);
+      before = await conn.evalJson(ROWS);
+    }
+
+    if (!before.length) { console.log('KHONG doc duoc danh sach bai dang (0 dong) -> bo qua page'); await stop(4); }
+
     console.log('   bai hien co: ' + before.length);
     before.forEach((r) => console.log('      ' + r.dur + 's | ' + r.head));
 
@@ -542,26 +550,18 @@ function focusByPort(port) {
     let why = '';
     let floorNote = '';
 
-    // Nguong = goc − 4s (chot voi anh 07/12/2026): 20s -> 17s, 30s -> 27s
-    const threshold = orig ? orig.dur - 4 : 17;
+    // NGƯỠNG CHỌN NGUỒN (anh chốt 18/12/2026 — bỏ mốc "gốc−4s" cũ):
+    // - Gốc 30s: bản mới nhất >= 26s -> reup chính bản mới nhất; < 26s -> lấy VIDEO GỐC.
+    // - Gốc 20s: bản mới nhất >= 16s -> reup chính bản mới nhất; < 16s -> lấy VIDEO GỐC.
+    const is30 = orig ? orig.dur >= 25 : true;
+    const minNewest = is30 ? 26 : 16;
 
-    // SAN 15s (anh chot 08/12/2026): clip tinh ra < 15s thi phai quay ve video goc
-    // Tru duration hien thi tren bang bi lam tron LEN (0:17 -> that 16,34s) -> tru hao 0,7s
-    const real = (d) => d - 0.7;
-    const estOut = (d) => Math.round((real(d) - Math.max(1.5, real(d) * 0.095)) * 10) / 10;
-
-    if (newest.dur > threshold) {
+    if (newest.dur >= minNewest) {
       target = newest;
-      why = 'ban moi nhat ' + newest.dur + 's > nguong ' + threshold + 's';
-    } else if (orig && orig.dur >= 17) {
+      why = 'ban moi nhat ' + newest.dur + 's >= nguong ' + minNewest + 's (' + (is30 ? 'goc 30s' : 'goc 20s') + ')';
+    } else if (orig) {
       target = orig;
-      why = 'ban moi nhat ' + newest.dur + 's <= nguong ' + threshold + 's -> dung VIDEO GOC ' + orig.dur + 's';
-    }
-
-    if (target && target === newest && estOut(newest.dur) < 15 && orig && estOut(orig.dur) >= 15) {
-      floorNote = 'SAN 15s: clip tu ban moi nhat chi ~' + estOut(newest.dur) + 's -> quay ve VIDEO GOC' + (orig.dur > 22 ? ' (gioi han: >22s)' : '');
-      target = orig;
-      why = 'SAN 15s (ban moi nhat ' + newest.dur + 's chi ra ~' + estOut(newest.dur) + 's) -> dung VIDEO GOC ' + orig.dur + 's';
+      why = 'ban moi nhat ' + newest.dur + 's < nguong ' + minNewest + 's -> dung VIDEO GOC ' + orig.dur + 's';
     }
 
     // Override nguồn theo --srcdur (fallback khi nguồn mặc định bị Meta "nuốt" đăng nhiều lần)
