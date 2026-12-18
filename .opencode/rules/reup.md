@@ -33,14 +33,14 @@ Video gốc 20s (sàn 17s): bản mới nhất ≥ 17s → reup chính nó; ≤ 
 Video gốc 30s (sàn 27s): bản mới nhất ≥ 27s → reup chính nó; ≤ 26s → dùng VIDEO GỐC 0:30
 Tổng quát: ngưỡng = gốc − 4s (bản mới nhất > ngưỡng → dùng bản mới nhất; ngược lại → video gốc).
 Gốc > 22s: UI Meta mở sẵn "Thời lượng gợi ý tự động" (vd 23s cho video 30s) — KHÔNG dùng gợi ý đó;
-           KÉO 2 NÚM RA HẾT THANH THỜI GIAN (về video gốc) rồi cắt tay 0,7s đầu + 1,4s đuôi (mục 2b).
+           KÉO 2 NÚM RA HẾT THANH THỜI GIAN (về video gốc) rồi cắt tay NGẪU NHIÊN đầu 0,5–1s + đuôi 1–2s (mục 2b).
 Khi lấy VIDEO GỐC: page nhiều video đẩy video gốc xuống ĐÁY danh sách → PHẢI scroll xuống dưới cùng
            (script cuộn đáy nhiều vòng lúc nạp danh sách + cuộn đáy lần nữa trước khi chọn gốc).
 SÀN thấp nhất 15s chỉ cho video gốc ngắn; gốc cũng < 15s → bỏ page, báo anh.
 ```
 
 - Thời lượng phải lấy từ **UI** (hoặc API GET chỉ để đọc nếu còn token) — bảng hiển thị làm tròn lên → trừ hao ~0,7s khi tính sàn.
-- Cắt: **cắt tay 0,7s đầu + 1,4s đuôi** (kéo 2 núm ra hết thanh thời gian thật trước — xem 2b); **`outSec` bắt buộc nằm trong `[gốc − 3,2 ; gốc − 0,8]` cho MỌI video** → gốc 20s ra ~17,9s · gốc 30s ra ~27,9s. Ngoài khoảng → **không đăng**.
+- Cắt: **cắt tay NGẪU NHIÊN** đầu **0,5–1s** + đuôi **1–2s** (kéo 2 núm ra hết thanh thời gian thật trước — xem 2b); **`outSec` bắt buộc nằm trong `[gốc − 3,2 ; gốc − 0,8]` cho MỌI video** → gốc 20s ra ~17–18,5s · gốc 30s ra ~27–28,5s. ⚠️ **KHÔNG cắt cố định một con số** cho mọi video (hôm qua 17/12 dùng 0,7+1,4 cố định → video nào cũng ~28s, anh chấn chỉnh 18/12: dễ bị bóp xu hướng). Ngoài khoảng → **không đăng**.
 - **Sàn 15s** chỉ là chốt cuối cho video gốc ngắn (~20s); **không phải** cho phép gốc 30s mà reup còn 20–22s (đã sai ở 15/12: page 2,4,5,6,7,10,12,13,15,20 — script đã sửa để chặn).
 - Chi tiết thao tác UI (nút 3 chấm → Tạo → Tạo thước phim, kéo núm cắt, bỏ tick Stories…): xem **skill MMO cũ** `..\MMO\.opencode\skills\reup-video\SKILL.md` (bước 2–9) — UI Meta gần như giữ nguyên.
 
@@ -50,7 +50,17 @@ SÀN thấp nhất 15s chỉ cho video gốc ngắn; gốc cũng < 15s → bỏ 
 - ⚠️ **Bẫy DOM (chốt 17/12/2026 — bản 16/12 sai)**: khung chứa 2 núm (`selEl`) KHÔNG phải thanh thời gian; **thanh thật = `selEl.parentElement`** (cha trực tiếp, luôn 485px cho video 30.08s; khung chọn có thể 395px khi gợi ý 23s, hoặc 498px khi gợi ý 29.4s do 2 núm tràn). Đừng leo thêm cấp (517px chỉ là wrapper → `RESET_NOT_EXACT`).
 - Script: kéo 2 núm về 2 mép `selEl.parentElement`; nếu sau 3 lượt vẫn lệch >2px → **DỪNG** (`RESET_NOT_EXACT`); đạt thì `span = duration` gốc (KHÔNG dùng thang cửa sổ gợi ý).
 - Nếu sau 3 lượt kéo mà 2 núm vẫn lệch >2px so với 2 mép thanh → **DỪNG** (`RESET_NOT_EXACT`), không đăng.
-- Cắt: `headPx = 0.7 * pps`, `tailPx = 1.4 * pps` với `pps = trackW / duration` (`--headsec`, `--tailsec` đổi được). Kiểm `outSec ∈ [duration−3,2; duration−0,8]` mới đăng.
+- Cắt: **ngẫu nhiên mỗi video**: `headSec ∈ [0.5, 1.0]`, `tailSec ∈ [1.0, 2.0]` (tổng 1.5–3.0s → out luôn ∈ [gốc−3,2; gốc−0,8]); `headPx = round(headSec * pps)`, `tailPx = round(tailSec * pps)`, `pps = trackW / duration`. Ép cố định bằng `--headsec` / `--tailsec` nếu cần. Kiểm `outSec ∈ [duration−3,2; duration−0,8]` mới đăng.
+
+### 2c. Gắn nhãn AI cho reel sau khi reup (BẮT BUỘC từ 18/12/2026)
+
+- Sau khi reup xong **phải gắn nhãn AI** cho reel vừa đăng (không gắn dễ bị bóp xu hướng/view không lên).
+- ⚠️ **CHỈ dùng profile Huy Hoàng — Chrome CDP 9333** để gắn nhãn. **TUYỆT ĐỐI KHÔNG dùng profile via clone** (MateLogin: Hoàn Vi Đái, Võ Thanh Yến, Chiêm Quốc Trường) — dễ die via.
+- Cách làm: vào từng page đã reup → mở đúng reel vừa reup → bấm **3 chấm** → **Chỉnh sửa thước phim** → bật nhãn AI → lưu. Có 2 kiểu UI:
+  - **UI 1** (hộp "Chỉnh sửa bài viết"): mục **"Thêm nhãn AI"** toggle đang tắt → bật → **Lưu**.
+  - **UI 2** (chip **"Nhãn AI đang tắt"**): mở chip → chọn bật nhãn AI → **Tiếp** → lưu.
+- Kiểm chứng: thấy "Nhãn AI đang bật" / toggle on. Gặp UI lạ/không có nút nhãn → chụp ảnh, dừng, báo.
+- **Hôm nay 18/12/2026 (một lần duy nhất)**: gắn cho **5 reel gần nhất mỗi page** (bù các hôm trước chưa gắn). **Từ 19/12**: chỉ gắn reel vừa đăng trong ngày.
 - `--srcdur <dur>`: override chọn đúng video nguồn theo duration hiển thị (vd 28) — fallback ngoài luồng batch khi nguồn mặc định bị "nuốt" nhiều lần; nhớ kiểm outSec theo duration của video đó.
 - `run-reup-batch.js` **mặc định** chạy `via-reup-manual.js` (thêm `--standard` mới dùng `via-reup.js` cũ). Ghi DONE chỉ PUT cột D (+H, I:J) — không đụng E/F/G (F `REQUESTED_AT` giữ nguyên; đã sửa 17/12).
 - ⚠️ **Meta thinh thoảng "nuốt" lệnh đăng**: click `Đăng thước phim` xong URL đổi sang `published_posts` nhưng **không có bài nào lên** (đã gặp page 12, 14, 17 ngày 17/12). Khi verify fail: kiểm thêm `reels` công khai của page + tab Bản nháp/Đã lên lịch; nếu chắc chắn không có bài → được phép bấm lại **1 lần** (page 12, 14 OK sau khi đăng lại; page 17 fail 3 lần → DỪNG, giữ PENDING báo anh). Không bao giờ đăng khi chưa xác nhận không có bài cũ.

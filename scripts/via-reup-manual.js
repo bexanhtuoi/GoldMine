@@ -10,8 +10,10 @@ const PORT = Number(arg('port', 9334));
 const STT = String(arg('stt', ''));
 const ASSET = String(arg('asset', ''));
 const PUBLISH = process.argv.includes('--publish');
-const HEAD_SEC = Number(arg('headsec', 0.7));
-const TAIL_SEC = Number(arg('tailsec', 1.4));
+// Cắt đầu/đuôi NGẪU NHIÊN trong khoảng cho phép (đầu 0,5–1s; đuôi 1–2s) — tránh mọi video cùng một độ dài (dễ bị bóp xu hướng).
+// Có thể ép số cố định bằng --headsec <s> / --tailsec <s> khi cần.
+const HEAD_SEC = arg('headsec', '') !== '' ? Number(arg('headsec')) : 0;
+const TAIL_SEC = arg('tailsec', '') !== '' ? Number(arg('tailsec')) : 0;
 const SRCDUR = Number(arg('srcdur', 0));
 const OUT = path.join(__dirname, '..', 'data', 'via');
 
@@ -156,7 +158,7 @@ const MENU_OPTS = `(() => {
   return JSON.stringify(out.filter((o) => { const k = o.v + '|' + o.y; if (seen.has(k)) return false; seen.add(k); return true; }));
 })()`;
 
-const TRIM = (skipDrop, manualLong) => `(async () => {
+const TRIM = (skipDrop, manualLong, headSec, tailSec) => `(async () => {
   ${HELPERS}
   const d = DLG();
   if (!d) return JSON.stringify({ err: 'NO_DIALOG' });
@@ -320,8 +322,8 @@ const TRIM = (skipDrop, manualLong) => `(async () => {
   if (Math.abs(reset.trackLeft - reset.left) > 2 || Math.abs(reset.trackRight - reset.right) > 2) return JSON.stringify({ err: 'RESET_NOT_EXACT', reset });
 
   const secPps = reset.trackW / duration;
-  const headPx = Math.round(${HEAD_SEC} * secPps);
-  const tailPx = Math.round(${TAIL_SEC} * secPps);
+  const headPx = Math.round(${headSec} * secPps);
+  const tailPx = Math.round(${tailSec} * secPps);
 
   // video >22s: Meta xuat theo do dai goi y -> KHONG cat them (tranh cat chong, mat 2-3s)
   const NO_CUT = ${skipDrop};
@@ -357,6 +359,7 @@ const TRIM = (skipDrop, manualLong) => `(async () => {
     pickedDur,
     trackW: Math.round(reset.trackW),
     headPx, tailPx,
+    headSec: ${headSec}, tailSec: ${tailSec},
     cutSec: Math.round(((headPx + tailPx) / pps) * 100) / 100,
     outSec: Math.round(((fin.right - fin.left) / pps) * 100) / 100,
     expectSec: pickedDur ? Math.round(pickedDur * 100) / 100 : null,
@@ -638,7 +641,11 @@ function focusByPort(port) {
       }
     }
 
-    const trim = await conn.evalJson(TRIM(pickedDur !== null, true));
+    // Cắt NGẪU NHIÊN: đầu 0.5–1.0s, đuôi 1.0–2.0s (tổng 1.5–3.0s → out ∈ [gốc−3.2; gốc−0.8] luôn đúng)
+    const headSec = HEAD_SEC > 0 ? HEAD_SEC : Math.round((0.5 + Math.random() * 0.5) * 100) / 100;
+    const tailSec = TAIL_SEC > 0 ? TAIL_SEC : Math.round((1.0 + Math.random() * 1.0) * 100) / 100;
+    console.log('   cat ngau nhien: dau ' + headSec + 's, duoi ' + tailSec + 's');
+    const trim = await conn.evalJson(TRIM(pickedDur !== null, true, headSec, tailSec));
     console.log('   ' + JSON.stringify(trim));
 
     if (!trim.ok) {

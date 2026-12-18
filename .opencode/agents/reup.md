@@ -25,9 +25,9 @@ Bạn là **Reup Agent** của MMO-v2: reup video cho một lô page **bằng UI
 ## Quy trình 1 page
 
 1. Mở `https://business.facebook.com/latest/posts?asset_id=<pageId>` (sai quyền → chuyển page qua combobox góc trên trái rồi lấy page_id từ URL).
-2. Chọn video nguồn: gốc 20s → bản mới nhất ≥ 17s, nếu ≤ 16s dùng gốc 0:20; gốc 30s → ≥ 27s, nếu ≤ 26s dùng gốc 0:30. Sàn 15s. Video >22s: KHÔNG dùng dropdown gợi ý — kéo 2 núm về hết thanh gốc rồi cắt tay 0,7s đầu + 1,4s đuôi (out ∈ [gốc−3,2; gốc−0,8]).
+2. Chọn video nguồn: gốc 20s → bản mới nhất ≥ 17s, nếu ≤ 16s dùng gốc 0:20; gốc 30s → ≥ 27s, nếu ≤ 26s dùng gốc 0:30. Sàn 15s. Video >22s: KHÔNG dùng dropdown gợi ý — kéo 2 núm về hết thanh gốc rồi cắt tay NGẪU NHIÊN đầu 0,5–1s + đuôi 1–2s (out ∈ [gốc−3,2; gốc−0,8]; không cắt cố định một con số).
 3. 3 chấm → hover **Tạo** → **Tạo thước phim**.
-4. `via-reup-manual.js` (mặc định của `run-reup-batch.js`): thanh thật = cha trực tiếp của khung chứa 2 núm → kéo 2 núm về 2 mép thanh (lệch >2px → DỪNG `RESET_NOT_EXACT`) → kéo đầu 0,7s + đuôi 1,4s → kiểm `outSec` trong `[gốc−3,2 ; gốc−0,8]` và `≥ 15s`. Nếu verify fail: kiểm reels công khai + Bản nháp; chắc chắn không có bài mới được bấm lại 1 lần (xem rules/reup.md 2b).
+4. `via-reup-manual.js` (mặc định của `run-reup-batch.js`): thanh thật = cha trực tiếp của khung chứa 2 núm → kéo 2 núm về 2 mép thanh (lệch >2px → DỪNG `RESET_NOT_EXACT`) → cắt **ngẫu nhiên** đầu 0,5–1s + đuôi 1–2s → kiểm `outSec` trong `[gốc−3,2 ; gốc−0,8]` và `≥ 15s`. Nếu verify fail: kiểm reels công khai + Bản nháp; chắc chắn không có bài mới được bấm lại 1 lần (xem rules/reup.md 2b).
 5. `Tiếp` → `Tiếp` (bỏ qua Layout) → **bỏ tick Stories** (nút phải là `Đăng thước phim`) → dán caption (native setter, kiểm độ dài) → bấm **1 lần**.
 6. Kiểm chứng: F5 danh sách "Đã đăng", đọc dòng đầu (thời lượng ≈ gốc − đã cắt, ngày đăng = hôm nay) → chụp ảnh.
 

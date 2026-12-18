@@ -29,14 +29,15 @@ description: Reup (đăng lại) video có sẵn của fanpage lên đúng page 
 3. **Chọn video nguồn** (đọc thời lượng trên listing):
    - Gốc 20s: bản mới nhất ≥ 17s → reup nó; ≤ 16s → dùng gốc 0:20.
    - Gốc 30s: bản mới nhất ≥ 27s → reup nó; ≤ 26s → dùng gốc 0:30.
-   - Gốc > 22s: bỏ qua dropdown "Thời lượng gợi ý tự động" — kéo 2 núm ra **hết thanh thời gian thật** (về gốc) rồi cắt tay 0,7s đầu + 1,4s đuôi (mục 2b rule reup).
+   - Gốc > 22s: bỏ qua dropdown "Thời lượng gợi ý tự động" — kéo 2 núm ra **hết thanh thời gian thật** (về gốc) rồi cắt tay **ngẫu nhiên** đầu 0,5–1s + đuôi 1–2s (mục 2b rule reup).
    - **Bắt buộc** `outSec` trong `[gốc − 3,2 ; gốc − 0,8]` (gốc 20s → ~17–19s; gốc 30s → ~27–29s); ngoài khoảng → **không đăng**. Sàn 15s chỉ là chốt cuối cho video gốc ngắn — không áp cho gốc 30s.
 4. **Tạo thước phim**: nút 3 chấm dòng video → hover `Tạo` (dispatch mouseover/mouseenter/mousemove) → `Tạo thước phim`.
-5. **Cắt** (`scripts/via-reup-manual.js`, mặc định của `run-reup-batch.js`): tìm 2 núm `cursor: col-resize` → thanh thật = **cha trực tiếp** của khung chứa 2 núm (`selEl.parentElement`, vd 485px cho video 30s; đừng leo thêm cấp) → kéo 2 núm về 2 mép thanh thật (về gốc; lệch >2px → DỪNG `RESET_NOT_EXACT`) → đo `trackW` + `duration` → kéo đầu 0,7s + đuôi 1,4s → `outSec ≈ duration − 2,1s`; kiểm trong `[duration − 3,2 ; duration − 0,8]` và `≥ 15s`; không đạt → **không đăng**.
+5. **Cắt** (`scripts/via-reup-manual.js`, mặc định của `run-reup-batch.js`): tìm 2 núm `cursor: col-resize` → thanh thật = **cha trực tiếp** của khung chứa 2 núm (`selEl.parentElement`, vd 485px cho video 30s; đừng leo thêm cấp) → kéo 2 núm về 2 mép thanh thật (về gốc; lệch >2px → DỪNG `RESET_NOT_EXACT`) → đo `trackW` + `duration` → **cắt ngẫu nhiên mỗi video**: đầu 0,5–1s + đuôi 1–2s → `outSec` trong `[duration − 3,2 ; duration − 0,8]` và `≥ 15s`; không đạt → **không đăng**. ⚠️ KHÔNG cắt cố định cùng một con số cho mọi video.
 6. **Tiếp** (bỏ qua Layout) → **Tiếp**.
 7. **Chia sẻ**: giữ tick Reels, **bỏ tick Stories** (nút phải thành `Đăng thước phim`, nếu còn `Đăng cả hai` là chưa bỏ) → dán caption (native setter, kiểm độ dài) → bấm **`Đăng thước phim` 1 lần**.
 8. **Kiểm chứng**: chờ 2–5 phút, F5 danh sách "Đã đăng", đọc **dòng đầu**: thời lượng ≈ gốc − đã cắt, ngày đăng = hôm nay. Chưa thấy → chờ/F5, **không đăng lần 2**. Chụp ảnh ở mốc kiểm chứng.
-9. Báo JSON: `{ pageId, name, ok, durationSec, postedAt, evidence }` hoặc `error`.
+9. **Gắn nhãn AI (từ 18/12/2026 — BẮT BUỘC)**: dùng **profile Huy Hoàng (Chrome 9333)** — KHÔNG dùng via clone — vào đúng reel vừa đăng → 3 chấm → **Chỉnh sửa thước phim** → bật nhãn AI (UI 1: toggle "Thêm nhãn AI" → Lưu; UI 2: chip "Nhãn AI đang tắt" → bật → Tiếp) → kiểm "Nhãn AI đang bật". Hôm 18/12 gắn cho 5 reel gần nhất mỗi page; từ 19/12 chỉ reel vừa đăng.
+10. Báo JSON: `{ pageId, name, ok, durationSec, postedAt, aiLabeled, evidence }` hoặc `error`.
 
 ## 4. Mốc dừng báo cáo (bắt buộc)
 

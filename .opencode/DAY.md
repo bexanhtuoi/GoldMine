@@ -213,6 +213,89 @@
 - **Fix phụ**: (a) `run-reup-batch.js` ghi DONE trước đây PUT D:G → xoá cột F `REQUESTED_AT`; đã sửa chỉ PUT D (+H, I:J) và khôi phục F=`2026-12-17 00:04:19` cho 48 job 17/12; (b) lô bù 9333 run1 chết `LOI: fetch failed` khi PUT Queue page 9 → bài page 9 đã đăng 11:35:28 + verify OK nhưng job #83 còn PENDING; đã tự ghi #83 DONE 11:38:10 + NOTE sec 28.02; (c) cập nhật rules/reup.md 2b, skills/reup-video, agents/reup, LESSON.
 - **Page 17 sau đó**: thử thêm (11:52, 12:09, 12:34 nguồn gốc 0:31 + 12:47 nguồn khác 0:28 nhờ thêm `--srcdur`) → **tổng 5 lần bấm Đăng đều không tạo ra bài** (Đã đăng / reels công khai / Bản nháp / Đã lên lịch / Sắp hết hạn đều trống; UI không báo lỗi) → **DỪNG, không thử tiếp**; nghi Meta chặn đăng im lặng riêng page 17 (không phụ thuộc nguồn video/cắt/caption — 47 page khác cùng script OK). Anh chốt để mai reup lại → đánh **#91 (page 17) ERROR** kèm lý do (để `dailyReupMissingPages` không coi là đã phủ). ⚠️ Lúc thao tác bị lệch 1 dòng (do vừa có job mới chèn) → tạm làm #90 (page 16) thành ERROR và trigger xếp thêm #123 (REUP 16) — đã khôi phục **#90 DONE**, xoá **#123** thừa; rà lại: REUP 17/12 = 47 DONE + 1 ERROR (#91 page 17).
 
+### 13:33/17/12 — Lượt automation 2 giờ (thêm 11 reel mới từ reup 17/12)
+- 48 page ACTIVE → 5 subagent → **143 reel**, **11 reel mới** (#134–144: page 10, 14, 41–49 — reel reup 17/12), 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 13:35:00"` (1 lần, 5 file) → thêm Reel ID 134–144 (kèm công thức), append `Stats` ID 1825–1967 (dòng 1826–1968), đọc lại khớp, DATE_TIME canh phải. Reel rows = 144.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 336.000** (11:35: 334.000 — chậm lại). Top: **Reel 87 page 39 = 3.600** (đứng yên) · Reel 31 page 1 = 2.700 · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500 · **Reel 127 page 34 (reup mới) = 1.500** (từ 83 — lên nhanh) · Reel 72 page 24 = 1.200 · Reel 50 = 903.
+- Reel reup 17/12 đang lên view: page 48 235 · page 49 101 · page 23 117 · page 44 65 · page 42 50 · page 46 6. Còn page 3/26/35/36/45 new reel 0 view.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue còn 1 REUP PENDING (#22 page 18 cũ) — luồng reup, ngoài lượt này.
+
+### 15:33/17/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 15:35:00"` (1 lần, 5 file) → append `Stats` ID 1968–2110 (dòng 1969–2111), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 339.000** (13:35: 336.000, +3k). Top: **Reel 87 page 39 = 3.700** (từ 3.600 — chưa vượt 5.000) · Reel 31 page 1 = 2.700 · **Reel 127 page 34 (reup 17/12) = 2.400** (từ 1.500) · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500 · Reel 72 page 24 = 1.200 · **Reel 130 page 37 (reup 17/12) = 1.200** (từ 385).
+- Reel reup 17/12 đang lên: page 23 485 · page 49 412 · page 1 402 · page 24 364 · page 41 280 · page 23? … page 42 297 · page 4 304 · page 44 145 · page 16 274 · page 6 117 …
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue còn 1 REUP PENDING (#22 page 18 cũ).
+
+### 17:33/17/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 17:35:00"` (1 lần, 5 file) → append `Stats` ID 2111–2253 (dòng 2112–2254), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 342.000** (15:35: 339.000, +3k). Top: **Reel 87 page 39 = 3.700** (đứng yên — chưa vượt 5.000) · Reel 31 page 1 = 2.700 · **Reel 127 page 34 (reup 17/12) = 2.600** (từ 2.400) · **Reel 130 page 37 (reup 17/12) = 2.400** (từ 1.200) · Reel 29 page 19 = 1.800 · **Reel 116 page 23 (reup 17/12) = 1.600** (từ 485) · Reel 86 page 38 = 1.500.
+- Reel reup 17/12 khác: page 39 #132 554 · page 24 #117 501 · page 33 #126 495 · page 40 #133 415 · page 1 #98 461 · page 4 #101 381 · page 7 #104 284 · page 5 #102 281 · page 9 #106 280 · page 16 #111 277 · page 22 #115 241 · page 48 #143 237 · page 30 #123 256.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue còn 1 REUP PENDING (#22 page 18 cũ).
+
+### 19:33/17/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 19:35:00"` (1 lần, 5 file) → append `Stats` ID 2254–2396 (dòng 2255–2397), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 345.000** (17:35: 342.000, +3k). Top: **Reel 87 page 39 = 3.700** (đứng yên — chưa vượt 5.000) · Reel 31 page 1 = 2.700 · **Reel 130 page 37 (reup 17/12) = 2.700** (từ 2.400) · **Reel 127 page 34 (reup) = 2.600** · **Reel 116 page 23 (reup) = 2.100** (từ 1.600) · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue còn 1 REUP PENDING (#22 page 18 cũ).
+- ⚠️ **Cảnh báo cho anh — giới hạn 10.000 dòng của công thức `Reel`**: `Stats` đã tới dòng **2397** (từ 352 hôm 15/12 → +~1.000 dòng/ngày do 48 page + reel reup mới; 143 dòng/lượt × 12 lượt/ngày ≈ 1.700/ngày). Công thức `Reel` (D/F) chỉ quét `Stats!$C$2:$C$10000` → khoảng **~4–5 ngày nữa** (≈ 22–24/12) sẽ vượt, khi đó VIEW các reel mới sẽ không cập nhật. Cách sửa: nâng range công thức lên `$C$2:$C$100000` (sửa `SheetSchema`/`setReelFormulas` + chạy lại) hoặc dọn `Stats` cũ (JobCleanup đang giữ 30 ngày — không đủ). Em chờ anh quyết.
+
+### 21:33/17/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 21:35:00"` (1 lần, 5 file) → append `Stats` ID 2397–2539 (dòng 2398–2540), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 349.000** (19:35: 345.000, +4k). Top: **Reel 87 page 39 = 3.700** (đứng yên — chưa vượt 5.000) · **Reel 130 page 37 (reup 17/12) = 2.800** (từ 2.700) · Reel 31 page 1 = 2.700 · **Reel 127 page 34 (reup) = 2.700** (từ 2.600) · **Reel 116 page 23 (reup) = 2.100** · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500.
+- Reel reup 17/12 khác: page 39 #132 1.500 (từ 868 — lên nhanh) · page 24 #117 731 · page 4 #101 627 · page 1 #98 572 · page 33 #126 530 · page 40 #133 505 · page 49 #144 451.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue còn 1 REUP PENDING (#22 page 18 cũ). `Stats` hiện 2.540 dòng (nhắc anh vụ ngưỡng 10.000 dòng công thức Reel ở mục 19:33).
+
+### 23:33/17/12 — Lượt automation 2 giờ (cuối ngày 17/12)
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-17 23:35:00"` (1 lần, 5 file) → append `Stats` ID 2540–2682 (dòng 2541–2683), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 351.000** (21:35: 349.000, +2k). Top: **Reel 87 page 39 = 3.700** (đứng yên — chưa vượt 5.000) · Reel 130 page 37 (reup) = 2.800 · Reel 31 page 1 = 2.700 · Reel 127 page 34 (reup) = 2.700 · Reel 116 page 23 (reup) = 2.100 · **Reel 132 page 39 (reup) = 2.100** (từ 1.500) · Reel 29 page 19 = 1.800.
+- Reel reup khác: page 24 #117 785 · page 1 #98 747 (từ 572) · page 4 #101 637 · page 5 #102 294 · page 40 #133 514 · page 41 #136 407.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue còn 1 REUP PENDING (#22 page 18 cũ). `Stats` hiện 2.683 dòng (nhắc anh vụ ngưỡng 10.000 dòng công thức Reel — xem mục 19:33).
+
+### 01:33/18/12 — Lượt automation 2 giờ (đầu ngày 18/12)
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-18 01:35:00"` (1 lần, 5 file) → append `Stats` ID 2683–2825 (dòng 2684–2826), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 353.000** (23:35: 351.000, +2k). Top: **Reel 87 page 39 = 3.700** (đứng yên) · **Reel 132 page 39 (reup 17/12) = 3.100** (từ 2.100 — lên nhanh, sắp chạm 5.000) · Reel 130 page 37 (reup) = 2.800 · Reel 31 page 1 = 2.700 · Reel 127 page 34 (reup) = 2.700 · Reel 116 page 23 (reup) = 2.100 · Reel 29 page 19 = 1.800.
+- Reel reup khác: page 1 #98 849 · page 24 #117 825 · page 4 #101 637 · page 40 #133 515 · page 41 #136 490 · page 49 #144 456 · page 9 #106 285.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: 48 REUP PENDING (daily reup 18/12 trigger xếp 00:04 — luồng reup, ngoài lượt này). `Stats` hiện 2.826 dòng (nhắc anh vụ ngưỡng 10.000 dòng công thức Reel — mục 19:33 17/12).
+
+### 03:33/18/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-18 03:35:00"` (1 lần, 5 file) → append `Stats` ID 2826–2968 (dòng 2827–2969), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 355.000** (01:35: 353.000, +2k). Top: **Reel 132 page 39 (reup 17/12) = 3.900** (từ 3.100 — sát ngưỡng 5.000) · **Reel 87 page 39 = 3.700** (đứng yên) · Reel 130 page 37 (reup) = 2.800 · Reel 31 page 1 = 2.700 · Reel 127 page 34 (reup) = 2.700 · Reel 116 page 23 (reup) = 2.100 · Reel 29 page 19 = 1.800.
+- Reel reup khác: page 1 #98 889 · page 24 #117 841 · page 4 #101 642 · page 41 #136 559 · page 40 #133 525 · page 49 #144 456 · page 5 #102 305.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: 48 REUP PENDING (daily reup 18/12 — luồng reup, ngoài lượt này). `Stats` hiện 2.969 dòng (nhắc anh vụ ngưỡng 10.000 dòng công thức Reel — mục 19:33 17/12).
+
+### 05:33/18/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-18 05:35:00"` (1 lần, 5 file) → append `Stats` ID 2969–3111 (dòng 2970–3112), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 357.000** (03:35: 355.000, +2k). Top: **Reel 132 page 39 (reup 17/12) = 4.300** (từ 3.900 — sát ngưỡng 5.000) · **Reel 87 page 39 = 3.700** (đứng yên) · Reel 130 page 37 (reup) = 2.800 · Reel 31 page 1 = 2.700 · Reel 127 page 34 (reup) = 2.700 · Reel 116 page 23 (reup) = 2.100 · Reel 29 page 19 = 1.800.
+- Reel reup khác: page 1 #98 895 · page 24 #117 850 · page 4 #101 643 · page 41 #136 638 (từ 559) · page 5 #102 313 · page 40 #133 527.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: 48 REUP PENDING (daily reup 18/12 — luồng reup, ngoài lượt này). `Stats` hiện 3.112 dòng (nhắc anh vụ ngưỡng 10.000 dòng công thức Reel — mục 19:33 17/12).
+
+### 07:33/18/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-18 07:35:00"` (1 lần, 5 file) → append `Stats` ID 3112–3254 (dòng 3113–3255), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 359.000** (05:35: 357.000, +2k). Top: **Reel 132 page 39 (reup 17/12) = 4.300** (đứng yên) · **Reel 87 page 39 = 3.700** (đứng yên) · Reel 130 page 37 (reup) = 2.800 · Reel 31 page 1 = 2.700 · Reel 127 page 34 (reup) = 2.700 · Reel 116 page 23 (reup) = 2.100 · Reel 29 page 19 = 1.800.
+- Reel reup khác: page 1 #98 899 · page 24 #117 851 · page 41 #136 677 (từ 638) · page 4 #101 643 · page 40 #133 527 · page 5 #102 317.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: 48 REUP PENDING (daily reup 18/12 — luồng reup, ngoài lượt này). `Stats` hiện 3.255 dòng (nhắc anh vụ ngưỡng 10.000 dòng công thức Reel — mục 19:33 17/12).
+
+### 09:33/18/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-18 09:35:00"` (1 lần, 5 file) → append `Stats` ID 3255–3397 (dòng 3256–3398), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 361.000** (07:35: 359.000, +2k). Top: **Reel 132 page 39 (reup 17/12) = 4.300** (đứng yên) · **Reel 87 page 39 = 3.700** (đứng yên) · Reel 130 page 37 (reup) = 2.800 · Reel 31 page 1 = 2.700 · Reel 127 page 34 (reup) = 2.700 · Reel 116 page 23 (reup) = 2.100 · Reel 29 page 19 = 1.800.
+- Reel reup khác: page 41 #136 713 (từ 677) · page 1 #98 899 · page 24 #117 852 · page 4 #101 644.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: 48 REUP PENDING (daily reup 18/12 — luồng reup, ngoài lượt này). `Stats` hiện 3.398 dòng (nhắc anh ngưỡng 10.000 dòng công thức Reel — mục 19:33 17/12). (Đầu lượt MCP sheets timeout 1 lần — gọi lại OK.)
+
+### 11:33/18/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-18 11:35:00"` (1 lần, 5 file) → append `Stats` ID 3398–3540 (dòng 3399–3541), đọc lại khớp, DATE_TIME canh phải.
+- **Reel 82 (page 34 Kortney Dale, ✅) = 361.000** (đứng yên). Top: **Reel 132 page 39 (reup 17/12) = 4.300** (đứng yên) · **Reel 87 page 39 = 3.700** (đứng yên) · Reel 130 page 37 (reup) = 2.800 · Reel 31 page 1 = 2.700 · Reel 127 page 34 (reup) = 2.700 · Reel 116 page 23 (reup) = 2.100 · Reel 29 page 19 = 1.800.
+- Reel reup khác: page 41 #136 765 (từ 713) · page 1 #98 899 (đứng yên) · page 24 #117 856 (đứng yên).
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: 48 REUP PENDING (daily reup 18/12 — luồng reup, ngoài lượt này). `Stats` hiện 3.541 dòng (nhắc anh ngưỡng 10.000 dòng công thức Reel — mục 19:33 17/12).
+
+### 11:53/18/12 — Chạy tay theo lệnh anh (tạm ngắt lịch → chạy → tạo lại lịch)
+- Tạm **pause** automation `aut_27e411b46001zNJenClTnvVFI5` lúc 11:53, chạy lượt thống kê thủ công (5 subagent, 48 page ACTIVE) → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-18 11:55:00"` (1 lần, 5 file) → append `Stats` ID 3541–3683 (dòng 3542–3684), đọc lại khớp, DATE_TIME canh phải.
+- Top: Reel 82 (page 34, ✅) = 361.000 (đứng yên) · Reel 132 page 39 = 4.300 (đứng yên) · Reel 87 page 39 = 3.700 · Reel 130 page 37 = 2.800 · Reel 31 page 1 = 2.700 · Reel 127 page 34 = 2.700. Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link.
+- **Bật lại lịch** (`resume`, active, cron `33 1-23/2 * * *` tz Asia/Ho_Chi_Minh) → nextDueAt **13:33 18/12**. Queue: 48 REUP PENDING (18/12 — ngoài lượt này). `Stats` hiện 3.684 dòng.
+
+### 13:33/18/12 — Lượt automation 2 giờ
+- 48 page ACTIVE → 5 subagent → **143 reel**, 0 reel mới, 0 page lỗi. `scripts/apply-measure.js --ts "2026-12-18 13:35:00"` (1 lần, 5 file) → append `Stats` ID 3684–3826 (dòng 3685–3827), đọc lại khớp 143/143, DATE_TIME canh phải (script vẫn in "LỆCH" do so serial với chuỗi — bỏ qua, serial 46374.56597 = 13:35:00). Reel rows = 144 (ID 1–144 liền mạch, VIEW trống 0).
+- **Reel 82 (page 34 Kortney Dale, ✅) = 362.000** (11:55: 361.000, +1k). Top: **Reel 132 page 39 (reup 17/12) = 4.400** (từ 4.300 — chưa vượt 5.000) · **Reel 87 page 39 = 3.700** (đứng yên) · Reel 130 page 37 (reup) = 2.800 · Reel 31 page 1 = 2.700 · Reel 127 page 34 (reup) = 2.700 · Reel 116 page 23 (reup) = 2.100 · Reel 29 page 19 = 1.800 · Reel 86 page 38 = 1.500.
+- Reel reup khác: page 24 #117 856 · page 48 #96 840 · page 41 #136 792 · page 40 #133 734 · page 30 #123 713 · page 4 #101 644 · page 38 #86 1.500.
+- Không có reel 🟡 → không có job LINK/STORY PENDING → không gắn link. Queue: 48 REUP PENDING (daily reup 18/12 — luồng reup, ngoài lượt này), LINK #74 DONE + STORY #73 DONE. `Stats` hiện 3.827 dòng (nhắc anh ngưỡng 10.000 dòng công thức Reel — mục 19:33 17/12).
+
 ### Việc còn treo
 - **Story 3** (Queue #3 ERROR): doc 9 tiêu đề phần → `DOC_CHECK` = `⚠ 9/5 chương …` — chờ anh sửa doc.
 - **Page 18 Osuna Gregg**: đã chuyển `PAUSED` (15/12 tối) — page chưa có bài viết/reel nào; Queue #22 REUP vẫn PENDING.
