@@ -18,6 +18,8 @@ const PORT = Number(arg("port", 9333));
 const TOP = Number(arg("top", 5));
 const LIMIT = Number(arg("limit", 0));
 const DRY = process.argv.includes("--dry");
+const CHECK = process.argv.includes("--check");
+const SAVE_ON = process.argv.includes("--save-on");
 const PAGES_ARG = String(arg("pages", ""));
 const ONLY_REELS = String(arg("reels", "")).split(",").map((s) => s.trim()).filter(Boolean);
 const SHEET_ID = "1kzmjMfG8X4hHpPOyRUAJbzt1xzdq3mKYyYsmI8Ikg-U";
@@ -59,18 +61,29 @@ const SWITCH_PREP_JS = (name) => `(async () => {
   const target = ${JSON.stringify(name)};
   for (let i = 0; i < 40; i++) { if (document.querySelector('[aria-label="Tài khoản, trang cá nhân của bạn"]')) break; await sleep(500); }
   await sleep(800);
-  const acc = document.querySelector('[aria-label="Tài khoản, trang cá nhân của bạn"]');
-  if (!acc) return JSON.stringify({ err: 'NO_ACC' });
-  acc.click();
+  const cd0 = [...document.querySelectorAll('[role="dialog"]')].find((d) => /cookie/i.test(d.innerText || ''));
+  if (cd0) { const b0 = [...cd0.querySelectorAll('[role="button"]')].find((e) => /Từ chối cookie không bắt buộc|Cho phép tất cả cookie/i.test(norm(e.innerText))); if (b0) { b0.click(); await sleep(800); } }
+  if (norm(document.body.innerText).indexOf('Menu trên Facebook ' + target + ' ') >= 0) return JSON.stringify({ same: true });
+  const grab = () => [...document.querySelectorAll('[role="button"], [role="menuitem"], a')].filter((e) => e.getBoundingClientRect().width > 20).sort((a, b) => norm(a.innerText).length - norm(b.innerText).length);
+  const hasMenu = () => cands.some((e) => { const t = norm(e.innerText); return t === 'Xem tất cả trang cá nhân' || t === ('Chuyển sang ' + target); });
   let cands = [];
-  for (let k = 0; k < 7 && !cands.length; k++) { await sleep(600); cands = [...document.querySelectorAll('[role="button"], [role="menuitem"], a')].filter((e) => e.getBoundingClientRect().width > 20 && norm(e.innerText).length < 40).sort((a, b) => norm(a.innerText).length - norm(b.innerText).length); }
+  for (let attempt = 0; attempt < 3 && !hasMenu(); attempt++) {
+    const acc = document.querySelector('[aria-label="Tài khoản, trang cá nhân của bạn"]');
+    if (!acc) return JSON.stringify({ err: 'NO_ACC' });
+    acc.click();
+    for (let k = 0; k < 16 && !hasMenu(); k++) { await sleep(450); cands = grab(); }
+  }
   const direct = cands.find((e) => norm(e.innerText) === ('Chuyển sang ' + target));
   if (direct) { window.__swMark = 1; direct.click(); return JSON.stringify({ clicked: 'direct' }); }
   const seeAll = cands.find((e) => norm(e.innerText) === 'Xem tất cả trang cá nhân');
   if (!seeAll) return JSON.stringify({ err: 'NO_SEEALL', menu: norm(document.body.innerText).slice(0, 160) });
   seeAll.click();
-  await sleep(1600);
-  const dlg = [...document.querySelectorAll('[role="dialog"]')].sort((a, b) => norm(b.innerText).length - norm(a.innerText).length)[0];
+  let dlg = null;
+  for (let k = 0; k < 24 && !dlg; k++) {
+    await sleep(500);
+    dlg = [...document.querySelectorAll('[role="dialog"]')].find((d) => { const i = d.querySelector('input'); return i && /Tìm kiếm trang cá nhân/i.test(i.getAttribute('placeholder') || ''); }) || null;
+  }
+  if (!dlg) dlg = [...document.querySelectorAll('[role="dialog"]')].sort((a, b) => norm(b.innerText).length - norm(a.innerText).length)[0];
   if (!dlg) return JSON.stringify({ err: 'NO_SWITCH_DLG' });
   const findItem = () => [...dlg.querySelectorAll('[role="button"], [role="option"], a')].filter((e) => { const t = norm(e.innerText); return (t === target || t.startsWith(target + ',') || t.startsWith(target + ' ')) && e.getBoundingClientRect().width > 30; }).sort((a, b) => norm(a.innerText).length - norm(b.innerText).length)[0];
   const inp = [...dlg.querySelectorAll('input')].find((e) => /Tìm kiếm/i.test(e.getAttribute('placeholder') || '') || e.getAttribute('type') === 'text');
@@ -95,6 +108,7 @@ async function switchToPage(conn, name) {
   let prep;
   try { prep = await conn.evalJson(SWITCH_PREP_JS(name)); } catch (e) { prep = { clicked: "maybe-navigated", msg: e.message }; }
   if (prep && prep.err) return prep;
+  if (prep && prep.same) return { ok: true, same: true };
   await G.sleep(1500);
   let ok = false;
   for (let k = 0; k < 50; k++) {
@@ -109,12 +123,34 @@ async function switchToPage(conn, name) {
   return { ok: true };
 }
 
-/** Toàn bộ thao tác 1 reel trong page-context: dot → Chỉnh sửa thước phim → bật nhãn AI → Lưu → mở lại verify. */
+/** Toàn bộ thao tác 1 reel trong page-context: dot → Chỉnh sửa thước phim → bật nhãn AI → Lưu → CHỜ LƯU XONG (dialog đóng, hết "Đang lưu"). Verify làm ở node sau khi tải lại trang. */
 const REEL_JS = `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
+  const SAVE_ON_MODE = ${JSON.stringify(SAVE_ON)};
+  const waitSave = async () => {
+    const t0 = Date.now();
+    for (let i = 0; i < 120; i++) {
+      await sleep(1000);
+      const body = norm(document.body.innerText);
+      const saving = body.indexOf('Đang lưu') >= 0;
+      const open = [...document.querySelectorAll('[role="dialog"]')].some((d) => /Chỉnh sửa (thước phim|bài viết)/.test(d.innerText || ''));
+      if (!saving && !open) return { ok: true, sec: Math.round((Date.now() - t0) / 1000) };
+    }
+    return { ok: false, err: 'SAVE_TIMEOUT' };
+  };
+  const dismissCookie = async () => {
+    const cd = [...document.querySelectorAll('[role="dialog"]')].find((d) => /cookie/i.test(d.innerText || ''));
+    if (!cd) return false;
+    const b = [...cd.querySelectorAll('[role="button"]')].find((e) => /Từ chối cookie không bắt buộc|Cho phép tất cả cookie/i.test(norm(e.innerText)));
+    if (b) b.click();
+    else { const x = [...cd.querySelectorAll('[role="button"]')].find((e) => (e.getAttribute('aria-label') || '') === 'Đóng'); if (x) x.click(); }
+    await sleep(900);
+    return true;
+  };
   const visibleDots = () => [...document.querySelectorAll('[role="button"]')].filter((e) => e.getAttribute('aria-label') === 'Lựa chọn khác' && e.getBoundingClientRect().top >= 0 && e.getBoundingClientRect().top < window.innerHeight && e.getBoundingClientRect().width > 0);
   const openEdit = async () => {
+    await dismissCookie();
     for (let i = 0; i < 40; i++) { if (visibleDots().length) break; await sleep(500); }
     await sleep(900);
     const dots = visibleDots();
@@ -137,12 +173,70 @@ const REEL_JS = `(async () => {
       if (sw) return { ok: true, sw };
       await sleep(500);
     }
+    const chip = [...document.querySelectorAll('[role="button"]')].find((e) => /^Nhãn AI đang/.test(e.getAttribute('aria-label') || ''));
+    if (chip) return { ui2: true, chipAria: chip.getAttribute('aria-label'), chip };
     return { err: 'NO_SWITCH' };
   };
 
   let st = await openEdit();
+  if (st.ui2) {
+    if (st.chipAria === 'Nhãn AI đang bật') return JSON.stringify({ skipped: true });
+    st.chip.click();
+    await sleep(1400);
+    let pop = null;
+    for (let i = 0; i < 24; i++) {
+      const cs = [...document.querySelectorAll('div')].filter((d) => /Thêm nhãn AI/.test(d.innerText || '') && /Đã hiểu/.test(d.innerText || ''));
+      pop = cs.sort((a, b) => a.innerText.length - b.innerText.length)[0];
+      if (pop) break;
+      await sleep(500);
+    }
+    if (!pop) return JSON.stringify({ err: 'UI2_NO_POP' });
+    const leaf = [...pop.querySelectorAll('*')].find((e) => e.childElementCount === 0 && norm(e.textContent) === 'Thêm nhãn AI');
+    if (!leaf) return JSON.stringify({ err: 'UI2_NO_LEAF' });
+    const lr = leaf.getBoundingClientRect();
+    const cands = [...pop.querySelectorAll('*')].map((e) => ({ e, r: e.getBoundingClientRect() })).filter((o) => o.r.width >= 24 && o.r.width <= 90 && o.r.height >= 14 && o.r.height <= 44 && o.r.left > lr.left && o.r.top >= lr.top - 40 && o.r.bottom <= lr.bottom + 40).sort((a, b) => Math.abs((a.r.top + a.r.height / 2) - (lr.top + lr.height / 2)) - Math.abs((b.r.top + b.r.height / 2) - (lr.top + lr.height / 2)));
+    const dbgC = cands.slice(0, 5).map((o) => [Math.round(o.r.left), Math.round(o.r.top), Math.round(o.r.width), Math.round(o.r.height), o.e.tagName, o.e.getAttribute('role') || '']);
+    let toggled = false;
+    for (const o of cands) {
+      o.e.click();
+      await sleep(700);
+      const c2 = [...document.querySelectorAll('[role="button"]')].find((e) => /^Nhãn AI đang/.test(e.getAttribute('aria-label') || ''));
+      if (c2 && c2.getAttribute('aria-label') === 'Nhãn AI đang bật') { toggled = true; break; }
+    }
+    const chip2 = [...document.querySelectorAll('[role="button"]')].find((e) => /^Nhãn AI đang/.test(e.getAttribute('aria-label') || ''));
+    const chipNow = chip2 ? chip2.getAttribute('aria-label') : '?';
+    if (chipNow !== 'Nhãn AI đang bật') return JSON.stringify({ err: 'UI2_CHIP_NOT_ON', chipNow, dbgC });
+    const ok = [...pop.querySelectorAll('[role="button"], div, span')].filter((e) => norm(e.innerText) === 'Đã hiểu').sort((a, b) => norm(a.innerText).length - norm(b.innerText).length)[0];
+    if (!ok) return JSON.stringify({ err: 'UI2_NO_OK' });
+    ok.click();
+    await sleep(1500);
+    const getLbl = (e) => norm(e.innerText) || norm(e.getAttribute('aria-label'));
+    const btns = [...document.querySelectorAll('[role="button"], button')].filter((e) => /^(Tiếp|Lưu|Xong)$/.test(getLbl(e)) && e.getBoundingClientRect().width > 0 && e.getAttribute('aria-disabled') !== 'true');
+    if (!btns.length) {
+      const dbgB = [...document.querySelectorAll('[role="button"], button')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => ({ t: norm(e.innerText).slice(0, 26), a: (e.getAttribute('aria-label') || '').slice(0, 30), d: e.getAttribute('aria-disabled') || '' })).filter((o) => o.t || o.a).slice(0, 80);
+      const dbgD = [...document.querySelectorAll('[role="dialog"]')].map((d) => norm(d.innerText).slice(0, 100)).slice(0, 3);
+      return JSON.stringify({ err: 'UI2_NO_SAVE_BTN', chipNow, dbgB, dbgD });
+    }
+    btns[btns.length - 1].click();
+    await sleep(2500);
+    const getLbl2 = (e) => norm(e.innerText) || norm(e.getAttribute('aria-label'));
+    const more = [...document.querySelectorAll('[role="button"], button')].filter((e) => /^(Lưu|Xong|Đăng|Tiếp)$/.test(getLbl2(e)) && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().top < window.innerHeight && e.getAttribute('aria-disabled') !== 'true');
+    if (more.length) { more[more.length - 1].click(); await sleep(1500); }
+    const ws2 = await waitSave();
+    if (!ws2.ok) return JSON.stringify({ err: 'UI2_' + ws2.err, labeled: true });
+    return JSON.stringify({ labeled: true, saved: true, sec: ws2.sec });
+  }
   if (st.err) return JSON.stringify({ err: st.err, items: st.items || [] });
-  if (st.sw.getAttribute('aria-checked') === 'true') return JSON.stringify({ skipped: true });
+  if (st.sw.getAttribute('aria-checked') === 'true') {
+    if (!SAVE_ON_MODE) return JSON.stringify({ skipped: true });
+    const saveBtns = [...document.querySelectorAll('[role="button"], button')].filter((e) => norm(e.innerText) === 'Lưu' && e.getBoundingClientRect().width > 0);
+    const btn = saveBtns.find((e) => e.getAttribute('aria-disabled') !== 'true' && !e.disabled);
+    if (!btn) return JSON.stringify({ err: 'SAVE_ON_NO_BTN', info: saveBtns.map((e) => ({ dis: e.getAttribute('aria-disabled') || '', dis2: e.disabled ? '1' : '', w: Math.round(e.getBoundingClientRect().width) })) });
+    btn.click();
+    const wsOn = await waitSave();
+    if (!wsOn.ok) return JSON.stringify({ err: 'SAVE_ON_' + wsOn.err, labeled: true });
+    return JSON.stringify({ labeled: true, saved: true, sec: wsOn.sec, saveOn: true });
+  }
 
   st.sw.click();
   await sleep(900);
@@ -152,11 +246,42 @@ const REEL_JS = `(async () => {
   const save = [...document.querySelectorAll('[role="button"], button')].filter((e) => norm(e.innerText) === 'Lưu' && e.getBoundingClientRect().width > 0 && e.getAttribute('aria-disabled') !== 'true' && !e.disabled).pop();
   if (!save) return JSON.stringify({ err: 'NO_SAVE' });
   save.click();
-  await sleep(3000);
+  const ws = await waitSave();
+  if (!ws.ok) return JSON.stringify({ err: ws.err, labeled: true });
+  return JSON.stringify({ labeled: true, saved: true, sec: ws.sec });
+})()`;
 
-  const st2 = await openEdit();
-  if (st2.err) return JSON.stringify({ labeled: true, verified: false, verr: st2.err });
-  return JSON.stringify({ labeled: true, verified: st2.sw.getAttribute('aria-checked') === 'true' });
+/** Verify sau khi tải lại trang: mở lại "Chỉnh sửa thước phim" — CHỈ ĐỌC trạng thái thật từ server, không bật. */
+const VERIFY_JS = `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
+  const cdv = [...document.querySelectorAll('[role="dialog"]')].find((d) => /cookie/i.test(d.innerText || ''));
+  if (cdv) { const bv = [...cdv.querySelectorAll('[role="button"]')].find((e) => /Từ chối cookie không bắt buộc|Cho phép tất cả cookie/i.test(norm(e.innerText))); if (bv) { bv.click(); await sleep(900); } }
+  const visibleDots = () => [...document.querySelectorAll('[role="button"]')].filter((e) => e.getAttribute('aria-label') === 'Lựa chọn khác' && e.getBoundingClientRect().top >= 0 && e.getBoundingClientRect().top < window.innerHeight && e.getBoundingClientRect().width > 0);
+  for (let i = 0; i < 40; i++) { if (visibleDots().length) break; await sleep(500); }
+  await sleep(900);
+  if (!visibleDots().length) return JSON.stringify({ err: 'NO_DOTS' });
+  const reelChip = norm(document.body.innerText).indexOf('Nội dung AI') >= 0;
+  let opened = false;
+  for (let t = 0; t < 3 && !opened; t++) {
+    const ds = visibleDots();
+    if (!ds.length) { await sleep(700); continue; }
+    ds[0].click();
+    for (let w = 0; w < 12; w++) { await sleep(400); if (document.querySelector('[role="menuitem"]')) { opened = true; break; } }
+  }
+  if (!opened) return JSON.stringify({ err: 'NO_MENU', reelChip });
+  const it = [...document.querySelectorAll('[role="menuitem"]')].find((e) => norm(e.innerText) === 'Chỉnh sửa thước phim');
+  if (!it) return JSON.stringify({ err: 'NO_EDIT_MENU', reelChip });
+  it.click();
+  await sleep(1800);
+  for (let i = 0; i < 30; i++) {
+    const sw = [...document.querySelectorAll('[role="switch"]')].find((e) => /Thêm nhãn AI/i.test(e.innerText || ''));
+    if (sw) return JSON.stringify({ mode: 'ui1', on: sw.getAttribute('aria-checked') === 'true', swDis: sw.getAttribute('aria-disabled') || '', reelChip });
+    const chip = [...document.querySelectorAll('[role="button"]')].find((e) => /^Nhãn AI đang/.test(e.getAttribute('aria-label') || ''));
+    if (chip) return JSON.stringify({ mode: 'ui2', chip: chip.getAttribute('aria-label'), on: chip.getAttribute('aria-label') === 'Nhãn AI đang bật', reelChip });
+    await sleep(500);
+  }
+  return JSON.stringify({ err: 'NO_SWITCH', reelChip });
 })()`;
 
 (async () => {
@@ -208,9 +333,26 @@ const REEL_JS = `(async () => {
       continue;
     }
 
+    let auditShot = false;
     for (const reel of reels) {
       let rr = null;
       try {
+        if (CHECK) {
+          await conn.rpc("Page.navigate", { url: "https://www.facebook.com/reel/" + reel.rid }).catch(() => null);
+          await G.sleep(2500);
+          let vf = null;
+          try { vf = await conn.evalJson(VERIFY_JS); } catch (e) { vf = { err: e.message.slice(0, 80) }; }
+          const on = !!(vf && vf.on);
+          log("  reel " + reel.rid + " CHECK " + (on ? "ON" : "OFF") + " " + JSON.stringify(vf).slice(0, 140));
+          if (on) already++; else failed++;
+          results.push({ pageId: id, reel: reel.rid, check: true, ok: on, vf });
+          if (on && !auditShot && process.argv.includes("--shots")) {
+            auditShot = true;
+            try { fs.mkdirSync(path.join(ROOT, "tempt", "ai-audit"), { recursive: true }); } catch (e) {}
+            await conn.screenshot(path.join(ROOT, "tempt", "ai-audit", "page-" + String(id).padStart(2, "0") + "-" + reel.rid + ".png")).catch(() => null);
+          }
+          continue;
+        }
         await conn.rpc("Page.navigate", { url: "https://www.facebook.com/reel/" + reel.rid }).catch(() => null);
         await G.sleep(2500);
         rr = await conn.evalJson(REEL_JS);
@@ -226,10 +368,32 @@ const REEL_JS = `(async () => {
           rr = await conn.evalJson(REEL_JS);
         }
 
+        if (rr.ui2) {
+          log("  reel " + reel.rid + " UI2 chip=" + rr.chipAria);
+          if (process.argv.includes("--debug-ui2")) {
+            const info = await conn.evalJson(`(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const chip = [...document.querySelectorAll('[role="button"]')].find((e) => /^Nhãn AI đang/.test(e.getAttribute('aria-label') || '')); if (!chip) return 'NO_CHIP'; chip.click(); await sleep(3500); const cands = [...document.querySelectorAll('div')].filter((d) => /Thêm nhãn AI/.test(d.innerText || '') && /Đã hiểu/.test(d.innerText || '')); const small = cands.sort((a, b) => a.innerText.length - b.innerText.length)[0]; if (!small) return 'NO_POP'; return JSON.stringify({ html: small.outerHTML.slice(0, 2700) }); })()`);
+            log("  UI2 DEBUG " + JSON.stringify(info).slice(0, 200));
+            try { fs.writeFileSync(path.join(ROOT, "tempt", "ui2-dump.json"), typeof info === "string" ? info : JSON.stringify(info, null, 1), "utf8"); } catch (e) {}
+            await conn.screenshot(path.join(ROOT, "tempt", "ui2-debug-" + reel.rid + ".png")).catch(() => null);
+            process.exit(0);
+          }
+          if (rr.chipAria === "Nhãn AI đang bật") { log("  reel " + reel.rid + " -> UI2 da bat (skip)"); already++; results.push({ pageId: id, reel: reel.rid, ok: true, skipped: true }); continue; }
+          log("  reel " + reel.rid + " -> UI2 chua xu ly (chip tat)");
+          failed++;
+          results.push({ pageId: id, reel: reel.rid, ok: false, error: "ui2-chip-off" });
+          continue;
+        }
         if (rr.skipped) { log("  reel " + reel.rid + " -> da co nhan AI (skip)"); already++; results.push({ pageId: id, reel: reel.rid, ok: true, skipped: true }); }
-        else if (rr.labeled && rr.verified) { log("  reel " + reel.rid + " -> ĐÃ BẬT + LƯU + verify OK"); labeled++; results.push({ pageId: id, reel: reel.rid, ok: true, labeled: true }); }
+        else if (rr.labeled && rr.saved) {
+          await conn.rpc("Page.navigate", { url: "https://www.facebook.com/reel/" + reel.rid }).catch(() => null);
+          await G.sleep(4500);
+          let vf = null;
+          try { vf = await conn.evalJson(VERIFY_JS); } catch (e) { vf = { err: e.message.slice(0, 80) }; }
+          if (vf && vf.on) { log("  reel " + reel.rid + " -> ĐÃ BẬT + LƯU (" + rr.sec + "s)" + (rr.saveOn ? "[save-on]" : "") + " + verify OK (tải lại trang) · chữ 'Nội dung AI' trên reel: " + (vf.reelChip ? "CÓ" : "KHONG")); labeled++; results.push({ pageId: id, reel: reel.rid, ok: true, labeled: true, verify: vf.mode, reelChip: !!vf.reelChip }); }
+          else { log("  reel " + reel.rid + " -> FAIL verify sau khi tải lại " + JSON.stringify(vf).slice(0, 200)); failed++; results.push({ pageId: id, reel: reel.rid, ok: false, error: "verify-after-reload: " + JSON.stringify(vf).slice(0, 100) }); }
+        }
         else {
-          log("  reel " + reel.rid + " -> FAIL " + JSON.stringify(rr).slice(0, 120));
+          log("  reel " + reel.rid + " -> FAIL " + JSON.stringify(rr).slice(0, 9000));
           failed++;
           results.push({ pageId: id, reel: reel.rid, ok: false, error: JSON.stringify(rr).slice(0, 120) });
         }
@@ -238,12 +402,13 @@ const REEL_JS = `(async () => {
         failed++;
         results.push({ pageId: id, reel: reel.rid, ok: false, error: e.message });
       }
-      try { fs.writeFileSync(PROGRESS_FILE, JSON.stringify({ updatedAt: new Date().toISOString(), labeled, already, failed, results }, null, 1), "utf8"); } catch (e) {}
+      if (!CHECK) try { fs.writeFileSync(PROGRESS_FILE, JSON.stringify({ updatedAt: new Date().toISOString(), labeled, already, failed, results }, null, 1), "utf8"); } catch (e) {}
     }
   }
 
   try { await conn.closeTab(); } catch (e) {}
   try { conn.close(); } catch (e) {}
+  if (CHECK) { try { fs.writeFileSync(path.join(ROOT, "tempt", "ai-check-results.json"), JSON.stringify({ updatedAt: new Date().toISOString(), labeled, already, failed, results }, null, 1), "utf8"); } catch (e) {} }
   log("XONG: labeled=" + labeled + " already=" + already + " failed=" + failed);
   console.log("AI_LABEL_RESULT " + JSON.stringify({ labeled, already, failed }).slice(0, 400));
   await G.sleep(500);

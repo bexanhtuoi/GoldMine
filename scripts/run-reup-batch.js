@@ -23,6 +23,8 @@ function arg(name, fallback) {
 }
 const PUBLISH = process.argv.includes("--publish");
 const FORCE = process.argv.includes("--force");
+// --no-queue: KHÔNG ghi Queue (rule Notify 18/12/2026: subagent chỉ chạy + kiểm chứng + trả kết quả; main chốt DONE đồng loạt cuối lượt)
+const NO_QUEUE = process.argv.includes("--no-queue");
 // Mặc định dùng via-reup-manual.js (kéo tay về hết thanh gốc + cắt 0,7s/1,4s — 16/12/2026: an toàn cho MỌI video, không bỏ page vì gợi ý Meta ngắn).
 // Thêm --standard nếu muốn chạy bản cũ (chọn dropdown gợi ý cho video >22s).
 const MANUAL = !process.argv.includes("--standard");
@@ -139,9 +141,11 @@ function vnNow() {
       if (!ok) err = "verify (sau 3 lan): " + (vout.split("\n").slice(-3).join(" ")).slice(0, 130);
     }
 
-    // cập nhật Queue: DONE + NOTE JSON {sec, src, link, note}
+    // cập nhật Queue: DONE + NOTE JSON {sec, src, link, note} (bỏ khi --no-queue)
     const q = qByPage[p.id];
-    if (q) {
+    if (NO_QUEUE) {
+      console.log("NO_QUEUE: khong ghi Queue cho #" + id + " (" + (ok && PUBLISH ? "OK" : "FAIL " + err) + ")");
+    } else if (q) {
       if (ok && PUBLISH) {
         let note = { sec: 0, src: 0, link: p.link || ("https://www.facebook.com/" + p.asset), note: "" };
         try {
